@@ -172,13 +172,15 @@ def record(membership, data):
     picks = {row['item_id']: row.get('batches') or [] for row in consumption}
     lines, material_cost = [], ZERO
     planned_items = set()
+    taking = {}
     for row in plan(bom, good + rejected, source):
         item = row['item']
         planned_items.add(item.pk)
         used = overrides.get(item.pk, row['planned'])
         if used < 0:
             raise ProductionError(f"{item.name}: the quantity used can't be negative.")
-        if used > row['on_hand']:
+        taking[item.pk] = taking.get(item.pk, ZERO) + used
+        if taking[item.pk] > row['on_hand']:
             raise ProductionError(f"{item.name}: needs {used.normalize():f} {item.unit} but {source.name} has "
                                   f"{row['on_hand'].normalize():f}.")
         rate = inventory.average_cost(company, item, source)

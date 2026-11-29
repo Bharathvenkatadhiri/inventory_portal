@@ -6,8 +6,9 @@ and terms there. This lets the buyer's organization raise its draft ERP
 purchase order from that award: each requirement part is mapped to one of
 the buyer's own items, at the quoted unit price (the marketplace quotes
 one unit price across the parts), plus the quote's tooling charge on a
-service item if the buyer picks one. The two companies become active
-partners if they weren't (the award is their agreement). Issued, the PO
+service item if the buyer picks one. Companies that weren't partners
+become active partners (the award is their agreement); a partnership
+already waiting for someone's acceptance has to be accepted first. Issued, the PO
 reaches the supplier under Orders received, to accept into a sales order
 like any other.
 
@@ -43,8 +44,9 @@ def _connect(buyer, supplier, user):
     if relationship.status == BusinessRelationship.Status.BLOCKED:
         raise PurchaseError("This supplier is blocked on your partner list.")
     if relationship.status != BusinessRelationship.Status.ACTIVE:
-        relationship.status, relationship.activated_at = BusinessRelationship.Status.ACTIVE, timezone.now()
-        relationship.save(update_fields=['status', 'activated_at', 'updated_at'])
+        # An invitation or approval request is waiting on someone: the award isn't their answer to it.
+        raise PurchaseError("Your partnership with this supplier is still waiting to be accepted. "
+                            "Once it's active under Partners, raise the purchase order.")
     return relationship
 
 

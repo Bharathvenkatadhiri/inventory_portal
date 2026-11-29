@@ -63,6 +63,39 @@ def _split(tax, interstate):
     return ZERO, cgst, tax - cgst
 
 
+def _doc_splits(doc):
+    """{line pk: (igst, cgst, sgst)} for a document's lines, adding up to the
+    document's own CGST and SGST (it halves its total tax once, so halving
+    each line could be a paisa out)."""
+    cached = getattr(doc, '_gst_splits', None)
+    if cached is None:
+        lines = list(doc.lines.all())
+        cached = {}
+        if doc.is_interstate:
+            cached = {l.pk: (l.tax_amount, ZERO, ZERO) for l in lines}
+        else:
+            total = sum((l.tax_amount for l in lines), ZERO)
+            given = ZERO
+            for n, l in enumerate(lines):
+                cgst = doc.cgst - given if n == len(lines) - 1 else (_m(doc.cgst * l.tax_amount / total) if total else ZERO)
+                given += cgst
+                cached[l.pk] = (ZERO, cgst, l.tax_amount - cgst)
+        doc._gst_splits = cached
+    return cached
+
+
+def _line_split(line, interstate):
+    """(igst, cgst, sgst) for one line, consistent with its document."""
+    for name in ('invoice', 'note', 'bill'):
+        if hasattr(line, f'{name}_id'):
+            doc = getattr(line, name)
+            if doc is not None and doc.is_interstate == interstate:
+                found = _doc_splits(doc).get(line.pk)
+                if found is not None:
+                    return found
+    return _split(line.tax_amount, interstate)
+
+
 def registered(company):
     return bool(company.gstin and GSTIN_PATTERN.match(company.gstin))
 
@@ -118,13 +151,16 @@ class Period:
 
 def _items_by_rate(lines, interstate):
     """GSTR-1 'itms': one entry per tax rate."""
-    by_rate = defaultdict(lambda: [ZERO, ZERO])
+    by_rate = defaultdict(lambda: [ZERO, ZERO, ZERO, ZERO])
     for l in lines:
-        by_rate[l.gst_rate][0] += l.taxable_value
-        by_rate[l.gst_rate][1] += l.tax_amount
+        igst, cgst, sgst = _line_split(l, interstate)
+        row = by_rate[l.gst_rate]
+        row[0] += l.taxable_value
+        row[1] += igst
+        row[2] += cgst
+        row[3] += sgst
     out = []
-    for num, (rate, (taxable, tax)) in enumerate(sorted(by_rate.items()), start=1):
-        igst, cgst, sgst = _split(tax, interstate)
+    for num, (rate, (taxable, igst, cgst, sgst)) in enumerate(sorted(by_rate.items()), start=1):
         out.append({'num': num, 'itm_det': {'txval': _f(taxable), 'rt': _rate(rate), 'iamt': _f(igst), 'camt': _f(cgst),
                                             'samt': _f(sgst), 'csamt': 0}})
     return out
@@ -136,7 +172,7 @@ def _hsn_rows(lines_with_interstate):
     for line, interstate, sign in lines_with_interstate:
         key = (line.hsn_code or line.item.hsn_code or '', line.unit, line.gst_rate)
         row = rows[key]
-        igst, cgst, sgst = _split(line.tax_amount, interstate)
+        igst, cgst, sgst = _line_split(line, interstate)
         row['qty'] += sign * line.quantity
         row['txval'] += sign * line.taxable_value
         row['iamt'] += sign * igst
@@ -161,7 +197,7 @@ def _doc_range(numbers, cancelled, doc_type):
 def gstr1(period):
     p = period
     b2b, b2cl = defaultdict(list), defaultdict(list)
-    b2cs = defaultdict(lambda: [ZERO, ZERO])
+    b2cs = defaultdict(lambda: [ZERO, ZERO, ZERO, ZERO])  # taxable, igst, cgst, sgst
     hsn_b2b, hsn_b2c = [], []
     for inv in p.posted_invoices:
         lines = list(inv.lines.all())
@@ -178,8 +214,8 @@ def gstr1(period):
         else:
             for l in lines:
                 key = ('INTER' if inv.is_interstate else 'INTRA', inv.place_of_supply, l.gst_rate)
-                b2cs[key][0] += l.taxable_value
-                b2cs[key][1] += l.tax_amount
+                for k, v in enumerate((l.taxable_value, *_line_split(l, inv.is_interstate))):
+                    b2cs[key][k] += v
 
     cdnr, cdnur = defaultdict(list), []
     for note in p.posted_notes:
@@ -198,8 +234,8 @@ def gstr1(period):
             else:
                 for l in lines:
                     key = ('INTER' if note.is_interstate else 'INTRA', note.place_of_supply, l.gst_rate)
-                    b2cs[key][0] += sign * l.taxable_value
-                    b2cs[key][1] += sign * l.tax_amount
+                    for k, v in enumerate((l.taxable_value, *_line_split(l, note.is_interstate))):
+                        b2cs[key][k] += sign * v
             hsn_b2c += [(l, note.is_interstate, sign) for l in lines]
 
     data = {'gstin': p.company.gstin, 'fp': fp(p.start)}
@@ -209,8 +245,7 @@ def gstr1(period):
         data['b2cl'] = [{'pos': pos, 'inv': invs} for pos, invs in sorted(b2cl.items())]
     if b2cs:
         data['b2cs'] = []
-        for (supply, pos, rate), (taxable, tax) in sorted(b2cs.items()):
-            igst, cgst, sgst = _split(tax, supply == 'INTER')
+        for (supply, pos, rate), (taxable, igst, cgst, sgst) in sorted(b2cs.items()):
             data['b2cs'].append({'sply_ty': supply, 'pos': pos, 'typ': 'OE', 'rt': _rate(rate), 'txval': _f(taxable),
                                  'iamt': _f(igst), 'camt': _f(cgst), 'samt': _f(sgst), 'csamt': 0})
     if cdnr:
@@ -240,7 +275,7 @@ def gstr1(period):
 def _tax_totals(lines_with_sign):
     t = {'txval': ZERO, 'iamt': ZERO, 'camt': ZERO, 'samt': ZERO}
     for line, interstate, sign in lines_with_sign:
-        igst, cgst, sgst = _split(line.tax_amount, interstate)
+        igst, cgst, sgst = _line_split(line, interstate)
         t['txval'] += sign * line.taxable_value
         t['iamt'] += sign * igst
         t['camt'] += sign * cgst

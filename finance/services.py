@@ -167,13 +167,14 @@ def ageing_summary(rows):
 # --- Recording payments ------------------------------------------------------------------
 
 def parties(company, direction):
-    """Companies we can receive from (customers) or pay (suppliers):
-    anyone we have a relationship with in that direction, in any status,
-    since money can still be owed after a relationship is blocked."""
+    """Companies we can receive from (customers) or pay (suppliers): active
+    partners, and blocked ones, since money can still be owed after a block.
+    Not companies whose invitation or approval is still pending."""
+    live = [BusinessRelationship.Status.ACTIVE, BusinessRelationship.Status.BLOCKED]
     if direction == Direction.RECEIVED:
-        ids = BusinessRelationship.objects.filter(supplier=company).values('buyer_id')
+        ids = BusinessRelationship.objects.filter(supplier=company, status__in=live).values('buyer_id')
     else:
-        ids = BusinessRelationship.objects.filter(buyer=company).values('supplier_id')
+        ids = BusinessRelationship.objects.filter(buyer=company, status__in=live).values('supplier_id')
     return Company.objects.filter(pk__in=ids).order_by('name')
 
 

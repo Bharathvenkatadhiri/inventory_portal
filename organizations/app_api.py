@@ -35,6 +35,7 @@ def membership_for(request, perm=None, write=False):
     membership = workspace.active_membership(request)
     if membership is None:
         raise HttpError(403, "You aren't an active member of any organization.")
+    request._audit_company_id = membership.company_id  # whose audit log this request's changes go in
     if perm is not None:
         decision = access.check(membership, perm)
         if not decision:

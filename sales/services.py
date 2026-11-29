@@ -93,14 +93,17 @@ def _received_po(membership, purchase_order):
 
 @transaction.atomic
 def accept(membership, purchase_order, data):
-    """Accepts a customer's PO: a confirmed sales order at its quantities
-    and rates, each line matched to one of our own items."""
+    """Accepts a customer's PO: a sales order at its quantities and rates,
+    each line matched to one of our own items. It's confirmed straight away,
+    unless a multi-level approval rule covers it (approvals.flow): then it
+    waits for that chain like any submitted sales order. Either way the
+    customer sees their order accepted."""
     company = membership.company
     po = _received_po(membership, purchase_order)
     warehouse = inventory.store(company, data.get('dispatch_from_id'))
     if warehouse is None:
         raise SalesError("Choose the warehouse you'll dispatch from.")
-    mapping = {row['purchase_order_line_id']: row.get('item_id') for row in data.get('lines') or []}
+    mapping = {row.get('purchase_order_line_id'): row.get('item_id') for row in data.get('lines') or []}
     items = {i.pk: i for i in Item.objects.filter(company=company, pk__in=[v for v in mapping.values() if v])}
 
     address = po.ship_to.address
@@ -130,10 +133,16 @@ def accept(membership, purchase_order, data):
             rate=po_line.rate, gst_rate=item.gst_rate,
         ))
     apply_totals(order, lines)
+    from approvals import flow
+    chained = flow.rule_for(company, 'so', order.total) is not None
+    if chained:
+        order.status, order.approved_by, order.approved_at = Order.Status.PENDING_APPROVAL, None, None
     order.save()
     for line in lines:
         line.order = order
     SalesOrderLine.objects.bulk_create(lines)
+    if chained:
+        flow.start(membership, 'so', order, order.total, order.number)
 
     po.supplier_response = PO.SupplierResponse.ACCEPTED
     po.supplier_responded_at, po.supplier_responded_by = timezone.now(), membership.user

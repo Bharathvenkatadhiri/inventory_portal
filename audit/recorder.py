@@ -16,6 +16,7 @@ import decimal
 import ipaddress
 
 from django.apps import apps
+from django.conf import settings
 from django.db import models
 from django.db.models.signals import post_delete, post_save, pre_save
 from django.db.models.fields.files import FieldFile
@@ -74,12 +75,22 @@ def _fields(instance):
     return out
 
 
+def _acting_company_id():
+    """The organization the current request is working in, if any (organizations.app_api.membership_for)."""
+    request = _request.get()
+    return getattr(request, '_audit_company_id', None) if request is not None else None
+
+
 def _company_id(instance):
     if instance._meta.label == 'accounts.Company':
         return instance.pk
-    for name in ('company_id', 'buyer_id'):
-        if getattr(instance, name, None):
-            return getattr(instance, name)
+    if instance._meta.label == 'organizations.BusinessRelationship':
+        # Shared by two companies: a change belongs to the one that made it, and only when the
+        # request was made for one of them. It's never logged to the other side.
+        acting = _acting_company_id()
+        return acting if acting in (instance.buyer_id, instance.supplier_id) else None
+    if getattr(instance, 'company_id', None):
+        return instance.company_id
     for parent in ('rfq', 'eway_bill', 'lot', 'entry'):
         related = getattr(instance, parent, None)
         if related is not None and getattr(related, 'company_id', None):
@@ -102,8 +113,13 @@ def _who():
     user = getattr(request, 'user', None)
     if user is None or not user.is_authenticated:
         user = None
-    forwarded = (request.META.get('HTTP_X_FORWARDED_FOR') or '').split(',')[0].strip()
-    ip = forwarded or request.META.get('REMOTE_ADDR') or None
+    # REMOTE_ADDR, not X-Forwarded-For: that header is whatever the client sends. Behind
+    # proxies, settings.AUDIT_TRUSTED_PROXY_HOPS (how many) picks the address the first one saw.
+    ip = request.META.get('REMOTE_ADDR') or None
+    hops = getattr(settings, 'AUDIT_TRUSTED_PROXY_HOPS', 0)
+    forwarded = [h.strip() for h in (request.META.get('HTTP_X_FORWARDED_FOR') or '').split(',') if h.strip()]
+    if hops and len(forwarded) >= hops:
+        ip = forwarded[-hops]
     try:
         ip = str(ipaddress.ip_address(ip)) if ip else None
     except ValueError:

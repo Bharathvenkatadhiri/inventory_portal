@@ -528,6 +528,8 @@ def cancel_bill(membership, bill):
     bill.status = Bill.Status.CANCELLED
     bill.cancelled_at = timezone.now()
     bill.save()
+    from approvals import flow
+    flow.withdraw(bill.company, 'bill', bill)
     return bill
 
 

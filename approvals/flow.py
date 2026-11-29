@@ -79,6 +79,9 @@ def start(membership, document_type, document, amount, number):
 
 
 def _may_decide(membership, request, step):
+    if not step.role_id and not step.user_id:
+        raise ApprovalError(f"Level {step.position}'s approver ({step.approver_label}) has been removed. "
+                            "Send it back, fix the rule under Settings, Approvals, and submit it again.")
     user = membership.user
     if request.submitted_by_id == user.pk:
         raise ApprovalError("You submitted this, so someone else has to approve it.")
@@ -117,7 +120,8 @@ def reject(membership, document_type, document, reason):
         return
     request = ApprovalRequest.objects.select_for_update().get(pk=request.pk)
     step = request.current_step
-    _may_decide(membership, request, step)
+    if step.role_id or step.user_id:
+        _may_decide(membership, request, step)
     step.decision, step.decided_by, step.decided_at = ApprovalStep.Decision.REJECTED, membership.user, timezone.now()
     step.note = (reason or '').strip()[:300]
     step.save()
@@ -134,7 +138,7 @@ def withdraw(company, document_type, document):
 
 def is_my_turn(membership, request):
     step = request.current_step
-    if step is None or request.submitted_by_id == membership.user_id:
+    if step is None or request.submitted_by_id == membership.user_id or not (step.role_id or step.user_id):
         return False
     if request.steps.filter(decided_by=membership.user, decision=ApprovalStep.Decision.APPROVED).exists():
         return False

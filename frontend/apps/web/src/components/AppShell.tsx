@@ -7,6 +7,7 @@ import { useMe, useSwitchOrganization, type Active, type Me } from "../lib/sessi
 import { ErrorText, Loading, Notice } from "./ui";
 
 const PURCHASE_ROLES = ["po.create", "po.approve", "grn.post", "purchase_bill.create", "purchase_bill.approve", "payment.record", "ledger.view"];
+const INVENTORY_ROLES = ["stock.view", "items.manage", "warehouses.manage", "stock.adjust"];
 const ACCOUNTS_ROLES = ["payment.record", "payment.approve", "ledger.view"];
 const SALES_ROLES = ["so.create", "so.approve", "quotation.create", "invoice.create", "dispatch.post"];
 
@@ -27,7 +28,7 @@ const NAV: NavItem[] = [
     show: (a) => PRODUCTION_ROLES.some((code) => a.allowed.includes(code)),
   },
   { to: "/qc", label: "QC", exact: false, show: (a) => a.allowed.includes("inspection.record") },
-  { to: "/inventory", label: "Inventory", exact: false },
+  { to: "/inventory", label: "Inventory", exact: false, show: (a) => INVENTORY_ROLES.some((code) => a.allowed.includes(code)) },
   { to: "/accounts", label: "Accounts", exact: false, show: (a) => ACCOUNTS_ROLES.some((code) => a.allowed.includes(code)) },
   { to: "/approvals", label: "Approvals", exact: false, show: (a) => a.features.includes("multi_level_approvals")
       && ["po.approve", "so.approve", "purchase_bill.approve", "payment.approve"].some((code) => a.allowed.includes(code)) },
