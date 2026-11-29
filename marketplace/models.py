@@ -350,6 +350,9 @@ class Order(models.Model):
     courier_other = models.CharField(max_length=50, blank=True)
     tracking_number = models.CharField(max_length=60, blank=True)
     eway_bill_number = models.CharField(max_length=30, blank=True)
+    # The buyer's ERP purchase order raised from this award (purchase.marketplace).
+    erp_purchase_order = models.OneToOneField('purchase.PurchaseOrder', on_delete=models.SET_NULL, null=True, blank=True,
+                                              related_name='marketplace_order')
     # The 5 fixed QC checks (QC_CHECKLIST_ITEMS), stored on the order as a
     # list of {"label", "checked", "checked_at", "checked_by"} — they never
     # vary per order, so they don't need a table of their own.

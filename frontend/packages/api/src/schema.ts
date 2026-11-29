@@ -2050,6 +2050,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/purchase/marketplace-awards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Marketplace Awards
+         * @description Quotes our buyer accounts awarded on the MakeSetu marketplace.
+         */
+        get: operations["purchase_api_marketplace_awards"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase/marketplace-awards/{order_id}/purchase-order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Raise Award Order
+         * @description Our draft purchase order from a marketplace award, at the quoted price.
+         */
+        post: operations["purchase_api_raise_award_order"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/purchase/quotations-received": {
         parameters: {
             query?: never;
@@ -2081,6 +2121,26 @@ export interface paths {
         get: operations["quotations_api_quotation_received"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase/quotations-received/{quotation_id}/purchase-order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Raise Purchase Order
+         * @description Our own draft purchase order from a supplier's quotation, at its rates.
+         */
+        post: operations["quotations_api_raise_purchase_order"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3527,6 +3587,37 @@ export interface components {
             more: boolean;
             /** Object Types */
             object_types: string[][];
+        };
+        /** AwardLineIn */
+        AwardLineIn: {
+            /** Item Id */
+            item_id: number;
+            /** Part Id */
+            part_id: number;
+        };
+        /** AwardPartOut */
+        AwardPartOut: {
+            /** Description */
+            description: string;
+            /** Id */
+            id: number;
+            /** Material */
+            material: string;
+            /** Part Name */
+            part_name: string;
+            /** Quantity */
+            quantity: number;
+            /** Technology */
+            technology: string;
+        };
+        /** AwardPoIn */
+        AwardPoIn: {
+            /** Lines */
+            lines: components["schemas"]["AwardLineIn"][];
+            /** Ship To Id */
+            ship_to_id: number;
+            /** Tooling Item Id */
+            tooling_item_id?: number | null;
         };
         /** BankAccountIn */
         BankAccountIn: {
@@ -5610,6 +5701,37 @@ export interface components {
             /** State */
             state: string;
         };
+        /** MarketplaceAwardOut */
+        MarketplaceAwardOut: {
+            /** Can Raise */
+            can_raise: boolean;
+            /** Currency */
+            currency: string;
+            /** Id */
+            id: number;
+            /** Lead Time */
+            lead_time: string;
+            /** Parts */
+            parts: components["schemas"]["AwardPartOut"][];
+            /** Purchase Order Id */
+            purchase_order_id: number | null;
+            /** Purchase Order Number */
+            purchase_order_number: string;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** Supplier */
+            supplier: string;
+            /** Supplier Company Id */
+            supplier_company_id: number | null;
+            /** Title */
+            title: string;
+            /** Tooling Cost */
+            tooling_cost: number | string;
+            /** Unit Price */
+            unit_price: number | string;
+        };
         /** MaterialOut */
         MaterialOut: {
             /** Item Code */
@@ -6836,6 +6958,10 @@ export interface components {
             payment_terms_days: number | null;
             /** Prepared By */
             prepared_by: string;
+            /** Purchase Order Id */
+            purchase_order_id: number | null;
+            /** Purchase Order Number */
+            purchase_order_number: string;
             /**
              * Quote Date
              * Format: date
@@ -6875,6 +7001,8 @@ export interface components {
             convert: boolean;
             /** Edit */
             edit: boolean;
+            /** Raise Po */
+            raise_po: boolean;
             /** Record Response */
             record_response: boolean;
             /** Respond */
@@ -6952,6 +7080,27 @@ export interface components {
              * Format: date
              */
             valid_until: string;
+        };
+        /** QuotePoIn */
+        QuotePoIn: {
+            /** Lines */
+            lines: components["schemas"]["QuotePoLineIn"][];
+            /** Ship To Id */
+            ship_to_id: number;
+        };
+        /** QuotePoLineIn */
+        QuotePoLineIn: {
+            /** Item Id */
+            item_id: number;
+            /** Quotation Line Id */
+            quotation_line_id: number;
+        };
+        /** QuotePoOut */
+        QuotePoOut: {
+            /** Purchase Order Id */
+            purchase_order_id: number;
+            /** Purchase Order Number */
+            purchase_order_number: string;
         };
         /** QuoteReasonIn */
         QuoteReasonIn: {
@@ -11615,6 +11764,52 @@ export interface operations {
             };
         };
     };
+    purchase_api_marketplace_awards: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketplaceAwardOut"][];
+                };
+            };
+        };
+    };
+    purchase_api_raise_award_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AwardPoIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+        };
+    };
     quotations_api_quotations_received: {
         parameters: {
             query?: never;
@@ -11653,6 +11848,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QuotationOut"];
+                };
+            };
+        };
+    };
+    quotations_api_raise_purchase_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quotation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuotePoIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotePoOut"];
                 };
             };
         };

@@ -114,6 +114,34 @@ class QuotationTests(QuotationTestCase):
         self.assertEqual(self.api('get', '/quotations').status_code, 403)
 
 
+class CustomerPurchaseOrderTests(QuotationTestCase):
+    def test_customer_raises_their_own_po_at_the_quoted_rates(self):
+        q = self.sent()
+        self.login(self.admin.user)
+        seen = self.ok(self.api('get', f"/purchase/quotations-received/{q['id']}"))
+        self.assertTrue(seen['actions']['raise_po'])
+        bolt_line, bar_line = (l['id'] for l in seen['lines'])
+        path = f"/purchase/quotations-received/{q['id']}/purchase-order"
+        self.assertIn("Choose your own item", self.refused(self.api('post', path, {
+            'ship_to_id': self.store.pk, 'lines': [{'quotation_line_id': bolt_line, 'item_id': self.bolt.pk}]})))
+        self.assertIn("one of your active items", self.refused(self.api('post', path, {
+            'ship_to_id': self.store.pk, 'lines': [{'quotation_line_id': bolt_line, 'item_id': self.s_bolt.pk},
+                                                   {'quotation_line_id': bar_line, 'item_id': self.bar.pk}]})))
+        made = self.ok(self.api('post', path, {'ship_to_id': self.store.pk, 'lines': [
+            {'quotation_line_id': bolt_line, 'item_id': self.bolt.pk}, {'quotation_line_id': bar_line, 'item_id': self.bar.pk}]}))
+        order = PurchaseOrder.objects.get(pk=made['purchase_order_id'])
+        self.assertEqual((order.status, order.supplier, order.supplier_reference), ('draft', self.supplier, f"Quotation {q['number']}"))
+        self.assertEqual([(l.item, l.rate) for l in order.lines.order_by('position')], [(self.bolt, Decimal('6.50')), (self.bar, Decimal('0'))])
+        seen = self.ok(self.api('get', f"/purchase/quotations-received/{q['id']}"))
+        self.assertEqual((seen['status'], seen['purchase_order_number'], seen['actions']['raise_po']), ('accepted', order.number, False))
+        self.assertIn("already raised", self.refused(self.api('post', path, {'ship_to_id': self.store.pk, 'lines': []})))
+        # The seller doesn't also raise a sales order from it: the customer's PO comes to them.
+        self.as_supplier()
+        theirs = self.ok(self.api('get', f"/quotations/{q['id']}"))
+        self.assertFalse(theirs['actions']['convert'])
+        self.assertIn("raised their own purchase order", self.refused(self.api('post', f"/quotations/{q['id']}/convert")))
+
+
 class RfqTestCase(SalesTestCase):
     """Vaigai (buyer, signed in) asks Kaveri and Tapti to quote for 1000 bolts and 250 kg of bar."""
 

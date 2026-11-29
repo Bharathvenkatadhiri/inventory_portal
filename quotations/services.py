@@ -173,9 +173,49 @@ def customer_response(membership, q, accepted, note=''):
 
 
 @transaction.atomic
+def customer_purchase_order(membership, q, data):
+    """The customer raises their own draft PO from a quotation on MakeSetu, at
+    its rates, choosing their own item for each line (the seller's items are
+    the seller's). Accepts the quotation if it was still waiting. Issued, the
+    PO reaches the seller as usual for them to accept."""
+    q = _locked(q, Q.Status.SENT, Q.Status.ACCEPTED)
+    if q.customer_id != membership.company_id:
+        raise QuotationError("This quotation isn't addressed to you.")
+    if expired(q):
+        raise QuotationError(f"This quotation expired on {q.valid_until:%d %b %Y}. Ask for a revised one.")
+    if q.purchase_order_id and PurchaseOrder.objects.filter(pk=q.purchase_order_id).exclude(status='cancelled').exists():
+        raise QuotationError("You've already raised a purchase order from this quotation.")
+    _check(membership, 'po.create', counterparty=q.company)
+    mapping = {row.get('quotation_line_id'): row.get('item_id') for row in data.get('lines') or []}
+    lines = []
+    for l in q.lines.select_related('item'):
+        item_id = mapping.get(l.pk)
+        if not item_id:
+            raise QuotationError(f"Choose your own item for {l.item.name}.")
+        item = Item.objects.filter(company=membership.company, pk=item_id, is_active=True).first()
+        if item is None:
+            raise QuotationError(f"Choose one of your active items for {l.item.name}.")
+        lines.append({'item_id': item.pk, 'quantity': l.quantity, 'rate': l.rate, 'gst_rate': l.gst_rate,
+                      'description': l.description or l.item.name})
+    order = _wrap(purchase.save_order, membership, PurchaseOrder(), {
+        'supplier_id': q.company_id, 'ship_to_id': data.get('ship_to_id'), 'order_date': timezone.localdate(),
+        'expected_date': timezone.localdate() + timedelta(days=q.delivery_days) if q.delivery_days else None,
+        'payment_terms_days': q.payment_terms_days, 'supplier_reference': f"Quotation {q.display_number}"[:100],
+        'notes': '\n'.join(p for p in (f"Against your quotation {q.display_number}.", q.terms) if p), 'lines': lines,
+    })
+    if q.status == Q.Status.SENT:
+        _respond(q, True, membership, f"Purchase order {order.number} raised")
+    q.purchase_order = order
+    q.save(update_fields=['purchase_order', 'updated_at'])
+    return order
+
+
+@transaction.atomic
 def convert(membership, q):
     """A sales order (draft) from an accepted quotation, at its rates."""
     q = _locked(q, Q.Status.ACCEPTED, Q.Status.SENT)
+    if q.purchase_order_id:
+        raise QuotationError("The customer raised their own purchase order from this; accept it under Orders received instead.")
     if q.status == Q.Status.SENT:
         if expired(q):
             raise QuotationError(f"This quotation expired on {q.valid_until:%d %b %Y}. Revise it first.")

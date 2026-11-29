@@ -49,6 +49,8 @@ class Quotation(TaxTotals):
     # What it was before a revision superseded it, restored if that revision is deleted.
     superseded_status = models.CharField(max_length=12, blank=True)
     sales_order = models.OneToOneField('sales.SalesOrder', on_delete=models.SET_NULL, null=True, blank=True, related_name='quotation')
+    # The customer's own draft PO, when they raised it from this quotation on MakeSetu.
+    purchase_order = models.ForeignKey('purchase.PurchaseOrder', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     sent_at = models.DateTimeField(null=True, blank=True)
     responded_at = models.DateTimeField(null=True, blank=True)
     responded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')

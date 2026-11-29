@@ -23,6 +23,7 @@ import { ItemsPage } from "./pages/inventory/ItemsPage";
 import { MsmePage } from "./pages/accounts/MsmePage";
 import { GstPortalPage } from "./components/GstPortal";
 import { QuotationReceivedPage, QuotationsReceivedPage } from "./pages/purchase/QuotationsReceivedPage";
+import { MarketplaceAwardsPage } from "./pages/purchase/MarketplaceAwardsPage";
 import { RfqDetailPage, RfqEditor, RfqsPage } from "./pages/purchase/RfqsPage";
 import { QuotationDetailPage, QuotationEditor, QuotationsPage } from "./pages/sales/QuotationsPage";
 import { RfqsReceivedPage } from "./pages/sales/RfqsReceivedPage";
@@ -94,6 +95,7 @@ const newRfqRoute = createRoute({ getParentRoute: () => purchaseRoute, path: "rf
 const rfqRoute = createRoute({ getParentRoute: () => purchaseRoute, path: "rfqs/$rfqId", component: RfqDetailPage });
 const editRfqRoute = createRoute({ getParentRoute: () => purchaseRoute, path: "rfqs/$rfqId/edit", component: RfqEditor });
 const quotationsReceivedRoute = createRoute({ getParentRoute: () => purchaseRoute, path: "quotations-received", component: QuotationsReceivedPage });
+const marketplaceAwardsRoute = createRoute({ getParentRoute: () => purchaseRoute, path: "marketplace-awards", component: MarketplaceAwardsPage });
 const quotationReceivedRoute = createRoute({ getParentRoute: () => purchaseRoute, path: "quotations-received/$quotationId", component: QuotationReceivedPage });
 const billsRoute = createRoute({
   getParentRoute: () => purchaseRoute,
@@ -181,7 +183,7 @@ const routeTree = rootRoute.addChildren([
   qcRoute,
   productionRoute.addChildren([productionIndexRoute, workOrdersRoute, productionEntriesRoute, bomsRoute, jobWorkRoute, costingRoute, maintenanceRoute, mrpRoute]),
   accountsRoute.addChildren([accountsIndexRoute, receivablesRoute, payablesRoute, paymentsRoute, tdsRoute, gstReturnsRoute, msmeRoute, gstPortalRoute]),
-  purchaseRoute.addChildren([purchaseIndexRoute, ordersRoute, newOrderRoute, orderRoute, editOrderRoute, receiptsRoute, billsRoute, supplierNotesRoute, rfqsRoute, newRfqRoute, rfqRoute, editRfqRoute, quotationsReceivedRoute, quotationReceivedRoute]),
+  purchaseRoute.addChildren([purchaseIndexRoute, ordersRoute, newOrderRoute, orderRoute, editOrderRoute, receiptsRoute, billsRoute, supplierNotesRoute, rfqsRoute, newRfqRoute, rfqRoute, editRfqRoute, quotationsReceivedRoute, quotationReceivedRoute, marketplaceAwardsRoute]),
   salesRoute.addChildren([salesIndexRoute, ordersReceivedRoute, salesOrdersRoute, newSalesOrderRoute, salesOrderRoute, editSalesOrderRoute, dispatchesRoute, invoicesRoute, salesNotesRoute, quotationsRoute, newQuotationRoute, quotationRoute, editQuotationRoute, rfqsReceivedRoute]),
   inventoryRoute.addChildren([inventoryIndexRoute, itemsRoute, warehousesRoute, stockRoute, batchesRoute]),
   profileRoute,

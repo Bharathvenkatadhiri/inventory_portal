@@ -102,6 +102,7 @@ class QuoteActionsOut(Schema):
     convert: bool
     cancel: bool
     respond: bool  # the customer can accept or decline
+    raise_po: bool  # the customer can raise their own purchase order from it
 
 
 class QuoteRevisionOut(Schema):
@@ -133,6 +134,9 @@ class QuotationOut(Schema):
     responded_by: str
     sales_order_id: Optional[int]
     sales_order_number: str
+    # The customer's PO raised from it (shown to the customer only).
+    purchase_order_id: Optional[int]
+    purchase_order_number: str
     revisions: List[QuoteRevisionOut]
     totals: TotalsOut
     lines: List[QuoteLineOut]
@@ -166,6 +170,8 @@ def _quote_out(q, membership):
         'notes': q.notes if mine else '', 'response_note': q.response_note, 'responded_by': _name(q.responded_by),
         'sales_order_id': q.sales_order_id if mine else None,
         'sales_order_number': q.sales_order.number if mine and q.sales_order_id else '',
+        'purchase_order_id': q.purchase_order_id if not mine else None,
+        'purchase_order_number': q.purchase_order.number if not mine and q.purchase_order_id else '',
         'revisions': [{'id': r.pk, 'number': r.display_number, 'status': r.status, 'status_label': r.get_status_display()}
                       for r in Q.objects.filter(company=q.company, number=q.number).exclude(pk=q.pk).order_by('revision')
                       if mine or r.status != S.DRAFT],
@@ -178,15 +184,18 @@ def _quote_out(q, membership):
             'edit': sell and q.status == S.DRAFT, 'send': sell and q.status == S.DRAFT,
             'revise': sell and q.status in (S.SENT, S.DECLINED),
             'record_response': sell and q.status == S.SENT,
-            'convert': sell and q.status in (S.SENT, S.ACCEPTED) and not services.expired(q) and _can(membership, 'so.create', q.customer),
+            'convert': (sell and q.status in (S.SENT, S.ACCEPTED) and not q.purchase_order_id and not services.expired(q)
+                        and _can(membership, 'so.create', q.customer)),
             'cancel': sell and q.status in (S.SENT, S.ACCEPTED),
             'respond': (not mine and writable and q.status == S.SENT and not services.expired(q)
                         and _can(membership, 'po.create', q.company)),
+            'raise_po': (not mine and writable and q.status in (S.SENT, S.ACCEPTED) and not q.purchase_order_id
+                         and not services.expired(q) and _can(membership, 'po.create', q.company)),
         },
     }
 
 
-QUOTE_RELATED = ('company', 'customer', 'dispatch_from', 'sales_order', 'responded_by', 'created_by')
+QUOTE_RELATED = ('company', 'customer', 'dispatch_from', 'sales_order', 'purchase_order', 'responded_by', 'created_by')
 
 
 def _quotation(membership, quotation_id):
@@ -354,6 +363,29 @@ def respond_to_quotation(request, quotation_id: int, payload: QuoteResponseIn):
     membership = _writer(request)
     q = _run(services.customer_response, membership, _received(membership, quotation_id), payload.accepted, payload.note)
     return _quote_out(_received(membership, q.pk), membership)
+
+
+class QuotePoLineIn(Schema):
+    quotation_line_id: int
+    item_id: int  # the customer's own item for this line
+
+
+class QuotePoIn(Schema):
+    ship_to_id: int
+    lines: List[QuotePoLineIn]
+
+
+class QuotePoOut(Schema):
+    purchase_order_id: int
+    purchase_order_number: str
+
+
+@router.post('/purchase/quotations-received/{quotation_id}/purchase-order', response=QuotePoOut)
+def raise_purchase_order(request, quotation_id: int, payload: QuotePoIn):
+    """Our own draft purchase order from a supplier's quotation, at its rates."""
+    membership = _writer(request)
+    order = _run(services.customer_purchase_order, membership, _received(membership, quotation_id), payload.dict())
+    return {'purchase_order_id': order.pk, 'purchase_order_number': order.number}
 
 
 # --- Requests for quotation -----------------------------------------------------------------------
