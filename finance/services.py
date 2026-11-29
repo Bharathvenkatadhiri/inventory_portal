@@ -247,7 +247,9 @@ def record_payment(membership, data):
     if allocated > amount:
         raise FinanceError(f"The allocations add up to ₹{allocated:,.2f}, more than the ₹{amount:,.2f} {'received' if direction == Direction.RECEIVED else 'paid'}.")
 
-    pending = _needs_approval(membership, direction)
+    from approvals import flow
+    chained = direction == Direction.MADE and flow.rule_for(company, 'payment', amount) is not None
+    pending = chained or _needs_approval(membership, direction)
     payment = Payment.objects.create(
         company=company, direction=direction, party=party,
         number=next_number(company, 'erp_rcpt' if direction == Direction.RECEIVED else 'erp_pay',
@@ -260,6 +262,8 @@ def record_payment(membership, data):
     for allocation in allocations:
         allocation.payment = payment
     PaymentAllocation.objects.bulk_create(allocations)
+    if chained:
+        flow.start(membership, 'payment', payment, amount, payment.number)
     return payment
 
 
@@ -273,6 +277,12 @@ def _locked(payment, *statuses):
 @transaction.atomic
 def approve_payment(membership, payment):
     payment = _locked(payment, Status.PENDING_APPROVAL)
+    from approvals import flow
+    try:
+        if not flow.approve(membership, 'payment', payment):
+            return payment
+    except flow.ApprovalError as exc:
+        raise FinanceError(str(exc))
     payment.status = Status.POSTED
     payment.approved_by, payment.approved_at = membership.user, timezone.now()
     payment.save()
@@ -286,6 +296,11 @@ def reject_payment(membership, payment, reason):
     if not reason:
         raise FinanceError("Say why it's rejected.")
     payment = _locked(payment, Status.PENDING_APPROVAL)
+    from approvals import flow
+    try:
+        flow.reject(membership, 'payment', payment, reason)
+    except flow.ApprovalError as exc:
+        raise FinanceError(str(exc))
     payment.status = Status.CANCELLED
     payment.rejection_reason = reason[:300]
     payment.cancelled_at = timezone.now()

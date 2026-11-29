@@ -245,7 +245,9 @@ def _confirm(order, user):
 def submit_order(membership, order):
     order = _locked(order, Order.Status.DRAFT)
     _check(membership, 'so.create', counterparty=order.customer)
-    if approvals_on(order.company) and not access.check(membership, 'so.approve'):
+    from approvals import flow
+    chain = flow.start(membership, 'so', order, order.total, order.number)
+    if chain or (approvals_on(order.company) and not access.check(membership, 'so.approve')):
         order.status = Order.Status.PENDING_APPROVAL
         order.rejection_reason = ''
     else:
@@ -257,6 +259,12 @@ def submit_order(membership, order):
 @transaction.atomic
 def approve_order(membership, order):
     order = _locked(order, Order.Status.PENDING_APPROVAL)
+    from approvals import flow
+    try:
+        if not flow.approve(membership, 'so', order):
+            return order
+    except flow.ApprovalError as exc:
+        raise SalesError(str(exc))
     _confirm(order, membership.user)
     order.save()
     return order
@@ -268,6 +276,11 @@ def reject_order(membership, order, reason):
     if not reason:
         raise SalesError("Say why, so the person who raised it can fix it.")
     order = _locked(order, Order.Status.PENDING_APPROVAL)
+    from approvals import flow
+    try:
+        flow.reject(membership, 'so', order, reason)
+    except flow.ApprovalError as exc:
+        raise SalesError(str(exc))
     order.status = Order.Status.DRAFT
     order.rejection_reason = reason[:300]
     order.save()
@@ -289,6 +302,8 @@ def cancel_order(membership, order, reason=''):
     order.status = Order.Status.CANCELLED
     order.closed_at = timezone.now()
     order.save()
+    from approvals import flow
+    flow.withdraw(order.company, 'so', order)
     if order.purchase_order_id:
         po = PO.objects.select_for_update().get(pk=order.purchase_order_id)
         po.supplier_response = PO.SupplierResponse.DECLINED

@@ -220,7 +220,9 @@ def submit_order(membership, order):
     if not decision:
         raise PurchaseError(decision.reason)
     order.submitted_by = membership.user
-    if approvals_on(order.company) and not _can(membership, 'po.approve'):
+    from approvals import flow
+    chain = flow.start(membership, 'po', order, order.total, order.number)
+    if chain or (approvals_on(order.company) and not _can(membership, 'po.approve')):
         order.status = Order.Status.PENDING_APPROVAL
         order.rejection_reason = ''
     else:
@@ -232,6 +234,12 @@ def submit_order(membership, order):
 @transaction.atomic
 def approve_order(membership, order):
     order = _locked_order(order, Order.Status.PENDING_APPROVAL)
+    from approvals import flow
+    try:
+        if not flow.approve(membership, 'po', order):
+            return order  # the next level approves it
+    except flow.ApprovalError as exc:
+        raise PurchaseError(str(exc))
     _issue(order, membership.user)
     order.save()
     return order
@@ -243,6 +251,11 @@ def reject_order(membership, order, reason):
     if not reason:
         raise PurchaseError("Say why, so the person who raised it can fix it.")
     order = _locked_order(order, Order.Status.PENDING_APPROVAL)
+    from approvals import flow
+    try:
+        flow.reject(membership, 'po', order, reason)
+    except flow.ApprovalError as exc:
+        raise PurchaseError(str(exc))
     order.status = Order.Status.DRAFT
     order.rejection_reason = reason[:300]
     order.save()
@@ -262,6 +275,8 @@ def cancel_order(membership, order):
     order.status = Order.Status.CANCELLED
     order.closed_at = timezone.now()
     order.save()
+    from approvals import flow
+    flow.withdraw(order.company, 'po', order)
     return order
 
 
@@ -457,7 +472,9 @@ def _post(bill, user):
 @transaction.atomic
 def submit_bill(membership, bill):
     bill = _locked_bill(bill, Bill.Status.DRAFT)
-    if approvals_on(bill.company) and not _can(membership, 'purchase_bill.approve'):
+    from approvals import flow
+    chain = flow.start(membership, 'bill', bill, bill.total, bill.number)
+    if chain or (approvals_on(bill.company) and not _can(membership, 'purchase_bill.approve')):
         bill.status = Bill.Status.PENDING_APPROVAL
         bill.rejection_reason = ''
     else:
@@ -469,6 +486,12 @@ def submit_bill(membership, bill):
 @transaction.atomic
 def approve_bill(membership, bill):
     bill = _locked_bill(bill, Bill.Status.PENDING_APPROVAL)
+    from approvals import flow
+    try:
+        if not flow.approve(membership, 'bill', bill):
+            return bill
+    except flow.ApprovalError as exc:
+        raise PurchaseError(str(exc))
     _post(bill, membership.user)
     bill.save()
     return bill
@@ -480,6 +503,11 @@ def reject_bill(membership, bill, reason):
     if not reason:
         raise PurchaseError("Say why, so the person who entered it can fix it.")
     bill = _locked_bill(bill, Bill.Status.PENDING_APPROVAL)
+    from approvals import flow
+    try:
+        flow.reject(membership, 'bill', bill, reason)
+    except flow.ApprovalError as exc:
+        raise PurchaseError(str(exc))
     bill.status = Bill.Status.DRAFT
     bill.rejection_reason = reason[:300]
     bill.save()

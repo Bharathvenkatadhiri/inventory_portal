@@ -84,6 +84,82 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/approval-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Rules */
+        get: operations["approvals_api_list_rules"];
+        put?: never;
+        /** Create Rule */
+        post: operations["approvals_api_create_rule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/approval-rules/{rule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Rule */
+        put: operations["approvals_api_update_rule"];
+        post?: never;
+        /** Delete Rule */
+        delete: operations["approvals_api_delete_rule"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/approvals/document": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Document Approval
+         * @description The latest approval chain for one document, if it has one.
+         */
+        get: operations["approvals_api_document_approval"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/approvals/inbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Inbox
+         * @description Documents waiting for this person's approval.
+         */
+        get: operations["approvals_api_inbox"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/audit": {
         parameters: {
             query?: never;
@@ -3086,6 +3162,113 @@ export interface components {
              * @default
              */
             state_code: string;
+        };
+        /** ApprovalLevelIn */
+        ApprovalLevelIn: {
+            /** Role Id */
+            role_id?: number | null;
+            /** User Id */
+            user_id?: number | null;
+        };
+        /** ApprovalLevelOut */
+        ApprovalLevelOut: {
+            /** Label */
+            label: string;
+            /** Position */
+            position: number;
+            /** Role Id */
+            role_id: number | null;
+            /** User Id */
+            user_id: number | null;
+        };
+        /** ApprovalRequestOut */
+        ApprovalRequestOut: {
+            /** Amount */
+            amount: number | string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Document Number */
+            document_number: string;
+            /** Document Type */
+            document_type: string;
+            /** Document Type Label */
+            document_type_label: string;
+            /** Id */
+            id: number;
+            /** My Turn */
+            my_turn: boolean;
+            /** Object Id */
+            object_id: number;
+            /** Rule Name */
+            rule_name: string;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** Steps */
+            steps: components["schemas"]["ApprovalStepOut"][];
+            /** Submitted By */
+            submitted_by: string;
+        };
+        /** ApprovalRuleIn */
+        ApprovalRuleIn: {
+            /** Document Type */
+            document_type: string;
+            /** Is Active */
+            is_active?: boolean | null;
+            /** Levels */
+            levels: components["schemas"]["ApprovalLevelIn"][];
+            /**
+             * Min Amount
+             * @default 0
+             */
+            min_amount: number | string;
+            /** Name */
+            name: string;
+        };
+        /** ApprovalRuleOut */
+        ApprovalRuleOut: {
+            /** Document Type */
+            document_type: string;
+            /** Document Type Label */
+            document_type_label: string;
+            /** Id */
+            id: number;
+            /** Is Active */
+            is_active: boolean;
+            /** Levels */
+            levels: components["schemas"]["ApprovalLevelOut"][];
+            /** Min Amount */
+            min_amount: number | string;
+            /** Name */
+            name: string;
+        };
+        /** ApprovalRulesOut */
+        ApprovalRulesOut: {
+            /** Available */
+            available: boolean;
+            /** Rules */
+            rules: components["schemas"]["ApprovalRuleOut"][];
+        };
+        /** ApprovalStepOut */
+        ApprovalStepOut: {
+            /** Approver Label */
+            approver_label: string;
+            /** Decided At */
+            decided_at: string | null;
+            /** Decided By */
+            decided_by: string;
+            /** Decision */
+            decision: string;
+            /** Decision Label */
+            decision_label: string;
+            /** Note */
+            note: string;
+            /** Position */
+            position: number;
         };
         /** AuditEventOut */
         AuditEventOut: {
@@ -7550,6 +7733,139 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaymentOptionsOut"];
+                };
+            };
+        };
+    };
+    approvals_api_list_rules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalRulesOut"];
+                };
+            };
+        };
+    };
+    approvals_api_create_rule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApprovalRuleIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalRuleOut"];
+                };
+            };
+        };
+    };
+    approvals_api_update_rule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApprovalRuleIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalRuleOut"];
+                };
+            };
+        };
+    };
+    approvals_api_delete_rule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    approvals_api_document_approval: {
+        parameters: {
+            query: {
+                document_type: string;
+                object_id: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalRequestOut"] | null;
+                };
+            };
+        };
+    };
+    approvals_api_inbox: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalRequestOut"][];
                 };
             };
         };

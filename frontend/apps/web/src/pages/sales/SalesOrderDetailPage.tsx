@@ -11,6 +11,7 @@ import { BatchPicker, picksIn, useLineBatches, useTracking } from "../inventory/
 import { ReasonModal, StatusBadge, todayIso, TotalsTable } from "../purchase/PurchaseLayout";
 import { salesOrderKey, useSalesOrder } from "./SalesLayout";
 import { EwayBillPanel } from "../../components/GstPortal";
+import { ApprovalChain } from "../../components/Approvals";
 
 type Order = Schemas["SalesOrderOut"];
 type Action = "submit" | "approve" | "close";
@@ -83,6 +84,7 @@ export function SalesOrderDetailPage() {
       />
       <ErrorText error={act.error ?? remove.error ?? cancelPlain.error} />
       {o.status === "draft" && o.rejection_reason ? <Notice tone="amber">Sent back: {o.rejection_reason}</Notice> : null}
+      <ApprovalChain type="so" id={o.id} />
       {o.status === "pending_approval" ? <Notice tone="amber">Waiting for someone who can approve sales orders.</Notice> : null}
 
       <Card>

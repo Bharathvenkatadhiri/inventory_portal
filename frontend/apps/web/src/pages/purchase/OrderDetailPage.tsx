@@ -9,6 +9,7 @@ import { day, quantity, rupees } from "../../lib/format";
 import { useWarehouses } from "../inventory/InventoryLayout";
 import { BatchesIn, batchesIn, useLineBatches, useTracking } from "../inventory/batches";
 import { orderKey, StatusBadge, todayIso, TotalsTable, useOrder } from "./PurchaseLayout";
+import { ApprovalChain } from "../../components/Approvals";
 
 type Order = Schemas["OrderOut"];
 type Action = "submit" | "approve" | "cancel" | "close";
@@ -76,6 +77,7 @@ export function OrderDetailPage() {
       />
       <ErrorText error={act.error ?? remove.error} />
       {o.status === "draft" && o.rejection_reason ? <Notice tone="amber">Sent back: {o.rejection_reason}</Notice> : null}
+      <ApprovalChain type="po" id={o.id} />
       {o.status === "pending_approval" ? <Notice tone="amber">Waiting for someone who can approve purchase orders.</Notice> : null}
       <SupplierReply order={o} />
 

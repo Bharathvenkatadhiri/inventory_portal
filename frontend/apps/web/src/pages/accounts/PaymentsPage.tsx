@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Card, Empty, ErrorText, Loading, Modal, Notice, PageHeader } from "../../components/ui";
 import { day, rupees } from "../../lib/format";
 import { ReasonModal, StatusBadge } from "../purchase/PurchaseLayout";
+import { ApprovalChain } from "../../components/Approvals";
 
 type Payment = Schemas["PartyPaymentOut"];
 
@@ -86,6 +87,7 @@ function PaymentDetail({ payment: p, onClose }: { payment: Payment; onClose: () 
         <span>{p.direction_label} on {day(p.payment_date)}</span>
       </div>
       {p.warnings.map((w) => <Notice key={w} tone="amber">{w}</Notice>)}
+      {p.direction === "made" ? <ApprovalChain type="payment" id={p.id} /> : null}
       {p.cancel_reason || p.rejection_reason ? <Notice tone="red">{p.rejection_reason ? `Rejected: ${p.rejection_reason}` : `Cancelled: ${p.cancel_reason}`}</Notice> : null}
       <dl className="grid gap-3 text-sm sm:grid-cols-2">
         <div><dt className="text-gray-500">Amount</dt><dd className="text-lg font-bold">{rupees(p.amount)}</dd></div>

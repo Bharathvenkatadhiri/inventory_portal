@@ -47,6 +47,7 @@ import { PeoplePage } from "./pages/settings/PeoplePage";
 import { RolesPage } from "./pages/settings/RolesPage";
 import { SettingsLayout } from "./pages/settings/SettingsLayout";
 import { AuditPage } from "./pages/settings/AuditPage";
+import { ApprovalRulesPage, ApprovalsInboxPage } from "./components/Approvals";
 import { TeamsPage } from "./pages/settings/TeamsPage";
 
 function NotFound() {
@@ -167,6 +168,8 @@ const rolesRoute = createRoute({ getParentRoute: () => settingsRoute, path: "rol
 const teamsRoute = createRoute({ getParentRoute: () => settingsRoute, path: "teams", component: TeamsPage });
 const billingRoute = createRoute({ getParentRoute: () => settingsRoute, path: "billing", component: BillingPage });
 const auditRoute = createRoute({ getParentRoute: () => settingsRoute, path: "audit", component: AuditPage });
+const approvalRulesRoute = createRoute({ getParentRoute: () => settingsRoute, path: "approvals", component: ApprovalRulesPage });
+const approvalsRoute = createRoute({ getParentRoute: () => rootRoute, path: "approvals", component: ApprovalsInboxPage });
 
 const routeTree = rootRoute.addChildren([
   homeRoute,
@@ -178,7 +181,8 @@ const routeTree = rootRoute.addChildren([
   salesRoute.addChildren([salesIndexRoute, ordersReceivedRoute, salesOrdersRoute, newSalesOrderRoute, salesOrderRoute, editSalesOrderRoute, dispatchesRoute, invoicesRoute, salesNotesRoute, quotationsRoute, newQuotationRoute, quotationRoute, editQuotationRoute, rfqsReceivedRoute]),
   inventoryRoute.addChildren([inventoryIndexRoute, itemsRoute, warehousesRoute, stockRoute, batchesRoute]),
   profileRoute,
-  settingsRoute.addChildren([settingsIndexRoute, companyRoute, peopleRoute, rolesRoute, teamsRoute, billingRoute, auditRoute]),
+  settingsRoute.addChildren([settingsIndexRoute, companyRoute, peopleRoute, rolesRoute, teamsRoute, billingRoute, auditRoute, approvalRulesRoute]),
+  approvalsRoute,
 ]);
 
 // Every app path is under /app (Django serves the page there, organizations.views.app_shell).

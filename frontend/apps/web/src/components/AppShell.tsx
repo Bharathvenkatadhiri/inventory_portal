@@ -29,6 +29,8 @@ const NAV: NavItem[] = [
   { to: "/qc", label: "QC", exact: false, show: (a) => a.allowed.includes("inspection.record") },
   { to: "/inventory", label: "Inventory", exact: false },
   { to: "/accounts", label: "Accounts", exact: false, show: (a) => ACCOUNTS_ROLES.some((code) => a.allowed.includes(code)) },
+  { to: "/approvals", label: "Approvals", exact: false, show: (a) => a.features.includes("multi_level_approvals")
+      && ["po.approve", "so.approve", "purchase_bill.approve", "payment.approve"].some((code) => a.allowed.includes(code)) },
   { to: "/settings", label: "Settings", exact: false },
 ];
 

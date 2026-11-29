@@ -10,6 +10,7 @@ import { DocumentNotes } from "../notes/DocumentNotes";
 import { NoteForm, type Kind } from "../notes/NoteForm";
 import { RejectModal } from "./OrderDetailPage";
 import { StatusBadge, TotalsTable } from "./PurchaseLayout";
+import { ApprovalChain } from "../../components/Approvals";
 
 type Bill = Schemas["BillOut"];
 
@@ -122,6 +123,7 @@ function BillDetail({ bill, onClose }: { bill: Bill; onClose: () => void }) {
         <button type="button" className="btn-secondary" onClick={onClose}>Close</button>
       </>
     }>
+      <ApprovalChain type="bill" id={bill.id} />
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <StatusBadge status={bill.status} label={bill.status_label} />
         <span>Invoice <strong>{bill.supplier_invoice_number}</strong> dated {day(bill.invoice_date)}</span>
