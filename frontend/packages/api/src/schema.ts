@@ -834,6 +834,167 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/maintenance/breakdowns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Report Breakdown */
+        post: operations["maintenance_api_report_breakdown"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/maintenance/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Jobs
+         * @description Open jobs (status=open: open and in progress), or all.
+         */
+        get: operations["maintenance_api_list_jobs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/maintenance/jobs/{job_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Job */
+        post: operations["maintenance_api_cancel_job"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/maintenance/jobs/{job_id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Complete Job */
+        post: operations["maintenance_api_complete_job"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/maintenance/jobs/{job_id}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start Job */
+        post: operations["maintenance_api_start_job"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/maintenance/machines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Machine Health
+         * @description Each machine: down now or not, and its maintenance figures over the last `days`.
+         */
+        get: operations["maintenance_api_machine_health"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/maintenance/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Plans */
+        get: operations["maintenance_api_list_plans"];
+        put?: never;
+        /** Create Plan */
+        post: operations["maintenance_api_create_plan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/maintenance/plans/{plan_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Plan */
+        put: operations["maintenance_api_update_plan"];
+        post?: never;
+        /** Delete Plan */
+        delete: operations["maintenance_api_delete_plan"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/maintenance/plans/{plan_id}/job": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start Preventive */
+        post: operations["maintenance_api_start_preventive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -863,6 +1024,66 @@ export interface paths {
         put?: never;
         /** Switch Organization */
         post: operations["organizations_app_api_switch_organization"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mrp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mrp Plan
+         * @description What to make and buy, by when, from open orders, BOMs, stock and what's already coming.
+         */
+        get: operations["mrp_api_mrp_plan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mrp/buy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Buy
+         * @description A draft purchase order for 'buy' suggestions from one supplier.
+         */
+        post: operations["mrp_api_buy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mrp/make": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make
+         * @description A draft work order for a 'make' suggestion.
+         */
+        post: operations["mrp_api_make"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3753,6 +3974,15 @@ export interface components {
             /** Signature Url */
             signature_url: string;
         };
+        /** BreakdownIn */
+        BreakdownIn: {
+            /** Machine Id */
+            machine_id: number;
+            /** Problem */
+            problem: string;
+            /** Reported At */
+            reported_at?: string | null;
+        };
         /** BucketOut */
         BucketOut: {
             /** Amount */
@@ -4844,6 +5074,11 @@ export interface components {
              * @default raw_material
              */
             kind: string;
+            /**
+             * Lead Time Days
+             * @default 0
+             */
+            lead_time_days: number;
             /** Name */
             name: string;
             /** Purchase Price */
@@ -4887,6 +5122,8 @@ export interface components {
             kind: string;
             /** Kind Label */
             kind_label: string;
+            /** Lead Time Days */
+            lead_time_days: number;
             /** Name */
             name: string;
             /** On Hand */
@@ -4905,6 +5142,63 @@ export interface components {
             tracks_stock: boolean;
             /** Unit */
             unit: string;
+        };
+        /** JobCancelIn */
+        JobCancelIn: {
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+        };
+        /** JobCompleteIn */
+        JobCompleteIn: {
+            /** Action Taken */
+            action_taken: string;
+            /**
+             * Cause
+             * @default
+             */
+            cause: string;
+            /**
+             * Checklist Results
+             * @default []
+             */
+            checklist_results: unknown[];
+            /** Finished At */
+            finished_at?: string | null;
+            /**
+             * Labour Cost
+             * @default 0
+             */
+            labour_cost: number | string;
+            /**
+             * Other Cost
+             * @default 0
+             */
+            other_cost: number | string;
+            /**
+             * Spares
+             * @default []
+             */
+            spares: components["schemas"]["SpareIn"][];
+            /** Started At */
+            started_at?: string | null;
+            /**
+             * Technician
+             * @default
+             */
+            technician: string;
+        };
+        /** JobStartIn */
+        JobStartIn: {
+            /** Started At */
+            started_at?: string | null;
+            /**
+             * Technician
+             * @default
+             */
+            technician: string;
         };
         /** JobWorkChallanIn */
         JobWorkChallanIn: {
@@ -5147,6 +5441,33 @@ export interface components {
             /** Unit */
             unit: string;
         };
+        /** MachineHealthOut */
+        MachineHealthOut: {
+            /** Breakdowns */
+            breakdowns: number;
+            /** Code */
+            code: string;
+            /** Cost */
+            cost: number | string;
+            /** Down */
+            down: boolean;
+            /** Down Since */
+            down_since: string | null;
+            /** Downtime Hours */
+            downtime_hours: number | string;
+            /** Id */
+            id: number;
+            /** Mtbf Hours */
+            mtbf_hours: number | string | null;
+            /** Mttr Hours */
+            mttr_hours: number | string | null;
+            /** Name */
+            name: string;
+            /** Preventive Jobs */
+            preventive_jobs: number;
+            /** Running Hours */
+            running_hours: number | string;
+        };
         /** MachineIn */
         MachineIn: {
             /** Code */
@@ -5175,6 +5496,119 @@ export interface components {
             name: string;
             /** Used */
             used: boolean;
+        };
+        /** MaintenanceJobOut */
+        MaintenanceJobOut: {
+            /** Action Taken */
+            action_taken: string;
+            /** Can Manage */
+            can_manage: boolean;
+            /** Cancel Reason */
+            cancel_reason: string;
+            /** Cause */
+            cause: string;
+            /** Checklist Results */
+            checklist_results: unknown;
+            /** Down For Hours */
+            down_for_hours: number | string | null;
+            /** Downtime Hours */
+            downtime_hours: number | string;
+            /** Finished At */
+            finished_at: string | null;
+            /** Id */
+            id: number;
+            /** Kind */
+            kind: string;
+            /** Kind Label */
+            kind_label: string;
+            /** Labour Cost */
+            labour_cost: number | string;
+            /** Machine */
+            machine: string;
+            /** Machine Id */
+            machine_id: number;
+            /** Number */
+            number: string;
+            /** Other Cost */
+            other_cost: number | string;
+            /** Plan Id */
+            plan_id: number | null;
+            /** Problem */
+            problem: string;
+            /**
+             * Reported At
+             * Format: date-time
+             */
+            reported_at: string;
+            /** Reported By */
+            reported_by: string;
+            /** Spares */
+            spares: components["schemas"]["SpareUseOut"][];
+            /** Spares Cost */
+            spares_cost: number | string;
+            /** Started At */
+            started_at: string | null;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** Technician */
+            technician: string;
+            /** Total Cost */
+            total_cost: number | string;
+        };
+        /** MaintenancePlanIn */
+        MaintenancePlanIn: {
+            /**
+             * Checklist
+             * @default
+             */
+            checklist: string;
+            /** Interval Days */
+            interval_days?: number | null;
+            /** Interval Hours */
+            interval_hours?: number | string | null;
+            /** Is Active */
+            is_active?: boolean | null;
+            /** Last Done On */
+            last_done_on?: string | null;
+            /** Machine Id */
+            machine_id: number;
+            /** Name */
+            name: string;
+        };
+        /** MaintenancePlanOut */
+        MaintenancePlanOut: {
+            /** Checklist */
+            checklist: string;
+            /** Days Left */
+            days_left: number | null;
+            /** Due On */
+            due_on: string | null;
+            /** Hours Left */
+            hours_left: number | string | null;
+            /** Id */
+            id: number;
+            /** Interval Days */
+            interval_days: number | null;
+            /** Interval Hours */
+            interval_hours: number | string | null;
+            /** Is Active */
+            is_active: boolean;
+            /** Last Done On */
+            last_done_on: string | null;
+            /** Machine */
+            machine: string;
+            /** Machine Id */
+            machine_id: number;
+            /** Name */
+            name: string;
+            /** Open Job Id */
+            open_job_id: number | null;
+            /** Running Hours */
+            running_hours: number | string;
+            /** State */
+            state: string;
         };
         /** MaterialOut */
         MaterialOut: {
@@ -5280,6 +5714,109 @@ export interface components {
             section: string;
             /** Section Label */
             section_label: string;
+        };
+        /** MrpBuyIn */
+        MrpBuyIn: {
+            /** Expected Date */
+            expected_date?: string | null;
+            /** Lines */
+            lines: components["schemas"]["MrpBuyLineIn"][];
+            /** Supplier Id */
+            supplier_id: number;
+            /** Warehouse Id */
+            warehouse_id?: number | null;
+        };
+        /** MrpBuyLineIn */
+        MrpBuyLineIn: {
+            /** Item Id */
+            item_id: number;
+            /** Quantity */
+            quantity: number | string;
+        };
+        /** MrpCreatedOut */
+        MrpCreatedOut: {
+            /** Id */
+            id: number;
+            /** Number */
+            number: string;
+        };
+        /** MrpItemOut */
+        MrpItemOut: {
+            /** Action */
+            action: string;
+            /** Demand */
+            demand: number | string;
+            /** Item Code */
+            item_code: string;
+            /** Item Id */
+            item_id: number;
+            /** Item Name */
+            item_name: string;
+            /** On Hand */
+            on_hand: number | string;
+            /** Planned */
+            planned: number | string;
+            /** Reorder Level */
+            reorder_level: number | string;
+            /** Supply */
+            supply: number | string;
+            /** Unit */
+            unit: string;
+        };
+        /** MrpMakeIn */
+        MrpMakeIn: {
+            /** Due Date */
+            due_date?: string | null;
+            /** Item Id */
+            item_id: number;
+            /** Quantity */
+            quantity: number | string;
+            /** Warehouse Id */
+            warehouse_id?: number | null;
+        };
+        /** MrpOut */
+        MrpOut: {
+            /** Items */
+            items: components["schemas"]["MrpItemOut"][];
+            /** Suggestions */
+            suggestions: components["schemas"]["MrpSuggestionOut"][];
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+        };
+        /** MrpSuggestionOut */
+        MrpSuggestionOut: {
+            /** Action */
+            action: string;
+            /** Item Code */
+            item_code: string;
+            /** Item Id */
+            item_id: number;
+            /** Item Name */
+            item_name: string;
+            /** Late */
+            late: boolean;
+            /** Lead Time Days */
+            lead_time_days: number;
+            /**
+             * Need By
+             * Format: date
+             */
+            need_by: string;
+            /**
+             * Order By
+             * Format: date
+             */
+            order_by: string;
+            /** Quantity */
+            quantity: number | string;
+            /** Reason */
+            reason: string;
+            supplier: components["schemas"]["PartyOut"] | null;
+            /** Unit */
+            unit: string;
         };
         /** MsmeBillOut */
         MsmeBillOut: {
@@ -7306,6 +7843,33 @@ export interface components {
             /** Taxable */
             taxable: number | string;
         };
+        /** SpareIn */
+        SpareIn: {
+            /**
+             * Batches
+             * @default []
+             */
+            batches: components["schemas"]["BatchPickIn"][];
+            /** Item Id */
+            item_id: number;
+            /** Quantity */
+            quantity: number | string;
+            /** Warehouse Id */
+            warehouse_id: number;
+        };
+        /** SpareUseOut */
+        SpareUseOut: {
+            /** Item Code */
+            item_code: string;
+            /** Item Name */
+            item_name: string;
+            /** Quantity */
+            quantity: number | string;
+            /** Rate */
+            rate: number | string;
+            /** Unit */
+            unit: string;
+        };
         /** StandardCostOut */
         StandardCostOut: {
             /** Labour */
@@ -8938,6 +9502,265 @@ export interface operations {
             };
         };
     };
+    maintenance_api_report_breakdown: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BreakdownIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenanceJobOut"];
+                };
+            };
+        };
+    };
+    maintenance_api_list_jobs: {
+        parameters: {
+            query?: {
+                status?: string;
+                machine_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenanceJobOut"][];
+                };
+            };
+        };
+    };
+    maintenance_api_cancel_job: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JobCancelIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenanceJobOut"];
+                };
+            };
+        };
+    };
+    maintenance_api_complete_job: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JobCompleteIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenanceJobOut"];
+                };
+            };
+        };
+    };
+    maintenance_api_start_job: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JobStartIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenanceJobOut"];
+                };
+            };
+        };
+    };
+    maintenance_api_machine_health: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineHealthOut"][];
+                };
+            };
+        };
+    };
+    maintenance_api_list_plans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenancePlanOut"][];
+                };
+            };
+        };
+    };
+    maintenance_api_create_plan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MaintenancePlanIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenancePlanOut"];
+                };
+            };
+        };
+    };
+    maintenance_api_update_plan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MaintenancePlanIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenancePlanOut"];
+                };
+            };
+        };
+    };
+    maintenance_api_delete_plan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    maintenance_api_start_preventive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenanceJobOut"];
+                };
+            };
+        };
+    };
     organizations_app_api_get_me: {
         parameters: {
             query?: never;
@@ -9002,6 +9825,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MeOut"];
+                };
+            };
+        };
+    };
+    mrp_api_mrp_plan: {
+        parameters: {
+            query?: {
+                horizon_days?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MrpOut"];
+                };
+            };
+        };
+    };
+    mrp_api_buy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MrpBuyIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MrpCreatedOut"];
+                };
+            };
+        };
+    };
+    mrp_api_make: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MrpMakeIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MrpCreatedOut"];
                 };
             };
         };

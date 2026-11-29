@@ -41,6 +41,8 @@ from finance.models import Payment
 from plans import erp
 from einvoice import services as einvoicing
 from einvoice.models import EInvoice, EwayBill
+from maintenance import services as maintenance
+from maintenance.models import MaintenancePlan
 from production import costing
 from quotations import services as quotations
 from quotations.models import Quotation, Rfq
@@ -208,6 +210,19 @@ BOMS = {
         ('FG-VB-50', 'Standard', '10', [('RM-PIG-IRON', '0.12'), ('RM-FESI-75', '3'), ('CO-SAND-SILICA', '0.2')]),
     ],
 }
+# org: {item code: lead time in days} (MRP plans back from need dates by these).
+LEAD_TIMES = {
+    'sri_lakshmi': {'RM-EN8-40': 7, 'RM-AL6061-P12': 10, 'BO-BOLT-M10': 5, 'BO-BRG-6205': 10, 'BO-CAST-VB50': 21,
+                    'FG-GS-120': 3, 'FG-PH-75': 5},
+    'kaveri': {'RM-PIG-IRON': 14, 'RM-FESI-75': 7, 'FG-VB-50': 10},
+}
+
+# org (Pro plans only): [(machine code, plan name, every N days, every N running hours, checklist)]
+MAINTENANCE = {
+    'sri_lakshmi': [('CNC-01', 'Spindle and slideway service', 30, '250', '\n'.join([
+        'Check spindle oil level', 'Clean coolant tank and filter', 'Lubricate slideways', 'Check chuck jaws for wear']))],
+}
+
 # Production costing. org: (labour ₹/h, overhead %, [(machine code, name, ₹/h)],
 #   [(scrap item code, name, unit, HSN, sale price)],
 #   {BOM output code: (machine, machine hours, labour hours, scrap item, scrap quantity)} for the BOM's quantity)
@@ -585,6 +600,7 @@ class Command(BaseCommand):
                 'code': code, 'name': name, 'kind': kind, 'unit': unit, 'hsn_code': hsn, 'gst_rate': Decimal(gst),
                 'purchase_price': Decimal(buy) if buy else None, 'sale_price': Decimal(sell) if sell else None,
                 'reorder_level': Decimal(reorder) if reorder else None, 'tracking': tracking, 'shelf_life_days': shelf_life,
+                'lead_time_days': LEAD_TIMES.get(key, {}).get(code, 0),
             })
             for warehouse_code, (quantity, rate) in opening.items():
                 inventory.set_opening_stock(company, owner, item_id=item.pk, warehouse_id=warehouses[warehouse_code].pk,
@@ -618,6 +634,11 @@ class Command(BaseCommand):
                 'components': [{'item_id': Item.objects.get(company=company, code=c).pk, 'quantity': Decimal(q)} for c, q in parts],
                 **route,
             })
+        for machine, name, days, hours, checks in MAINTENANCE.get(key, []):
+            maintenance.save_plan(admin, MaintenancePlan(), {
+                'machine_id': Machine.objects.get(company=company, code=machine).pk, 'name': name, 'interval_days': days,
+                'interval_hours': Decimal(hours) if hours else None, 'checklist': checks,
+                'last_done_on': (now - timedelta(days=days - 3)).date()})
         for operator, code, good, rejected, src, dst, days, shift in PRODUCTION.get(key, []):
             member = Membership.objects.select_related('company', 'role', 'user').get(company=company, user=people[operator])
             production.record(member, {

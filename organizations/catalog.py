@@ -43,6 +43,9 @@ PERMISSIONS = {
     'work_order.manage': ("Create and update work orders", 'Production', erp.MULTI_LEVEL_BOM, None),
     'job_work.manage': ("Send goods for job work and receive them back", 'Production', erp.JOB_WORK, BUYING),
     'costing.manage': ("Set cost rates and see production costs", 'Production', erp.PRODUCTION_COSTING, None),
+    'maintenance.manage': ("Plan and record machine maintenance", 'Production', erp.MAINTENANCE_AUDIT, None),
+    'breakdown.report': ("Report a machine breakdown", 'Production', erp.MAINTENANCE_AUDIT, None),
+    'mrp.plan': ("See MRP: what to make and buy", 'Production', erp.MRP, None),
 
     'inspection.record': ("Record QC inspections", 'QC', erp.QC, None),
 
@@ -62,7 +65,7 @@ FULL, LIGHT = 'full', 'light'
 USER_TYPE_CHOICES = [(FULL, 'Full user'), (LIGHT, 'Light user')]
 LIGHT_PERMISSIONS = {
     'grn.post', 'stock.issue', 'stock.view', 'production.record', 'inspection.record', 'gate_entry.record',
-    'so.create',
+    'so.create', 'breakdown.report',
 }
 
 # key: (name, description, permission codes, user type). The Org Admin has everything.
@@ -86,7 +89,7 @@ DEFAULT_ROLES = {
     ], FULL),
     'production_planner': ("Production Planner", "Maintains BOMs and work orders", [
         'bom.manage', 'production.record', 'work_order.manage', 'stock.view', 'items.manage', 'job_work.manage',
-        'costing.manage',
+        'costing.manage', 'maintenance.manage', 'breakdown.report', 'mrp.plan',
     ], FULL),
     'accounts': ("Accounts", "Invoices, payments and ledgers", [
         'invoice.create', 'purchase_bill.create', 'purchase_bill.approve', 'payment.record', 'payment.approve',
@@ -98,7 +101,8 @@ DEFAULT_ROLES = {
     'store_keeper': ("Store Keeper", "Records material received (GRN) and stock issued", [
         'grn.post', 'stock.issue', 'stock.view',
     ], LIGHT),
-    'machine_operator': ("Machine Operator", "Enters quantity produced and rejected", ['production.record'], LIGHT),
+    'machine_operator': ("Machine Operator", "Enters quantity produced and rejected, reports breakdowns",
+                         ['production.record', 'breakdown.report'], LIGHT),
     'qc_inspector': ("QC Inspector", "Marks inspections pass or fail", ['inspection.record'], LIGHT),
     'security': ("Security / Gate", "Records vehicles in and out at the gate", ['gate_entry.record'], LIGHT),
     'field_sales': ("Field Sales", "Checks stock and books orders on the phone", ['stock.view', 'so.create'], LIGHT),

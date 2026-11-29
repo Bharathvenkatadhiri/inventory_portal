@@ -51,6 +51,8 @@ INSTALLED_APPS = [
     "einvoice",
     "audit",
     "approvals",
+    "maintenance",
+    "mrp",
 ]
 
 MIDDLEWARE = [

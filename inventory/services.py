@@ -28,7 +28,8 @@ def _messages(exc):
 # --- Items ------------------------------------------------------------------------
 
 ITEM_FIELDS = ('code', 'name', 'kind', 'unit', 'hsn_code', 'gst_rate', 'purchase_price', 'sale_price',
-               'reorder_level', 'description', 'is_active', 'inspection_required', 'tracking', 'shelf_life_days')
+               'reorder_level', 'description', 'is_active', 'inspection_required', 'tracking', 'shelf_life_days',
+               'lead_time_days')
 
 
 def save_item(company, user, item, data):

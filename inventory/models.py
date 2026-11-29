@@ -57,6 +57,8 @@ class Item(models.Model):
     sale_price = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
     # Alert when stock across warehouses falls to this.
     reorder_level = models.DecimalField(max_digits=14, decimal_places=3, null=True, blank=True)
+    # Days from ordering (bought) or starting (made) to having it; MRP plans back from need dates by this.
+    lead_time_days = models.PositiveIntegerField(default=0)
     description = models.TextField(blank=True)
     # Received or produced quantities wait under inspection until QC passes
     # them (quality app; plans with QC only).
@@ -212,6 +214,7 @@ class StockEntry(models.Model):
         JOB_WORK_OUT = 'job_work_out', 'Sent for job work'
         JOB_WORK_IN = 'job_work_in', 'Back from job work'
         SCRAP = 'scrap', 'Scrap from production'
+        MAINTENANCE = 'maintenance', 'Used for maintenance'
 
     company = models.ForeignKey('accounts.Company', on_delete=models.CASCADE, related_name='stock_entries')
     item = models.ForeignKey(Item, on_delete=models.PROTECT, related_name='stock_entries')

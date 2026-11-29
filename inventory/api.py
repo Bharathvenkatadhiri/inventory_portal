@@ -76,6 +76,7 @@ class ItemIn(Schema):
     inspection_required: bool = False
     tracking: str = 'none'
     shelf_life_days: Optional[int] = None
+    lead_time_days: int = 0
 
 
 class ItemOut(Schema):
@@ -96,6 +97,7 @@ class ItemOut(Schema):
     # 'none', 'batch' or 'serial'.
     tracking: str
     shelf_life_days: Optional[int]
+    lead_time_days: int
     tracks_stock: bool
     # Total across warehouses; null when the person can't see stock.
     on_hand: Optional[Decimal]
@@ -110,6 +112,7 @@ def _item_out(item, on_hand=None):
         'purchase_price': item.purchase_price, 'sale_price': item.sale_price, 'reorder_level': item.reorder_level,
         'description': item.description, 'is_active': item.is_active, 'inspection_required': item.inspection_required,
         'tracking': item.tracking if item.tracks_stock else 'none', 'shelf_life_days': item.shelf_life_days,
+        'lead_time_days': item.lead_time_days,
         'tracks_stock': item.tracks_stock,
         'on_hand': quantity,
         'below_reorder': quantity is not None and item.reorder_level is not None and quantity <= item.reorder_level,

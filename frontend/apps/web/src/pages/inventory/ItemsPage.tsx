@@ -112,6 +112,7 @@ function ItemForm({ item, onClose }: { item: Item | null; onClose: () => void })
     inspection_required: item?.inspection_required ?? false,
     tracking: item?.tracking ?? "none",
     shelf_life_days: item?.shelf_life_days != null ? String(item.shelf_life_days) : "",
+    lead_time_days: item?.lead_time_days ? String(item.lead_time_days) : "",
   });
   const qc = useCan()("inspection.record");
   const set = (field: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [field]: e.target.value });
@@ -130,6 +131,7 @@ function ItemForm({ item, onClose }: { item: Item | null; onClose: () => void })
         reorder_level: isService ? null : optionalNumber(form.reorder_level),
         tracking: isService ? "none" : form.tracking,
         shelf_life_days: form.tracking === "none" || !form.shelf_life_days.trim() ? null : Number(form.shelf_life_days),
+        lead_time_days: isService || !form.lead_time_days.trim() ? 0 : Number(form.lead_time_days),
       };
       return item
         ? unwrap(await api.PUT("/api/v1/items/{item_id}", { params: { path: { item_id: item.id } }, body }))
@@ -197,6 +199,11 @@ function ItemForm({ item, onClose }: { item: Item | null; onClose: () => void })
         {!isService ? (
           <Field label="Reorder level" hint="Flag the item when total stock falls to this.">
             {(id) => <input id={id} className="field-input" inputMode="decimal" value={form.reorder_level} onChange={set("reorder_level")} />}
+          </Field>
+        ) : null}
+        {!isService ? (
+          <Field label="Lead time (days)" hint="To buy it, or to make it. MRP plans back from need dates by this.">
+            {(id) => <input id={id} className="field-input" inputMode="numeric" value={form.lead_time_days} onChange={(e) => setForm({ ...form, lead_time_days: e.target.value.replace(/\D/g, "") })} />}
           </Field>
         ) : null}
         <div className="sm:col-span-3">
