@@ -24,6 +24,7 @@ from purchase.api import PartyOut, TotalsOut, _name, _party, _writes_allowed
 from sales.api import VIEW_PERMISSIONS as SALES_ROLES
 
 from . import services
+from . import marketplace as market
 from .models import Quotation, Rfq, RfqSupplier
 
 router = Router(tags=['quotations'])
@@ -448,11 +449,13 @@ class RfqInviteOut(Schema):
     total: Decimal
     purchase_order_id: Optional[int]
     purchase_order_number: str
+    via_marketplace: bool
 
 
 class RfqActionsOut(Schema):
     edit: bool
     send: bool
+    publish: bool
     enter_quotes: bool
     award: bool
     cancel: bool
@@ -474,6 +477,10 @@ class RfqOut(Schema):
     lines: List[RfqCompareLineOut]
     suppliers: List[RfqInviteOut]
     created_by: str
+    # On the marketplace too (POST /rfqs/{id}/publish).
+    on_marketplace: bool
+    # Marketplace quotes from suppliers with no organization on MakeSetu; they can't be compared here.
+    marketplace_quotes_skipped: int
     actions: RfqActionsOut
 
 
@@ -482,7 +489,7 @@ def _rfq_line(l):
             'quantity': l.quantity, 'unit': l.unit, 'awarded_to': l.awarded_to_id}
 
 
-def _rfq_out(rfq, membership):
+def _rfq_out(rfq, membership, skipped=0):
     compare = services.comparison(rfq)
     manage = _writes_allowed(membership) and _can(membership, 'po.create')
     S = Rfq.Status
@@ -501,9 +508,12 @@ def _rfq_out(rfq, membership):
             'entered_by_supplier': t['invite'].entered_by_supplier, 'lines_quoted': t['lines_quoted'], 'complete': t['complete'],
             'taxable_value': t['taxable_value'], 'total': t['total'], 'purchase_order_id': t['invite'].purchase_order_id,
             'purchase_order_number': t['invite'].purchase_order.number if t['invite'].purchase_order_id else '',
+            'via_marketplace': bool(t['invite'].marketplace_quote_id),
         } for t in compare['suppliers']],
         'created_by': _name(rfq.created_by),
+        'on_marketplace': bool(rfq.marketplace_requirement_id), 'marketplace_quotes_skipped': skipped,
         'actions': {'edit': manage and rfq.status == S.DRAFT, 'send': manage and rfq.status == S.DRAFT,
+                    'publish': manage and rfq.status == S.SENT and not rfq.marketplace_requirement_id,
                     'enter_quotes': manage and rfq.status == S.SENT,
                     'award': manage and rfq.status == S.SENT and any(t['lines_quoted'] for t in compare['suppliers']),
                     'cancel': manage and rfq.status in (S.DRAFT, S.SENT)},
@@ -542,7 +552,9 @@ def list_rfqs(request):
 def get_rfq(request, rfq_id: int):
     """The RFQ with every supplier's quote side by side."""
     membership = _viewer(request, PURCHASE_ROLES)
-    return _rfq_out(_rfq(membership, rfq_id), membership)
+    rfq = _rfq(membership, rfq_id)
+    skipped = market.sync(rfq)  # marketplace quotes come in as they're opened
+    return _rfq_out(rfq, membership, skipped)
 
 
 @router.post('/rfqs', response=RfqOut)
@@ -557,6 +569,19 @@ def update_rfq(request, rfq_id: int, payload: RfqIn):
     membership = _writer(request)
     rfq = _run(services.save_rfq, membership, _rfq(membership, rfq_id), payload.dict())
     return _rfq_out(_rfq(membership, rfq.pk), membership)
+
+
+@router.post('/rfqs/{rfq_id}/publish', response=RfqOut)
+def publish_rfq(request, rfq_id: int):
+    """Puts a sent RFQ on the MakeSetu marketplace too, so suppliers who aren't partners yet can quote."""
+    membership = _writer(request)
+    if not _can(membership, 'po.create'):
+        raise HttpError(403, "Your role can't raise purchase orders, so it can't put RFQs on the marketplace.")
+    try:
+        market.publish(membership, _rfq(membership, rfq_id))
+    except market.MarketplaceError as exc:
+        raise HttpError(400, str(exc))
+    return _rfq_out(_rfq(membership, rfq_id), membership)
 
 
 @router.post('/rfqs/{rfq_id}/send', response=RfqOut)

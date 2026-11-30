@@ -18,6 +18,7 @@ from sales import services as sales
 from sales.models import SalesOrder
 
 from .models import Quotation, QuotationLine, Rfq, RfqLine, RfqQuoteLine, RfqSupplier
+from . import marketplace as market
 
 ZERO = Decimal('0')
 MAX_LINES = 100
@@ -462,6 +463,12 @@ def award(membership, rfq, data):
         if line.pk in chosen:
             raise QuotationError(f"{line.item.name} is awarded twice.")
         chosen[line.pk] = invite
+    winners = list({i.pk: i for i in chosen.values()}.values())
+    try:
+        market.check_award(rfq, winners)
+    except market.MarketplaceError as exc:
+        raise QuotationError(str(exc))
+    market.connect_winners(membership, rfq, winners)
     orders = []
     for invite in invites.values():
         mine = [lines[line_id] for line_id, i in chosen.items() if i.pk == invite.pk]
@@ -488,6 +495,7 @@ def award(membership, rfq, data):
         orders.append(order)
     rfq.status, rfq.awarded_at = Rfq.Status.AWARDED, timezone.now()
     rfq.save(update_fields=['status', 'awarded_at'])
+    market.award_marketplace(rfq, winners)
     return orders
 
 
@@ -499,4 +507,5 @@ def cancel_rfq(membership, rfq, reason):
         raise QuotationError("Say why; the suppliers asked will see it.")
     rfq.status, rfq.cancel_reason = Rfq.Status.CANCELLED, (reason or '').strip()[:300]
     rfq.save(update_fields=['status', 'cancel_reason'])
+    market.close(rfq)
     return rfq

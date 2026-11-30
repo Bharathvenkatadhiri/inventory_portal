@@ -105,6 +105,10 @@ class Rfq(models.Model):
     cancel_reason = models.CharField(max_length=300, blank=True)
     sent_at = models.DateTimeField(null=True, blank=True)
     awarded_at = models.DateTimeField(null=True, blank=True)
+    # Also published on the marketplace (quotations.marketplace), so
+    # suppliers who aren't partners can quote.
+    marketplace_requirement = models.OneToOneField('marketplace.Requirement', on_delete=models.SET_NULL, null=True, blank=True,
+                                                   related_name='erp_rfq')
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name='+')
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -126,6 +130,7 @@ class RfqLine(models.Model):
     unit = models.CharField(max_length=3)
     # Awarded to (one supplier per line).
     awarded_to = models.ForeignKey('RfqSupplier', on_delete=models.SET_NULL, null=True, blank=True, related_name='awarded_lines')
+    marketplace_part = models.ForeignKey('marketplace.RequirementPart', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
 
     class Meta:
         ordering = ['rfq', 'position', 'id']
@@ -153,6 +158,8 @@ class RfqSupplier(models.Model):
     entered_by_supplier = models.BooleanField(default=False)
     quoted_at = models.DateTimeField(null=True, blank=True)
     purchase_order = models.ForeignKey('purchase.PurchaseOrder', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    # The quote came in through the marketplace (quotations.marketplace.sync).
+    marketplace_quote = models.ForeignKey('marketplace.Quote', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
 
     class Meta:
         ordering = ['rfq', 'id']

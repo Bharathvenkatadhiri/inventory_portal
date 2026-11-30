@@ -53,6 +53,7 @@ INSTALLED_APPS = [
     "approvals",
     "maintenance",
     "mrp",
+    "jobs",
 ]
 
 MIDDLEWARE = [

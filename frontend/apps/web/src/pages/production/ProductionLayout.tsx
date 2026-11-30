@@ -9,6 +9,7 @@ const TABS = [
   { to: "/production/job-work", label: "Job work", needs: ["job_work.manage"] },
   { to: "/production/costing", label: "Costing", needs: ["costing.manage"] },
   { to: "/production/mrp", label: "MRP", needs: ["mrp.plan"] },
+  { to: "/production/jobs", label: "Jobs", needs: ["job.manage"] },
   { to: "/production/maintenance", label: "Maintenance", needs: ["maintenance.manage", "breakdown.report"] },
 ] as const;
 

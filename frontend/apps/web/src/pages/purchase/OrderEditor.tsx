@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 
 import { Card, Empty, ErrorText, Field, Loading, PageHeader } from "../../components/ui";
 import { rupees } from "../../lib/format";
+import { useCan } from "../../lib/session";
 import { useItems, useWarehouses } from "../inventory/InventoryLayout";
 import { orderKey, todayIso, useOrder } from "./PurchaseLayout";
 
@@ -33,6 +34,12 @@ function OrderForm({ order }: { order: Order | null }) {
     queryKey: ["purchase-suppliers"],
     queryFn: async () => unwrap(await api.GET("/api/v1/purchase/suppliers")),
   });
+  const can = useCan();
+  // Jobs this order can be charged to (job costing).
+  const jobs = useQuery({
+    queryKey: ["jobs", "for-po"], enabled: can("job.manage"),
+    queryFn: async () => unwrap(await api.GET("/api/v1/jobs")),
+  });
   const items = useItems();
   const warehouses = useWarehouses();
   const activeItems = (items.data ?? []).filter((i) => i.is_active);
@@ -45,6 +52,8 @@ function OrderForm({ order }: { order: Order | null }) {
   const [terms, setTerms] = useState(order?.payment_terms_days != null ? String(order.payment_terms_days) : "");
   const [reference, setReference] = useState(order?.supplier_reference ?? "");
   const [notes, setNotes] = useState(order?.notes ?? "");
+  const [jobId, setJobId] = useState<number | null>(order?.job_id ?? null);
+  const openJobs = (jobs.data ?? []).filter((j) => j.status !== "cancelled" && (j.status !== "completed" || j.id === jobId));
   const [lines, setLines] = useState<Line[]>(
     order
       ? order.lines.map((l) => ({ key: nextKey++, item_id: l.item_id, quantity: String(Number(l.quantity)), rate: String(Number(l.rate)), gst_rate: String(Number(l.gst_rate)), description: l.description }))
@@ -85,6 +94,7 @@ function OrderForm({ order }: { order: Order | null }) {
         payment_terms_days: terms.trim() === "" ? null : Number(terms),
         supplier_reference: reference,
         notes,
+        job_id: jobId,
         lines: lines.filter((l) => l.item_id !== null).map((l) => ({
           item_id: l.item_id!, quantity: l.quantity, rate: l.rate === "" ? null : l.rate, gst_rate: l.gst_rate === "" ? null : l.gst_rate, description: l.description,
         })),
@@ -140,6 +150,16 @@ function OrderForm({ order }: { order: Order | null }) {
           <Field label="Order date">{(id) => <input id={id} type="date" className="field-input" value={orderDate} onChange={(e) => setOrderDate(e.target.value)} />}</Field>
           <Field label="Expected by">{(id) => <input id={id} type="date" className="field-input" value={expected} onChange={(e) => setExpected(e.target.value)} />}</Field>
           <Field label="Supplier's quote / reference">{(id) => <input id={id} className="field-input" value={reference} onChange={(e) => setReference(e.target.value)} maxLength={100} />}</Field>
+          {openJobs.length ? (
+            <Field label="For job" hint="Its bills count as the job's cost.">
+              {(id) => (
+                <select id={id} className="field-input" value={jobId ?? ""} onChange={(e) => setJobId(e.target.value ? Number(e.target.value) : null)}>
+                  <option value="">Not for a job</option>
+                  {openJobs.map((j) => <option key={j.id} value={j.id}>{j.number} · {j.title}</option>)}
+                </select>
+              )}
+            </Field>
+          ) : null}
         </div>
       </Card>
 

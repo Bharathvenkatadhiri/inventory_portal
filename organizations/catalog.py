@@ -46,6 +46,7 @@ PERMISSIONS = {
     'maintenance.manage': ("Plan and record machine maintenance", 'Production', erp.MAINTENANCE_AUDIT, None),
     'breakdown.report': ("Report a machine breakdown", 'Production', erp.MAINTENANCE_AUDIT, None),
     'mrp.plan': ("See MRP: what to make and buy", 'Production', erp.MRP, None),
+    'job.manage': ("Run job costing: jobs, their costs and margins", 'Production', erp.PRODUCTION_COSTING, None),
 
     'inspection.record': ("Record QC inspections", 'QC', erp.QC, None),
 
@@ -89,11 +90,11 @@ DEFAULT_ROLES = {
     ], FULL),
     'production_planner': ("Production Planner", "Maintains BOMs and work orders", [
         'bom.manage', 'production.record', 'work_order.manage', 'stock.view', 'items.manage', 'job_work.manage',
-        'costing.manage', 'maintenance.manage', 'breakdown.report', 'mrp.plan',
+        'costing.manage', 'maintenance.manage', 'breakdown.report', 'mrp.plan', 'job.manage',
     ], FULL),
     'accounts': ("Accounts", "Invoices, payments and ledgers", [
         'invoice.create', 'purchase_bill.create', 'purchase_bill.approve', 'payment.record', 'payment.approve',
-        'ledger.view', 'costing.manage',
+        'ledger.view', 'costing.manage', 'job.manage',
     ], FULL),
     'qc': ("QC", "Records inspections", ['inspection.record', 'stock.view'], FULL),
 

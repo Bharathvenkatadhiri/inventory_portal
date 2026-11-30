@@ -91,8 +91,9 @@ export function RfqDetailPage() {
     },
   });
   const act = useMutation({
-    mutationFn: async (action: "send" | "delete") => {
+    mutationFn: async (action: "send" | "publish" | "delete") => {
       if (action === "send") return refresh(unwrap(await api.POST("/api/v1/rfqs/{rfq_id}/send", path)));
+      if (action === "publish") return refresh(unwrap(await api.POST("/api/v1/rfqs/{rfq_id}/publish", path)));
       unwrap(await api.DELETE("/api/v1/rfqs/{rfq_id}", path));
       refresh();
       return navigate({ to: "/purchase/rfqs" });
@@ -124,12 +125,19 @@ export function RfqDetailPage() {
             {r.actions.edit ? <button type="button" className="btn-secondary" onClick={() => act.mutate("delete")}>Delete</button> : null}
             {r.actions.send ? <button type="button" className="btn-primary" onClick={() => act.mutate("send")}>Send to suppliers</button> : null}
             {r.actions.enter_quotes ? <button type="button" className="btn-secondary" onClick={() => setAdding(true)}>Ask another supplier</button> : null}
+            {r.actions.publish ? <button type="button" className="btn-secondary" disabled={act.isPending} title="Suppliers who aren't your partners yet can quote too" onClick={() => act.mutate("publish")}>Put on the marketplace</button> : null}
             {r.actions.cancel ? <button type="button" className="btn-danger" onClick={() => setCancelling(true)}>Cancel RFQ</button> : null}
           </div>
         }
       />
       <ErrorText error={act.error ?? award.error} />
       {r.cancel_reason ? <Notice tone="red">Cancelled: {r.cancel_reason}</Notice> : null}
+      {r.on_marketplace && r.status === "sent" ? (
+        <Notice tone="navy">
+          On the MakeSetu marketplace too: quotes from suppliers there show up below as they come in. Awarding to a marketplace supplier makes them a partner.
+          {r.marketplace_quotes_skipped ? ` ${r.marketplace_quotes_skipped} marketplace quote(s) came from suppliers without an organization on MakeSetu, so they can't be compared here; see them on the marketplace.` : ""}
+        </Notice>
+      ) : null}
 
       <Card title="Suppliers asked" className="overflow-x-auto">
         <table className="w-full min-w-[720px]">
@@ -146,8 +154,8 @@ export function RfqDetailPage() {
           <tbody className="divide-y divide-gray-100">
             {r.suppliers.map((s) => (
               <tr key={s.id}>
-                <td className="table-cell text-sm"><span className="font-semibold">{s.supplier.name}</span>
-                  {s.their_reference ? <p className="text-xs text-gray-500">Their ref. {s.their_reference}{s.entered_by_supplier ? " · quoted on MakeSetu" : " · entered by us"}</p> : null}
+                <td className="table-cell text-sm"><span className="font-semibold">{s.supplier.name}</span>{s.via_marketplace ? <> <Badge tone="navy">Via marketplace</Badge></> : null}
+                  {s.their_reference && !s.via_marketplace ? <p className="text-xs text-gray-500">Their ref. {s.their_reference}{s.entered_by_supplier ? " · quoted on MakeSetu" : " · entered by us"}</p> : null}
                   {s.remarks ? <p className="text-xs text-gray-500">{s.remarks}</p> : null}</td>
                 <td className="table-cell"><StatusBadge status={s.status === "invited" ? "awaiting" : s.status === "declined" || s.status === "not_awarded" ? "declined" : "accepted"} label={s.status_label} />
                   {s.purchase_order_id ? <p className="mt-1 text-xs"><Link to="/purchase/orders/$orderId" params={{ orderId: String(s.purchase_order_id) }} className="btn-link">{s.purchase_order_number}</Link></p> : null}</td>

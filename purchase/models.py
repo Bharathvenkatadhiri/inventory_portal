@@ -45,6 +45,8 @@ class PurchaseOrder(TaxTotals):
     order_date = models.DateField()
     expected_date = models.DateField(null=True, blank=True)
     ship_to = models.ForeignKey('inventory.Warehouse', on_delete=models.PROTECT, related_name='purchase_orders')
+    # The customer job the order is for (job costing), if any.
+    job = models.ForeignKey('jobs.Job', on_delete=models.SET_NULL, null=True, blank=True, related_name='purchase_orders')
     payment_terms_days = models.PositiveSmallIntegerField(null=True, blank=True)
     supplier_reference = models.CharField(max_length=100, blank=True)  # their quotation number, say
     notes = models.TextField(blank=True)

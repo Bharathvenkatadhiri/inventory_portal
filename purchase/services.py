@@ -176,8 +176,14 @@ def save_order(membership, order, data):
     if expected and expected < order_date:
         raise PurchaseError("The expected date can't be before the order date.")
     lines = _order_lines(company, data.get('lines') or [])
+    job = None
+    if data.get('job_id'):
+        from jobs.models import Job
+        job = Job.objects.filter(company=company, pk=data['job_id']).exclude(status=Job.Status.CANCELLED).first()
+        if job is None:
+            raise PurchaseError("Choose one of your open jobs.")
 
-    order.company, order.supplier, order.ship_to = company, supplier, warehouse
+    order.company, order.supplier, order.ship_to, order.job = company, supplier, warehouse, job
     order.order_date, order.expected_date = order_date, expected
     terms = data.get('payment_terms_days')
     order.payment_terms_days = terms if terms is not None else relationship.payment_terms_days

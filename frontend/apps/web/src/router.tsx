@@ -12,6 +12,7 @@ import { BomsPage } from "./pages/production/BomsPage";
 import { CostingPage } from "./pages/production/CostingPage";
 import { MaintenancePage } from "./pages/production/MaintenancePage";
 import { MrpPage } from "./pages/production/MrpPage";
+import { JobsPage } from "./pages/production/JobsPage";
 import { JobWorkPage } from "./pages/production/JobWorkPage";
 import { WorkOrdersPage } from "./pages/production/WorkOrdersPage";
 import { ProductionIndex, ProductionLayout } from "./pages/production/ProductionLayout";
@@ -158,6 +159,7 @@ const jobWorkRoute = createRoute({ getParentRoute: () => productionRoute, path: 
 const costingRoute = createRoute({ getParentRoute: () => productionRoute, path: "costing", component: CostingPage });
 const maintenanceRoute = createRoute({ getParentRoute: () => productionRoute, path: "maintenance", component: MaintenancePage });
 const mrpRoute = createRoute({ getParentRoute: () => productionRoute, path: "mrp", component: MrpPage });
+const jobsRoute = createRoute({ getParentRoute: () => productionRoute, path: "jobs", component: JobsPage });
 const qcRoute = createRoute({ getParentRoute: () => rootRoute, path: "qc", component: QcPage });
 const profileRoute = createRoute({ getParentRoute: () => rootRoute, path: "profile", component: ProfilePage });
 const settingsRoute = createRoute({ getParentRoute: () => rootRoute, path: "settings", component: SettingsLayout });
@@ -181,7 +183,7 @@ const routeTree = rootRoute.addChildren([
   homeRoute,
   partnersRoute,
   qcRoute,
-  productionRoute.addChildren([productionIndexRoute, workOrdersRoute, productionEntriesRoute, bomsRoute, jobWorkRoute, costingRoute, maintenanceRoute, mrpRoute]),
+  productionRoute.addChildren([productionIndexRoute, workOrdersRoute, productionEntriesRoute, bomsRoute, jobWorkRoute, costingRoute, maintenanceRoute, mrpRoute, jobsRoute]),
   accountsRoute.addChildren([accountsIndexRoute, receivablesRoute, payablesRoute, paymentsRoute, tdsRoute, gstReturnsRoute, msmeRoute, gstPortalRoute]),
   purchaseRoute.addChildren([purchaseIndexRoute, ordersRoute, newOrderRoute, orderRoute, editOrderRoute, receiptsRoute, billsRoute, supplierNotesRoute, rfqsRoute, newRfqRoute, rfqRoute, editRfqRoute, quotationsReceivedRoute, quotationReceivedRoute, marketplaceAwardsRoute]),
   salesRoute.addChildren([salesIndexRoute, ordersReceivedRoute, salesOrdersRoute, newSalesOrderRoute, salesOrderRoute, editSalesOrderRoute, dispatchesRoute, invoicesRoute, salesNotesRoute, quotationsRoute, newQuotationRoute, quotationRoute, editQuotationRoute, rfqsReceivedRoute]),

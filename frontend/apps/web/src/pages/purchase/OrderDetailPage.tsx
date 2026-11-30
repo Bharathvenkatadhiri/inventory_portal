@@ -88,6 +88,7 @@ export function OrderDetailPage() {
           <div><dt className="text-gray-500">Expected by</dt><dd>{day(o.expected_date)}</dd></div>
           <div><dt className="text-gray-500">Payment terms</dt><dd>{o.payment_terms_days != null ? `${o.payment_terms_days} days` : "—"}</dd></div>
           {o.supplier_reference ? <div><dt className="text-gray-500">Supplier's reference</dt><dd>{o.supplier_reference}</dd></div> : null}
+          {o.job_number ? <div><dt className="text-gray-500">For job</dt><dd>{o.job_number}</dd></div> : null}
           <div><dt className="text-gray-500">Raised by</dt><dd>{o.created_by || "—"}</dd></div>
           {o.approved_by ? <div><dt className="text-gray-500">Issued by</dt><dd>{o.approved_by}</dd></div> : null}
         </dl>

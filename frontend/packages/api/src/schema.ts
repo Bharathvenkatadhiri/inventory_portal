@@ -795,6 +795,97 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Jobs
+         * @description Jobs with their value, cost so far and margin.
+         */
+        get: operations["jobs_api_list_jobs"];
+        put?: never;
+        /** Create Job */
+        post: operations["jobs_api_create_job"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Job */
+        get: operations["jobs_api_get_job"];
+        /** Update Job */
+        put: operations["jobs_api_update_job"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jobs/{job_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Job */
+        post: operations["jobs_api_cancel_job"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jobs/{job_id}/costs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Cost */
+        post: operations["jobs_api_add_cost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jobs/{job_id}/costs/{cost_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Cost */
+        put: operations["jobs_api_update_cost"];
+        post?: never;
+        /** Delete Cost */
+        delete: operations["jobs_api_delete_cost"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/machines": {
         parameters: {
             query?: never;
@@ -2466,6 +2557,26 @@ export interface paths {
         get: operations["quotations_api_rfq_pdf"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rfqs/{rfq_id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish Rfq
+         * @description Puts a sent RFQ on the MakeSetu marketplace too, so suppliers who aren't partners yet can quote.
+         */
+        post: operations["quotations_api_publish_rfq"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5234,6 +5345,26 @@ export interface components {
             /** Unit */
             unit: string;
         };
+        /** JobBillOut */
+        JobBillOut: {
+            /** Amount */
+            amount: number | string;
+            /** Bill Id */
+            bill_id: number;
+            /**
+             * Invoice Date
+             * Format: date
+             */
+            invoice_date: string;
+            /** Number */
+            number: string;
+            /** Purchase Order */
+            purchase_order: string;
+            /** Supplier */
+            supplier: string;
+            /** Supplier Invoice Number */
+            supplier_invoice_number: string;
+        };
         /** JobCancelIn */
         JobCancelIn: {
             /**
@@ -5281,6 +5412,229 @@ export interface components {
              */
             technician: string;
         };
+        /** JobCostIn */
+        JobCostIn: {
+            /** Amount */
+            amount: number | string;
+            /** Cost Date */
+            cost_date?: string | null;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Gst Amount
+             * @default 0
+             */
+            gst_amount: number | string;
+            /** Kind */
+            kind: string;
+            /** Line Id */
+            line_id?: number | null;
+            /** Non Production Hours */
+            non_production_hours?: number | string | null;
+            /** Production Hours */
+            production_hours?: number | string | null;
+            /**
+             * Reference
+             * @default
+             */
+            reference: string;
+            /** Vendor Id */
+            vendor_id?: number | null;
+            /** Weight Kg */
+            weight_kg?: number | string | null;
+        };
+        /** JobCostOut */
+        JobCostOut: {
+            /** Amount */
+            amount: number | string;
+            /**
+             * Cost Date
+             * Format: date
+             */
+            cost_date: string;
+            /** Description */
+            description: string;
+            /** Gst Amount */
+            gst_amount: number | string;
+            /** Id */
+            id: number;
+            /** Kind */
+            kind: string;
+            /** Kind Label */
+            kind_label: string;
+            /** Line Id */
+            line_id: number | null;
+            /** Non Production Hours */
+            non_production_hours: number | string | null;
+            /** Production Hours */
+            production_hours: number | string | null;
+            /** Reference */
+            reference: string;
+            /** Source */
+            source: string;
+            /** Vendor */
+            vendor: string;
+            /** Weight Kg */
+            weight_kg: number | string | null;
+        };
+        /** JobCostsByKindOut */
+        JobCostsByKindOut: {
+            /** Asset */
+            asset: number | string;
+            /** Labour */
+            labour: number | string;
+            /** Material */
+            material: number | string;
+            /** Other */
+            other: number | string;
+            /** Vendor */
+            vendor: number | string;
+        };
+        /** JobIn */
+        JobIn: {
+            /** Customer Id */
+            customer_id?: number | null;
+            /**
+             * Customer Po Number
+             * @default
+             */
+            customer_po_number: string;
+            /** Due Date */
+            due_date?: string | null;
+            /**
+             * Lines
+             * @default []
+             */
+            lines: components["schemas"]["JobLineIn"][];
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /** Order Date */
+            order_date?: string | null;
+            /**
+             * Status
+             * @default
+             */
+            status: string;
+            /** Title */
+            title: string;
+        };
+        /** JobLineIn */
+        JobLineIn: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Fulfilled Quantity
+             * @default 0
+             */
+            fulfilled_quantity: number | string;
+            /** Item Id */
+            item_id?: number | null;
+            /** Material Kg */
+            material_kg?: number | string | null;
+            /**
+             * Quantity
+             * @default 0
+             */
+            quantity: number | string;
+            /**
+             * Unit Price
+             * @default 0
+             */
+            unit_price: number | string;
+        };
+        /** JobLineOut */
+        JobLineOut: {
+            /** Description */
+            description: string;
+            /** Fulfilled Quantity */
+            fulfilled_quantity: number | string;
+            /** Id */
+            id: number;
+            /** Item Code */
+            item_code: string;
+            /** Item Id */
+            item_id: number | null;
+            /** Material Kg */
+            material_kg: number | string | null;
+            /** Quantity */
+            quantity: number | string;
+            /** Unit Price */
+            unit_price: number | string;
+            /** Value */
+            value: number | string;
+        };
+        /** JobOut */
+        JobOut: {
+            /** Bills */
+            bills: components["schemas"]["JobBillOut"][];
+            /** Cost */
+            cost: number | string;
+            /** Costs */
+            costs: components["schemas"]["JobCostOut"][];
+            costs_by_kind: components["schemas"]["JobCostsByKindOut"];
+            /** Customer */
+            customer: string;
+            /** Customer Id */
+            customer_id: number | null;
+            /** Customer Po Number */
+            customer_po_number: string;
+            /** Delivered Value */
+            delivered_value: number | string;
+            /** Due Date */
+            due_date: string | null;
+            /** Id */
+            id: number;
+            /** Invoiced */
+            invoiced: number | string;
+            /** Lines */
+            lines: components["schemas"]["JobLineOut"][];
+            /** Margin */
+            margin: number | string;
+            /** Margin Percent */
+            margin_percent: number | string | null;
+            /** Notes */
+            notes: string;
+            /** Number */
+            number: string;
+            /**
+             * Order Date
+             * Format: date
+             */
+            order_date: string;
+            /** Production Hours */
+            production_hours: number | string;
+            /** Sales Order Id */
+            sales_order_id: number | null;
+            /** Sales Order Number */
+            sales_order_number: string;
+            /** Source */
+            source: string;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** Title */
+            title: string;
+            /** Value */
+            value: number | string;
+        };
+        /** JobReasonIn */
+        JobReasonIn: {
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+        };
         /** JobStartIn */
         JobStartIn: {
             /** Started At */
@@ -5290,6 +5644,38 @@ export interface components {
              * @default
              */
             technician: string;
+        };
+        /** JobSummaryOut */
+        JobSummaryOut: {
+            /** Cost */
+            cost: number | string;
+            /** Customer */
+            customer: string;
+            /** Customer Po Number */
+            customer_po_number: string;
+            /** Due Date */
+            due_date: string | null;
+            /** Id */
+            id: number;
+            /** Margin */
+            margin: number | string;
+            /** Margin Percent */
+            margin_percent: number | string | null;
+            /** Number */
+            number: string;
+            /**
+             * Order Date
+             * Format: date
+             */
+            order_date: string;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** Title */
+            title: string;
+            /** Value */
+            value: number | string;
         };
         /** JobWorkChallanIn */
         JobWorkChallanIn: {
@@ -6334,6 +6720,8 @@ export interface components {
         OrderIn: {
             /** Expected Date */
             expected_date?: string | null;
+            /** Job Id */
+            job_id?: number | null;
             /** Lines */
             lines: components["schemas"]["OrderLineIn"][];
             /**
@@ -6425,6 +6813,10 @@ export interface components {
             is_interstate: boolean;
             /** Issued At */
             issued_at: string | null;
+            /** Job Id */
+            job_id: number | null;
+            /** Job Number */
+            job_number: string;
             /** Lines */
             lines: components["schemas"]["OrderLineOut"][];
             /** Notes */
@@ -7337,6 +7729,8 @@ export interface components {
             edit: boolean;
             /** Enter Quotes */
             enter_quotes: boolean;
+            /** Publish */
+            publish: boolean;
             /** Send */
             send: boolean;
         };
@@ -7432,6 +7826,8 @@ export interface components {
             total: number | string;
             /** Valid Until */
             valid_until: string | null;
+            /** Via Marketplace */
+            via_marketplace: boolean;
         };
         /** RfqLineIn */
         RfqLineIn: {
@@ -7512,10 +7908,14 @@ export interface components {
             id: number;
             /** Lines */
             lines: components["schemas"]["RfqCompareLineOut"][];
+            /** Marketplace Quotes Skipped */
+            marketplace_quotes_skipped: number;
             /** Notes */
             notes: string;
             /** Number */
             number: string;
+            /** On Marketplace */
+            on_marketplace: boolean;
             /** Required By */
             required_by: string | null;
             /** Respond By */
@@ -9557,6 +9957,202 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EwbStateOut"];
+                };
+            };
+        };
+    };
+    jobs_api_list_jobs: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobSummaryOut"][];
+                };
+            };
+        };
+    };
+    jobs_api_create_job: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JobIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+        };
+    };
+    jobs_api_get_job: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+        };
+    };
+    jobs_api_update_job: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JobIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+        };
+    };
+    jobs_api_cancel_job: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JobReasonIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+        };
+    };
+    jobs_api_add_cost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JobCostIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+        };
+    };
+    jobs_api_update_cost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+                cost_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JobCostIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+        };
+    };
+    jobs_api_delete_cost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+                cost_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
                 };
             };
         };
@@ -12406,6 +13002,28 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    quotations_api_publish_rfq: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfq_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfqOut"];
+                };
             };
         };
     };

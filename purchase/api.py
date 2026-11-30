@@ -114,6 +114,7 @@ class OrderIn(Schema):
     payment_terms_days: Optional[int] = None
     supplier_reference: str = ''
     notes: str = ''
+    job_id: Optional[int] = None
     lines: List[OrderLineIn]
 
 
@@ -175,6 +176,8 @@ class OrderOut(OrderSummaryOut):
     payment_terms_days: Optional[int]
     supplier_reference: str
     notes: str
+    job_id: Optional[int]
+    job_number: str
     rejection_reason: str
     created_by: str
     approved_by: str
@@ -222,6 +225,9 @@ def _order_out(order, membership):
         **_summary(order),
         'ship_to_id': order.ship_to_id, 'payment_terms_days': order.payment_terms_days,
         'supplier_reference': order.supplier_reference, 'notes': order.notes, 'rejection_reason': order.rejection_reason,
+        # The job is the buyer's own costing; the supplier doesn't see it.
+        'job_id': order.job_id if order.company_id == membership.company_id else None,
+        'job_number': order.job.number if order.job_id and order.company_id == membership.company_id else '',
         'created_by': _name(order.created_by), 'approved_by': _name(order.approved_by),
         'issued_at': order.issued_at.isoformat() if order.issued_at else None,
         'lines': lines,
