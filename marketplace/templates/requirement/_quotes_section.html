@@ -239,7 +239,7 @@
         <ul class="divide-y divide-gray-100 text-sm">
             {% for revision in my_quote_revisions %}
             <li class="flex flex-wrap justify-between gap-2 py-2">
-                <span class="text-navy-900">{{ demand.quote_currency }} {{ revision.quote_price }} / unit &middot; tooling {{ revision.tooling_cost }}{% if revision.lead_time_value %} &middot; {{ revision.lead_time_value }} {{ revision.lead_time_unit }}{% endif %}</span>
+                <span class="text-navy-900">{{ demand.quote_currency }} {{ revision.quote_price }} / unit &middot; tooling {{ revision.tooling_cost }}{% if revision.lead_time_value %} &middot; {{ revision.lead_time_value }} {{ revision.lead_time_unit }}{% endif %}{% for name, price in revision.part_price_rows %}{% if forloop.first %}<span class="block text-xs text-gray-500">Per part: {% endif %}{{ name }} {{ price }}{% if not forloop.last %}, {% else %}</span>{% endif %}{% endfor %}</span>
                 <span class="text-xs text-gray-400">before {{ revision.changed_by.get_full_name|default:revision.changed_by.email|default:"a change" }}'s edit, {{ revision.created_at|date:"d M Y, H:i" }}</span>
             </li>
             {% endfor %}

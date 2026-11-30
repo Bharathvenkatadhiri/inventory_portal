@@ -77,7 +77,7 @@ class HomeView(View):
             Order.objects.filter(customer=customer, created_at__gte=quarter_start).select_related('quote', 'supplier', 'requirement')
         )
         spend_this_quarter = services.totals_by_currency(
-            (order.requirement.quote_currency, order.quote.get_breakdown()['total']) for order in orders_this_quarter
+            (order.requirement.quote_currency, order.get_breakdown()['total']) for order in orders_this_quarter
         )
         suppliers_this_quarter = len({order.supplier_id for order in orders_this_quarter})
 

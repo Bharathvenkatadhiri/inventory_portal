@@ -15,8 +15,9 @@ partners yet can quote.
   partner (unless a partnership with them is waiting on someone, or
   blocked), their marketplace quote is awarded there too, and the
   marketplace order is linked to the purchase order (award_marketplace).
-  Only one marketplace supplier can win an RFQ, and they win all of it,
-  as the marketplace awards a whole requirement to one quote.
+  Only one marketplace supplier can win an RFQ (the marketplace awards a
+  requirement to one quote); they can win some of its lines, and the
+  marketplace order is for just those parts.
 """
 import math
 from datetime import datetime, time, timedelta
@@ -131,18 +132,14 @@ def sync(rfq):
 
 def check_award(rfq, winners, chosen):
     """Before awarding (`chosen`: {RFQ line id: invite}): at most one
-    marketplace winner, who wins every line on the marketplace; their quote
-    still stands there; and the partnership it needs can be made."""
+    marketplace winner; their quote still stands there; and the partnership
+    it needs can be made."""
     from organizations.models import BusinessRelationship
 
     market = [i for i in winners if i.marketplace_quote_id]
     if len(market) > 1:
         raise MarketplaceError("The marketplace awards a requirement to one quote: give its lines to one marketplace supplier.")
     for invite in market:
-        on_market = set(rfq.lines.exclude(marketplace_part=None).values_list('pk', flat=True))
-        if any(chosen.get(line_id) is None or chosen[line_id].pk != invite.pk for line_id in on_market):
-            raise MarketplaceError(f"{invite.supplier.name or invite.supplier.legal_name} quoted on the marketplace, which "
-                                   "awards the whole requirement: give them every line, or award to others.")
         if not _live_quotes(rfq.marketplace_requirement).filter(pk=invite.marketplace_quote_id).exists():
             raise MarketplaceError(f"{invite.supplier.name or invite.supplier.legal_name}'s marketplace quote has been "
                                    "withdrawn. Open the RFQ again to see the quotes as they are now.")
@@ -164,8 +161,9 @@ def connect_winners(membership, rfq, winners):
 
 
 def award_marketplace(rfq, winners):
-    """After the POs are raised: the marketplace side of the award. When
-    no marketplace supplier won, the requirement is closed instead."""
+    """After the POs are raised: the marketplace side of the award, for the
+    parts of the lines the marketplace supplier won. When no marketplace
+    supplier won, the requirement is closed instead."""
     from marketplace import services as market
 
     if not rfq.marketplace_requirement_id:
@@ -175,7 +173,9 @@ def award_marketplace(rfq, winners):
         close(rfq)
         return
     for invite in won:
-        order, _rejected = market.award_quote(rfq.marketplace_requirement, invite.marketplace_quote)
+        parts = [l.marketplace_part for l in rfq.lines.filter(awarded_to=invite).exclude(marketplace_part=None)
+                 .select_related('marketplace_part')]
+        order, _rejected = market.award_quote(rfq.marketplace_requirement, invite.marketplace_quote, parts)
         if order is not None and invite.purchase_order_id:
             order.erp_purchase_order_id = invite.purchase_order_id
             order.save(update_fields=['erp_purchase_order'])

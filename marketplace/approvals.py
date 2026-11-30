@@ -180,6 +180,11 @@ def revision_payload(form, quote):
             value = value.isoformat()
         data[field] = value
     payload = {'revision': data}
+    if getattr(form, 'parts', None):
+        # Per-part prices, applied with the rest on approval (blank: the unit price).
+        payload['part_prices'] = {str(part.pk): (str(form.cleaned_data[f'part_price_{part.pk}'])
+                                                 if form.cleaned_data.get(f'part_price_{part.pk}') is not None else None)
+                                  for part in form.parts}
     if 'quote_file' in form.changed_data:
         upload = form.cleaned_data.get('quote_file')
         if upload is False:
@@ -243,6 +248,13 @@ def _approve_quote(req, user):
             setattr(quote, field, value)
         if 'quote_file' in req.payload:
             quote.quote_file.name = req.payload['quote_file'] or None
+        if 'part_prices' in req.payload:
+            from .models import QuotePartPrice
+            parts = {p.pk: p for p in quote.requirement.requirement_parts.all()}
+            quote.part_prices.all().delete()
+            QuotePartPrice.objects.bulk_create([
+                QuotePartPrice(quote=quote, part=parts[int(k)], unit_price=Decimal(v))
+                for k, v in req.payload['part_prices'].items() if v is not None and int(k) in parts])
         if quote.revision_requested_at:
             quote.revised_at = timezone.now()
             quote.revision_requested_at = None

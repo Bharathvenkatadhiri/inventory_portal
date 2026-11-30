@@ -110,10 +110,8 @@ def buyer_snapshot(customer):
 
 def _lines(order):
     quote = order.quote
-    prices = quote.part_price_map()
     lines = []
-    for part in order.requirement.requirement_parts.order_by('pk'):
-        unit_price = quote.price_for(part, prices)
+    for part, unit_price, _amount in order.part_lines():
         description = part.part_name + (f" — {part.Part_desc}" if part.Part_desc else '')
         lines.append({
             'description': description,
@@ -209,7 +207,7 @@ def _issue(order, kind):
     details = {
         'references': _references(order),
         'lines': _lines(order),
-        'tax': _tax(seller, buyer, order.quote.get_breakdown()),
+        'tax': _tax(seller, buyer, order.get_breakdown()),
     }
     details['inr'] = _inr_values(order.requirement.quote_currency or 'INR', details['tax'], now)
     if kind == OrderDocument.INVOICE:

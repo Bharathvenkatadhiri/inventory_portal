@@ -1329,11 +1329,11 @@ class OrderDetailView(View):
         if not (request.user.is_staff or party):
             raise Http404
         requirement = order.requirement
-        items = RequirementPart.objects.filter(requirement=requirement.id)
+        items = order.part_lines()
         quote = order.quote
         supplier = order.supplier
         customer = order.customer
-        breakdown = quote.get_breakdown()
+        breakdown = order.get_breakdown()
         next_status = _next_order_status(order)
         is_supplier = party == 'supplier'
         can_advance = (

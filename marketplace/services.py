@@ -152,11 +152,13 @@ def totals_by_currency(pairs):
     return [{'currency': c, 'amount': a} for c, a in sorted(totals.items(), key=lambda item: item[1], reverse=True)]
 
 
-def award_quote(requirement, quote):
+def award_quote(requirement, quote, parts=None):
     """Awards `quote`: it's selected, the RFQ is marked Approved, every other
     undecided quote is rejected (their suppliers get "not selected"), the
     order is created, and any open change request is closed. Suppliers who
     never quoted see the RFQ leave their inbox (awarded_elsewhere_for).
+    `parts`: only these of the RFQ's parts go on the order (an ERP RFQ split
+    between suppliers); default all.
     Call inside a transaction. Returns (order, number of quotes rejected)."""
     now = timezone.now()
     quote.status = 'Approved'
@@ -172,7 +174,7 @@ def award_quote(requirement, quote):
         .exclude(pk=quote.pk).select_related('supplier__user', 'requirement')
     )
     rejected = Quote.objects.filter(pk__in=[q.pk for q in rejected_quotes]).update(status='Rejected', decided_at=now)
-    order = create_award_order(requirement, quote)
+    order = create_award_order(requirement, quote, parts)
     if order is not None:
         documents.issue_purchase_order(order)
         # Deferred to on_commit like the PO's own PDF render just above —
@@ -205,7 +207,7 @@ def accept_amendment_pricing(response):
     return award_quote(requirement, response.quote)
 
 
-def create_award_order(requirement, quote):
+def create_award_order(requirement, quote, parts=None):
     """Creates the order the moment the buyer selects a quote, so it can be
     tracked (updates, QC, shipment, payment) from award onwards. It used to
     be created only when the supplier marked the RFQ Completed."""
@@ -214,6 +216,8 @@ def create_award_order(requirement, quote):
         logger.warning("Requirement #%s awarded but its buyer has no ConsumerProfile — no order created", requirement.pk)
         return None
     order = Order.objects.create(requirement=requirement, quote=quote, supplier=quote.supplier, customer=customer)
+    if parts:
+        order.parts.set(parts)
     order.mark_quoted()
     order.select_quote(note=f"Quote #{quote.pk} awarded by the buyer")
     order.save()

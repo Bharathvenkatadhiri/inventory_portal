@@ -26,6 +26,7 @@
                         <p class="mt-2 text-sm text-gray-600">
                             New values: {{ req.quote.requirement.quote_currency }} {{ req.payload.revision.quote_price }} per unit{% if req.payload.revision.tooling_cost %}, tooling {{ req.payload.revision.tooling_cost }}{% endif %}{% if req.payload.revision.lead_time_value %}, lead time {{ req.payload.revision.lead_time_value }} {{ req.payload.revision.lead_time_unit }}{% endif %}
                             <span class="text-gray-400">(currently {{ req.quote.quote_price }})</span>
+                            {% if req.payload.part_prices %}<span class="block text-xs text-gray-500">With prices for some parts of their own.</span>{% endif %}
                         </p>
                         {% elif req.kind == 'quote' or req.kind == 'award' %}
                         <p class="mt-2 text-sm text-gray-600">{{ req.quote.requirement.quote_currency }} {{ req.quote.quote_price }} per unit{% if req.quote.lead_time_value %}, lead time {{ req.quote.lead_time_value }} {{ req.quote.get_lead_time_unit_display|lower }}{% endif %}</p>

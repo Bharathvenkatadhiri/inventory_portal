@@ -273,17 +273,25 @@ class Quote(models.Model):
         prices = self.part_price_map() if prices is None else prices
         return prices.get(part.pk, self.quote_price or Decimal('0'))
 
-    def parts_subtotal(self):
-        """The parts at their prices, before tooling and GST."""
+    def part_lines(self, parts=None):
+        """[(part, unit price, amount)] for `parts` (default: all the RFQ's parts)."""
         prices = self.part_price_map()
-        if not prices:
-            return (self.quote_price or Decimal('0')) * self.requirement.total_parts_quantity()
-        return sum((self.price_for(p, prices) * p.quantity for p in self.requirement.requirement_parts.all()), Decimal('0'))
+        parts = self.requirement.requirement_parts.order_by('pk') if parts is None else parts
+        out = []
+        for part in parts:
+            price = self.price_for(part, prices)
+            out.append((part, price, price * part.quantity))
+        return out
 
-    def get_breakdown(self):
-        quantity = self.requirement.total_parts_quantity()
+    def parts_subtotal(self, parts=None):
+        """The parts (default: all) at their prices, before tooling and GST."""
+        return sum((amount for _p, _price, amount in self.part_lines(parts)), Decimal('0'))
+
+    def get_breakdown(self, parts=None):
+        """Totals for the whole quote, or for `parts` of it (an order awarded only some)."""
+        quantity = sum(p.quantity for p in parts) if parts is not None else self.requirement.total_parts_quantity()
         unit_price = self.quote_price or Decimal('0')
-        subtotal = self.parts_subtotal() + self.tooling_cost
+        subtotal = self.parts_subtotal(parts) + self.tooling_cost
         treatment = self.gst_treatment()
         rate = Decimal('0') if treatment == GST_EXPORT_LUT else GST_RATE
         gst = (subtotal * rate).quantize(Decimal('0.01'))
@@ -372,6 +380,9 @@ class Order(models.Model):
     billno = models.AutoField(primary_key=True)
     requirement = models.ForeignKey(Requirement, on_delete=models.CASCADE, related_name='orders')
     quote = models.ForeignKey(Quote, on_delete=models.CASCADE, related_name='orders')
+    # The parts awarded, when the buyer gave the supplier only some of the RFQ
+    # (an ERP RFQ split between suppliers). None listed: all of them.
+    parts = models.ManyToManyField(RequirementPart, blank=True, related_name='awarded_in_orders')
     supplier = models.ForeignKey(ManufacturerProfile, on_delete=models.CASCADE, related_name='orders')
     customer = models.ForeignKey(ConsumerProfile, on_delete=models.CASCADE, related_name='orders')
     status = FSMField(default='submitted', choices=STATUS_CHOICES)
@@ -391,11 +402,24 @@ class Order(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    def awarded_parts(self):
+        """The parts this order is for: those awarded, else all of the RFQ's."""
+        chosen = list(self.parts.order_by('pk'))
+        return chosen or list(self.requirement.requirement_parts.order_by('pk'))
+
+    def part_lines(self):
+        """[(part, unit price, amount)] for what's on the order."""
+        return self.quote.part_lines(self.awarded_parts())
+
+    def get_breakdown(self):
+        """The order's totals: the awarded parts at the quote's prices, its tooling and GST."""
+        return self.quote.get_breakdown(self.awarded_parts())
+
     def __str__(self):
         return "Order no: " + str(self.billno)
 
     def get_items_list(self):
-        return RequirementPart.objects.filter(requirement=self.requirement_id)
+        return self.awarded_parts()
 
     def _log(self, from_status, to_status, note=''):
         OrderEvent.objects.create(order=self, kind=OrderEvent.KIND_STATUS, from_value=from_status, to_value=to_status, note=note or '')
@@ -1003,6 +1027,8 @@ class QuoteRevision(models.Model):
     revision history on supplier plans with advanced quote management."""
     quote = models.ForeignKey(Quote, on_delete=models.CASCADE, related_name='revisions')
     quote_price = models.DecimalField(max_digits=10, decimal_places=2)
+    # {requirement part id: unit price} for parts that were priced on their own (QuotePartPrice).
+    part_prices = models.JSONField(default=dict, blank=True)
     tooling_cost = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     lead_time_value = models.PositiveIntegerField(blank=True, null=True)
     lead_time_unit = models.CharField(max_length=10, blank=True)
@@ -1023,8 +1049,15 @@ class QuoteRevision(models.Model):
             quote=current, quote_price=current.quote_price, tooling_cost=current.tooling_cost,
             lead_time_value=current.lead_time_value, lead_time_unit=current.lead_time_unit or '',
             payment_terms=current.payment_terms or '', valid_until=current.valid_until, note=current.note or '',
-            changed_by=user,
+            part_prices={str(k): str(v) for k, v in current.part_price_map().items()}, changed_by=user,
         )
+
+    def part_price_rows(self):
+        """[(part name, unit price)] for the parts priced on their own, for the history."""
+        if not self.part_prices:
+            return []
+        names = dict(RequirementPart.objects.filter(pk__in=[int(k) for k in self.part_prices]).values_list('pk', 'part_name'))
+        return [(names.get(int(k), f"Part #{k}"), v) for k, v in self.part_prices.items()]
 
 
 class QuoteTemplate(models.Model):

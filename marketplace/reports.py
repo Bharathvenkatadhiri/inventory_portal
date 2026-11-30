@@ -100,7 +100,7 @@ def _valued(orders, since, convert):
         orders = orders.filter(completed_at__gte=since)
     rows = []
     for order in orders.order_by('completed_at'):
-        total = order.quote.get_breakdown()['total']
+        total = order.get_breakdown()['total']
         rows.append((order, convert(total, order.requirement.quote_currency), total))
     return rows
 
