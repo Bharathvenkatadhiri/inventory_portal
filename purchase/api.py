@@ -309,17 +309,25 @@ def get_order(request, order_id: int):
     return _order_out(_order(membership, order_id), membership)
 
 
+def _order_data(payload):
+    """The payload, without job_id when it wasn't sent (so an update keeps the order's job)."""
+    data = payload.dict()
+    if 'job_id' not in payload.model_fields_set:
+        data.pop('job_id', None)
+    return data
+
+
 @router.post('/purchase-orders', response=OrderOut)
 def create_order(request, payload: OrderIn):
     membership = membership_for(request, 'po.create', write=True)
-    order = _run(services.save_order, membership, Order(), payload.dict())
+    order = _run(services.save_order, membership, Order(), _order_data(payload))
     return _order_out(_order(membership, order.pk), membership)
 
 
 @router.put('/purchase-orders/{order_id}', response=OrderOut)
 def update_order(request, order_id: int, payload: OrderIn):
     membership = membership_for(request, 'po.create', write=True)
-    order = _run(services.save_order, membership, _order(membership, order_id), payload.dict())
+    order = _run(services.save_order, membership, _order(membership, order_id), _order_data(payload))
     return _order_out(_order(membership, order.pk), membership)
 
 

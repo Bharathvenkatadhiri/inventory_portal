@@ -69,6 +69,9 @@ ORGANIZATIONS = {
 # On the GST records but not on MakeSetu: a supplier Sri Lakshmi added by
 # GSTIN. Registering with this GSTIN claims it.
 UNCLAIMED_GSTIN = '24AAGCR1357Q1Z2'
+# On the MakeSetu marketplace only (no ERP organization), not a partner of
+# anyone: it quotes on the RFQ Sri Lakshmi puts on the marketplace.
+MARKETPLACE_GSTIN = '29AAFCV2468P1Z9'
 
 # org: [(email local part, first, last, role key), ...]; the first is the Org Admin.
 PEOPLE = {
@@ -280,7 +283,7 @@ class Command(BaseCommand):
                 self._flush()
             if User.objects.filter(email__endswith=f"@{DEMO_DOMAIN}", memberships__isnull=False).exists():
                 raise CommandError("ERP demo data already exists. Re-run with --flush to reset it.")
-            taken = [g for g, *_ in ORGANIZATIONS.values()] + [UNCLAIMED_GSTIN]
+            taken = [g for g, *_ in ORGANIZATIONS.values()] + [UNCLAIMED_GSTIN, MARKETPLACE_GSTIN]
             clash = Company.objects.filter(gstin__in=taken).values_list('gstin', flat=True)
             if clash:
                 raise CommandError(f"These sample GSTINs are already registered: {', '.join(clash)}. "
@@ -291,12 +294,27 @@ class Command(BaseCommand):
     # --- flush -----------------------------------------------------------------
 
     def _flush(self):
-        gstins = [g for g, *_ in ORGANIZATIONS.values()] + [UNCLAIMED_GSTIN]
+        from accounts.models import ConsumerProfile, ManufacturerProfile
+        from jobs.models import Job
+        from marketplace.models import Requirement
+        from production.models import WorkOrder
+
+        gstins = [g for g, *_ in ORGANIZATIONS.values()] + [UNCLAIMED_GSTIN, MARKETPLACE_GSTIN]
         companies = Company.objects.filter(gstin__in=gstins)
-        # QC lots, production entries and BOMs PROTECT items and warehouses.
+        # Jobs PROTECT their items and customers.
+        Job.objects.filter(company__in=companies).delete()
+        # QC lots, production entries, work orders and BOMs PROTECT items and warehouses.
         InspectionLot.objects.filter(company__in=companies).delete()
         ProductionEntry.objects.filter(company__in=companies).delete()
+        WorkOrder.objects.filter(company__in=companies, parent__isnull=False).delete()
+        WorkOrder.objects.filter(company__in=companies).delete()
         BillOfMaterials.objects.filter(company__in=companies).delete()
+        # The marketplace side of the published RFQ, and the marketplace profiles (they PROTECT companies).
+        Requirement.objects.filter(erp_rfq__company__in=companies).delete()
+        ConsumerProfile.objects.filter(company__in=companies).delete()
+        makers = list(ManufacturerProfile.objects.filter(company__in=companies).values_list('user_id', flat=True))
+        ManufacturerProfile.objects.filter(company__in=companies).delete()
+        User.objects.filter(pk__in=makers, email__endswith=f"@{DEMO_DOMAIN}").delete()
         # Notes, payments, sales and purchase documents PROTECT the companies, documents, items and lines they point to.
         EInvoice.objects.filter(company__in=companies).delete()  # PROTECT invoices and notes
         EwayBill.objects.filter(company__in=companies).delete()  # PROTECT dispatches and challans
@@ -403,6 +421,8 @@ class Command(BaseCommand):
 
         self._purchases(users, now)
         self._quotations(users, now)
+        self._marketplace_rfq(users, now)
+        self._jobs(users, now)
 
     def _quotations(self, users, now):
         """Sri Lakshmi quotes Tejas twice (one accepted and turned into a sales
@@ -457,6 +477,117 @@ class Command(BaseCommand):
             'lines': [{'rfq_line_id': lines['BO-CAST-VB50'], 'rate': Decimal('995')},
                       {'rfq_line_id': lines['BO-BOLT-M10'], 'rate': Decimal('5.95')}],
         })
+
+    def _marketplace_rfq(self, users, now):
+        """Sri Lakshmi puts a castings RFQ on the marketplace as well; Vega Sheet
+        Metal, on the marketplace but not a partner, quotes there, and its
+        quote shows in the RFQ's comparison."""
+        from accounts.models import ConsumerProfile, ManufacturerProfile
+        from marketplace.models import Quote
+        from quotations import marketplace as market
+
+        sri = self.orgs['sri_lakshmi']
+        arjun = users['sri_lakshmi']['arjun']
+        ConsumerProfile.objects.create(
+            user=arjun, company=sri, Name=sri.name, type_of_business='custom_machinery', Address='14, SIDCO Industrial Estate, Guindy',
+            city='Chennai', state='Tamil Nadu', country='India', phone='9840011223', email=demo_email('buying.slp'),
+            EORI_number=f"IN-{sri.gstin}", VAT_number=sri.gstin)
+        vega = self._company(MARKETPLACE_GSTIN)
+        self.orgs['vega'] = vega
+        seller, created = User.objects.get_or_create(email=demo_email('vega.sales'), defaults={
+            'username': demo_email('vega.sales'), 'first_name': 'Harish', 'last_name': 'Gowda', 'role': 'manufacturer',
+            'email_verified': True})
+        if created:
+            seller.set_password(PASSWORD)
+            seller.save(update_fields=['password'])
+        maker = ManufacturerProfile.objects.create(
+            user=seller, company=vega, companyname='Vega Sheet Metal', phone='9845077123', address='3rd Phase, Peenya Industrial Area',
+            city='Bengaluru', state='Karnataka', country='India', amount_of_employees='50-100', turnover_per_year='1-5',
+            email=demo_email('vega.sales'), about='Sheet metal and machined castings for pumps and valves.')
+        # A marketplace quote has one unit price for all the parts, so the RFQ that goes on the
+        # marketplace is for one part: a second source for the valve body castings.
+        priya = Membership.objects.select_related('company', 'role', 'user').get(company=sri, user=users['sri_lakshmi']['priya'])
+        rfq = quotations.save_rfq(priya, Rfq(), {
+            'title': 'Valve body castings VB-50, second source', 'ship_to_id': Warehouse.objects.get(company=sri, code='PS').pk,
+            'rfq_date': (now - timedelta(days=2)).date(), 'respond_by': (now + timedelta(days=8)).date(),
+            'required_by': (now + timedelta(days=40)).date(),
+            'notes': 'Second source for VB-50 castings, machined to drawing rev C, with radiography reports.',
+            'lines': [{'item_id': Item.objects.get(company=sri, code='BO-CAST-VB50').pk, 'quantity': Decimal('300'),
+                       'description': 'Drawing VB-50 rev C'}],
+            'supplier_ids': [self.orgs['kaveri'].pk],
+        })
+        quotations.send_rfq(priya, rfq)
+        requirement = market.publish(priya, rfq)
+        Quote.objects.create(requirement=requirement, supplier=maker, quote_price=Decimal('935'), lead_time_value=3,
+                             lead_time_unit='weeks', payment_terms='net_30', valid_until=(now + timedelta(days=21)).date(),
+                             note='Castings machined to VB-50 rev C; radiography by an NABL lab.', submitted_at=now - timedelta(hours=6),
+                             created_by=seller)
+        market.sync(Rfq.objects.get(pk=rfq.pk))
+
+    def _jobs(self, users, now):
+        """Job costing. Sri Lakshmi runs the Tejas gear shaft order as a job
+        (made on a work order, with outside hardening), and has an older,
+        completed pump housing job brought in from mfportal. Kaveri runs Sri
+        Lakshmi's castings order as a job."""
+        from inventory import mfportal
+        from jobs import services as jobs
+        from production.models import WorkOrder
+
+        sri, kaveri, tejas = self.orgs['sri_lakshmi'], self.orgs['kaveri'], self.orgs['tejas']
+
+        def member(key, local):
+            return Membership.objects.select_related('company', 'role', 'user').get(company=self.orgs[key], user=users[key][local])
+
+        def ago(days):
+            return (now - timedelta(days=days)).date()
+
+        # The accepted quotation's sales order, confirmed, as a job.
+        order = SalesOrder.objects.filter(company=sri, customer=tejas, status=SalesOrder.Status.DRAFT).order_by('pk').first()
+        sales.submit_order(member('sri_lakshmi', 'divya'), order)
+        meena = member('sri_lakshmi', 'meena')
+        job = jobs.from_sales_order(meena, order.pk)
+        plant = Warehouse.objects.get(company=sri, code='PS')
+        wo = production.save_work_order(meena, WorkOrder(), {
+            'item_id': Item.objects.get(company=sri, code='FG-GS-120').pk, 'quantity': Decimal('200'), 'due_date': ago(-10),
+            'source_warehouse_id': plant.pk, 'target_warehouse_id': Warehouse.objects.get(company=sri, code='AMB').pk,
+            'notes': f"For Tejas, {order.number}", 'job_id': job.pk})
+        production.release(meena, wo)
+        production.record(member('sri_lakshmi', 'murugan'), {
+            'work_order_id': wo.pk, 'quantity_produced': Decimal('120'), 'quantity_rejected': Decimal('2'),
+            'entry_date': ago(1), 'shift': 'A'})
+        jobs.add_cost(meena, job, {
+            'kind': 'vendor', 'vendor_id': kaveri.pk, 'amount': Decimal('8400'), 'gst_amount': Decimal('1512'),
+            'cost_date': ago(1), 'reference': 'KC/JW/0412', 'description': 'Induction hardening, 120 shafts', 'weight_kg': Decimal('288')})
+
+        # From mfportal (inventory.mfportal.import_jobs), as `import_mfportal --customer-gstin` would bring it in.
+        mfportal.import_jobs(sri, users['sri_lakshmi']['arjun'], {
+            'partmaster': [], 'vendormaster': [{'id': 7, 'vendor_name': 'Kaveri Castings', 'GST_number': kaveri.gstin}],
+            'purchaseorder': [{'id': 31, 'createdDate': ago(75), 'purchase_order_name': 'TE/PO/2231',
+                               'purchase_order_details': 'Pump housings PH-75 for Tejas', 'Delivery_due_date': ago(40),
+                               'project_status': 'Completed', 'Comments': 'Delivered in two lots.'}],
+            'part': [{'id': 88, 'purchase_order_id': 31, 'part_name': 'Pump housing PH-75', 'part_number': 'FG-PH-75',
+                      'Quantity': 60, 'unit_price': 2400, 'Fulfilled_Quantity': 60, 'Total_raw_Material_Weight_to_be_ordered_kg': 192}],
+            'vendorinvoice': [{'id': 140, 'vendor_master_id': 7, 'vendor_invoice_number': 'KC/2627/0311', 'Invoice_date': ago(55)}],
+            'vendorinvoicetransaction': [
+                {'id': 501, 'purchase_order_id': 31, 'part_id': 88, 'vendor_invoice_id': 140, 'vendor_invoice_transaction_name': 'VIT-501',
+                 'Description': 'Rough machining of housings', 'Invoice_type': 'Service', 'Amount': 48000, 'GST_amount': 8640,
+                 'Production_hours_today': 64, 'Transaction_date': ago(55)},
+                {'id': 502, 'purchase_order_id': 31, 'part_id': 88, 'vendor_invoice_transaction_name': 'VIT-502',
+                 'Description': 'Aluminium 6061 plate, 192 kg', 'Invoice_type': 'Raw material', 'Amount': 59520, 'GST_amount': 10714,
+                 'Weight_quantity': 192, 'Transaction_date': ago(70)},
+                {'id': 503, 'purchase_order_id': 31, 'vendor_invoice_transaction_name': 'VIT-503', 'Description': 'Boring fixture',
+                 'Invoice_type': 'Service', 'is_asset': True, 'Amount': 18000, 'GST_amount': 3240, 'Transaction_date': ago(72)},
+            ],
+        }, customer=tejas)
+
+        # Kaveri: Sri Lakshmi's castings order (accepted, part dispatched and invoiced) as a job.
+        castings = SalesOrder.objects.filter(company=kaveri, customer=sri).order_by('pk').first()
+        rahul = member('kaveri', 'rahul')
+        kaveri_job = jobs.from_sales_order(rahul, castings.pk)
+        for kind, amount, description in (('material', '205000', 'Pig iron 4.8 t, ferro silicon 120 kg, sand'),
+                                          ('labour', '46000', 'Moulding and fettling, 400 castings'),
+                                          ('vendor', '28000', 'Radiography (outside lab)')):
+            jobs.add_cost(rahul, kaveri_job, {'kind': kind, 'amount': Decimal(amount), 'description': description, 'cost_date': ago(14)})
 
     def _purchases(self, users, now):
         """Purchase documents in each state, made through purchase.services
@@ -709,7 +840,9 @@ class Command(BaseCommand):
             for local, first, last, role_key in PEOPLE[key]:
                 out(f"    {demo_email(local):<42} {role_key}")
         out(f"\nOff-network supplier (claim it by registering its GSTIN): {self.orgs['rudra'].name}  {UNCLAIMED_GSTIN}")
-        used = {g for g, *_ in ORGANIZATIONS.values()} | {UNCLAIMED_GSTIN}
+        out(f"Marketplace-only supplier (quoted on Sri Lakshmi's published RFQ): {self.orgs['vega'].name}  {MARKETPLACE_GSTIN}"
+            f"  ({demo_email('vega.sales')})")
+        used = {g for g, *_ in ORGANIZATIONS.values()} | {UNCLAIMED_GSTIN, MARKETPLACE_GSTIN}
         out("\nSample GSTINs still free for registering a new company:")
         for gstin, (legal_name, _trade, _c, _street, city, _pin) in SAMPLE_COMPANIES.items():
             if gstin not in used and not Company.objects.filter(gstin=gstin).exists():

@@ -4,6 +4,7 @@ partnerships, accepting POs, payment parties and the GST return split."""
 from decimal import Decimal
 from types import SimpleNamespace
 
+from django.test import override_settings
 from django.utils import timezone
 
 from approvals.models import ApprovalRequest
@@ -27,6 +28,7 @@ class AuditOwnershipTests(PurchaseTestCase):
         self.assertFalse(AuditEvent.objects.filter(company=self.company, object_type='organizations.businessrelationship',
                                                    changes__has_key='credit_limit').exists())
 
+    @override_settings(AUDIT_TRUSTED_PROXY_HOPS=0)
     def test_the_ip_is_the_connection_not_a_header(self):
         order = self.api('post', '/purchase-orders', self.order_body())
         self.assertEqual(order.status_code, 200)
@@ -34,6 +36,14 @@ class AuditOwnershipTests(PurchaseTestCase):
         self.ok(self.api('post', f"/purchase-orders/{order.json()['id']}/submit"))
         latest = AuditEvent.objects.filter(object_type='purchase.purchaseorder').latest('id')
         self.assertEqual(latest.ip_address, '127.0.0.1')
+
+    @override_settings(AUDIT_TRUSTED_PROXY_HOPS=1)
+    def test_behind_one_proxy_the_ip_is_the_one_it_saw(self):
+        order = self.api('post', '/purchase-orders', self.order_body())
+        self.client.defaults['HTTP_X_FORWARDED_FOR'] = '1.2.3.4, 203.0.113.9'  # spoofed, then what the proxy saw
+        self.ok(self.api('post', f"/purchase-orders/{order.json()['id']}/submit"))
+        latest = AuditEvent.objects.filter(object_type='purchase.purchaseorder').latest('id')
+        self.assertEqual(latest.ip_address, '203.0.113.9')
 
 
 class ApprovalFixTests(ApprovalTestCase):

@@ -862,6 +862,12 @@ class QuoteCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
     success_message = "Quotation has been created successfully"
     template_name = "quote/quote_form.html"
 
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        requirement = Requirement.objects.filter(pk=self.kwargs.get('pk')).first()
+        kwargs['parts'] = requirement.requirement_parts.order_by('pk') if requirement else []
+        return kwargs
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["title"] = 'New Quote'
@@ -917,6 +923,7 @@ class QuoteCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
         if submitting:
             quote.submitted_at = timezone.now()
         quote.save()
+        form.save_part_prices(quote)
         _save_as_template(request, supplier_details, quote)
         logger.info("Quote #%s saved for requirement #%s by %s", quote.pk, requirement.pk, request.user)
         if submitting:
@@ -965,6 +972,11 @@ class QuoteUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
     def get_object(self, queryset=None):
         return _own_open_quote(self.request, self.kwargs['pk'])
 
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs['parts'] = self.object.requirement.requirement_parts.order_by('pk')
+        return kwargs
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["title"] = 'Edit Quote'
@@ -1009,10 +1021,12 @@ class QuoteUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
             quote.revision_requested_at = None
             quote.revision_note = ''
             quote.save()
+            form.save_part_prices(quote)
             emails.notify_quote_submitted(quote)
             messages.success(request, "Revised quote sent to the buyer.")
             return redirect(reverse('requirement', kwargs={'pk': quote.requirement.pk}))
         quote.save()
+        form.save_part_prices(quote)
         if was_draft and not quote.is_draft:
             # A draft going out for the first time — same event as a
             # fresh submission, from the buyer's side.

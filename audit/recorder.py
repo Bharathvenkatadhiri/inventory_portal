@@ -88,7 +88,12 @@ def _company_id(instance):
         # Shared by two companies: a change belongs to the one that made it, and only when the
         # request was made for one of them. It's never logged to the other side.
         acting = _acting_company_id()
-        return acting if acting in (instance.buyer_id, instance.supplier_id) else None
+        if acting in (instance.buyer_id, instance.supplier_id):
+            return acting
+        if acting is None and _request.get() is None:
+            # Outside a request (an import, a management command): the side that started it.
+            return instance.initiated_by_id or instance.buyer_id
+        return None
     if getattr(instance, 'company_id', None):
         return instance.company_id
     for parent in ('rfq', 'eway_bill', 'lot', 'entry'):

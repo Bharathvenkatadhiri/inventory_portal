@@ -53,7 +53,8 @@ function OrderForm({ order }: { order: Order | null }) {
   const [reference, setReference] = useState(order?.supplier_reference ?? "");
   const [notes, setNotes] = useState(order?.notes ?? "");
   const [jobId, setJobId] = useState<number | null>(order?.job_id ?? null);
-  const openJobs = (jobs.data ?? []).filter((j) => j.status !== "cancelled" && (j.status !== "completed" || j.id === jobId));
+  // Open jobs, and the order's own job whatever its state now (so saving the draft keeps it).
+  const openJobs = (jobs.data ?? []).filter((j) => j.id === order?.job_id || j.status === "open" || j.status === "in_progress");
   const [lines, setLines] = useState<Line[]>(
     order
       ? order.lines.map((l) => ({ key: nextKey++, item_id: l.item_id, quantity: String(Number(l.quantity)), rate: String(Number(l.rate)), gst_rate: String(Number(l.gst_rate)), description: l.description }))

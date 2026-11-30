@@ -75,11 +75,17 @@ def _doc_splits(doc):
             cached = {l.pk: (l.tax_amount, ZERO, ZERO) for l in lines}
         else:
             total = sum((l.tax_amount for l in lines), ZERO)
+            taxed = [l for l in lines if l.tax_amount]
+            # The rounding remainder goes to the line with the most tax, never to a nil-rated one.
+            biggest = max(taxed, key=lambda l: l.tax_amount) if taxed else None
             given = ZERO
-            for n, l in enumerate(lines):
-                cgst = doc.cgst - given if n == len(lines) - 1 else (_m(doc.cgst * l.tax_amount / total) if total else ZERO)
+            for l in lines:
+                cgst = _m(doc.cgst * l.tax_amount / total) if total and l.tax_amount and l is not biggest else ZERO
                 given += cgst
                 cached[l.pk] = (ZERO, cgst, l.tax_amount - cgst)
+            if biggest is not None:
+                cgst = min(max(doc.cgst - given, ZERO), biggest.tax_amount)
+                cached[biggest.pk] = (ZERO, cgst, biggest.tax_amount - cgst)
         doc._gst_splits = cached
     return cached
 

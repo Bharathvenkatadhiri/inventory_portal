@@ -237,6 +237,11 @@ if env.bool("SECURE_PROXY_SSL_HEADER", default=not DEBUG):
 # SECURE_PROXY_SSL_HEADER reports the scheme correctly; listing it here keeps
 # forms working if a proxy in front ever drops X-Forwarded-Proto.
 CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
+# How many proxies in front of the app add to X-Forwarded-For, so the audit
+# log records the client's address rather than the proxy's (audit.recorder).
+# 0 trusts none of it (REMOTE_ADDR only); behind one nginx or load balancer, 1
+# (the default whenever the app trusts a proxy's X-Forwarded-Proto, above).
+AUDIT_TRUSTED_PROXY_HOPS = env.int("AUDIT_TRUSTED_PROXY_HOPS", default=1 if globals().get("SECURE_PROXY_SSL_HEADER") else 0)
 # Start small: browsers cache HSTS for this long, so a mistake (e.g. a
 # subdomain still on HTTP) is locked in for that period. Raise to a year
 # (31536000) once HTTPS is confirmed working everywhere.

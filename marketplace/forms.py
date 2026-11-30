@@ -94,6 +94,35 @@ class QuoteForm(forms.ModelForm):
             'quote_file': forms.ClearableFileInput(attrs={'class': 'field-input'}),
         }
 
+    def __init__(self, *args, parts=None, **kwargs):
+        """`parts`: the RFQ's parts. With more than one, each can be given its
+        own unit price; a part left blank is at the quote's unit price."""
+        super().__init__(*args, **kwargs)
+        self.parts = list(parts or [])
+        if len(self.parts) < 2:
+            self.parts = []
+        existing = self.instance.part_price_map() if self.instance.pk else {}
+        for part in self.parts:
+            self.fields[f'part_price_{part.pk}'] = forms.DecimalField(
+                required=False, min_value=0, max_digits=10, decimal_places=2, label=part.part_name,
+                initial=existing.get(part.pk),
+                widget=forms.NumberInput(attrs={'class': 'field-input', 'step': '0.01', 'placeholder': 'Unit price'}))
+
+    def part_rows(self):
+        """[(part, bound field)] for the template."""
+        return [(part, self[f'part_price_{part.pk}']) for part in self.parts]
+
+    def save_part_prices(self, quote):
+        """Replaces the quote's per-part prices with what was entered."""
+        from .models import QuotePartPrice
+
+        if not self.parts:
+            return
+        quote.part_prices.all().delete()
+        QuotePartPrice.objects.bulk_create([
+            QuotePartPrice(quote=quote, part=part, unit_price=self.cleaned_data[f'part_price_{part.pk}'])
+            for part in self.parts if self.cleaned_data.get(f'part_price_{part.pk}') is not None])
+
     def clean_quote_file(self):
         upload = self.cleaned_data.get('quote_file')
         if is_new_upload(upload):

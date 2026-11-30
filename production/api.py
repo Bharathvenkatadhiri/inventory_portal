@@ -397,6 +397,7 @@ class WorkOrderIn(Schema):
     source_warehouse_id: int
     target_warehouse_id: Optional[int] = None
     notes: str = ''
+    job_id: Optional[int] = None
 
 
 class WorkOrderRefOut(Schema):
@@ -441,6 +442,8 @@ class WorkOrderOut(Schema):
     source_warehouse_id: int
     source_warehouse: str
     target_warehouse: str
+    job_id: Optional[int]
+    job_number: str
     status: str
     status_label: str
     notes: str
@@ -473,6 +476,7 @@ def _wo_out(wo, membership):
         'overdue': bool(wo.due_date and wo.due_date < timezone.localdate() and wo.status in (S.RELEASED, S.IN_PROGRESS)),
         'source_warehouse_id': wo.source_warehouse_id, 'source_warehouse': wo.source_warehouse.name,
         'target_warehouse': wo.target_warehouse.name, 'status': wo.status, 'status_label': wo.get_status_display(),
+        'job_id': wo.job_id, 'job_number': wo.job.number if wo.job_id else '',
         'notes': wo.notes, 'close_reason': wo.close_reason, 'parent': _ref(wo.parent) if wo.parent_id else None,
         'children': [_ref(c) for c in wo.children.select_related('item')],
         'made': p['made'], 'rejected': p['rejected'], 'remaining': p['remaining'],
@@ -487,8 +491,16 @@ def _wo_out(wo, membership):
     }
 
 
+def _wo_data(payload):
+    """The payload, without job_id when it wasn't sent (so an update keeps the order's job)."""
+    data = payload.dict()
+    if 'job_id' not in payload.model_fields_set:
+        data.pop('job_id', None)
+    return data
+
+
 def _wo(membership, wo_id):
-    return get_object_or_404(WorkOrder.objects.select_related('item', 'bom', 'source_warehouse', 'target_warehouse', 'parent__item'),
+    return get_object_or_404(WorkOrder.objects.select_related('item', 'bom', 'source_warehouse', 'target_warehouse', 'parent__item', 'job'),
                              pk=wo_id, company=membership.company)
 
 
@@ -504,7 +516,7 @@ def list_work_orders(request, status: str = 'open'):
     """status: 'open' (draft, released or in progress), a status, or 'all'."""
     membership = _wo_viewer(request)
     orders = WorkOrder.objects.filter(company=membership.company).select_related(
-        'item', 'bom', 'source_warehouse', 'target_warehouse', 'parent__item')
+        'item', 'bom', 'source_warehouse', 'target_warehouse', 'parent__item', 'job')
     if status == 'open':
         orders = orders.filter(status__in=[WorkOrder.Status.DRAFT, WorkOrder.Status.RELEASED, WorkOrder.Status.IN_PROGRESS])
     elif status != 'all':
@@ -521,14 +533,14 @@ def get_work_order(request, wo_id: int):
 @router.post('/work-orders', response=WorkOrderOut)
 def create_work_order(request, payload: WorkOrderIn):
     membership = membership_for(request, 'work_order.manage', write=True)
-    wo = _run(services.save_work_order, membership, WorkOrder(), payload.dict())
+    wo = _run(services.save_work_order, membership, WorkOrder(), _wo_data(payload))
     return _wo_out(_wo(membership, wo.pk), membership)
 
 
 @router.put('/work-orders/{wo_id}', response=WorkOrderOut)
 def update_work_order(request, wo_id: int, payload: WorkOrderIn):
     membership = membership_for(request, 'work_order.manage', write=True)
-    wo = _run(services.save_work_order, membership, _wo(membership, wo_id), payload.dict())
+    wo = _run(services.save_work_order, membership, _wo(membership, wo_id), _wo_data(payload))
     return _wo_out(_wo(membership, wo.pk), membership)
 
 

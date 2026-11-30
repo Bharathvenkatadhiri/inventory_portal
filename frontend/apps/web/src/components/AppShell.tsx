@@ -7,7 +7,8 @@ import { useMe, useSwitchOrganization, type Active, type Me } from "../lib/sessi
 import { ErrorText, Loading, Notice } from "./ui";
 
 const PURCHASE_ROLES = ["po.create", "po.approve", "grn.post", "purchase_bill.create", "purchase_bill.approve", "payment.record", "ledger.view"];
-const INVENTORY_ROLES = ["stock.view", "items.manage", "warehouses.manage", "stock.adjust"];
+// Anyone who works with items or stock: the Items and Warehouses tabs need no permission of their own.
+const INVENTORY_ROLES = ["stock.view", "items.manage", "warehouses.manage", "stock.adjust", "stock.issue", "grn.post", "po.create"];
 const ACCOUNTS_ROLES = ["payment.record", "payment.approve", "ledger.view"];
 const SALES_ROLES = ["so.create", "so.approve", "quotation.create", "invoice.create", "dispatch.post"];
 

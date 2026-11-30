@@ -110,9 +110,10 @@ def buyer_snapshot(customer):
 
 def _lines(order):
     quote = order.quote
-    unit_price = quote.quote_price or Decimal('0')
+    prices = quote.part_price_map()
     lines = []
     for part in order.requirement.requirement_parts.order_by('pk'):
+        unit_price = quote.price_for(part, prices)
         description = part.part_name + (f" — {part.Part_desc}" if part.Part_desc else '')
         lines.append({
             'description': description,

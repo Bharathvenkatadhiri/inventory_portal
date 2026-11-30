@@ -465,7 +465,7 @@ def award(membership, rfq, data):
         chosen[line.pk] = invite
     winners = list({i.pk: i for i in chosen.values()}.values())
     try:
-        market.check_award(rfq, winners)
+        market.check_award(rfq, winners, {line_id: invite for line_id, invite in chosen.items()})
     except market.MarketplaceError as exc:
         raise QuotationError(str(exc))
     market.connect_winners(membership, rfq, winners)

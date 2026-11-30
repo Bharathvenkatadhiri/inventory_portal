@@ -17,6 +17,7 @@ from inventory import batches
 from inventory import services as inventory
 from inventory.models import Item, StockEntry, Warehouse
 from purchase.services import _decimal, next_number
+from organizations import access
 
 from . import costing
 from .models import BillOfMaterials, BomComponent, ProductionConsumption, ProductionEntry, ProductionScrap, WorkOrder
@@ -181,7 +182,7 @@ def record(membership, data):
             raise ProductionError(f"{item.name}: the quantity used can't be negative.")
         taking[item.pk] = taking.get(item.pk, ZERO) + used
         if taking[item.pk] > row['on_hand']:
-            raise ProductionError(f"{item.name}: needs {used.normalize():f} {item.unit} but {source.name} has "
+            raise ProductionError(f"{item.name}: needs {taking[item.pk].normalize():f} {item.unit} but {source.name} has "
                                   f"{row['on_hand'].normalize():f}.")
         rate = inventory.average_cost(company, item, source)
         lines.append((item, row['planned'], used, rate))
@@ -355,7 +356,7 @@ def _update_progress(wo):
     wo.save(update_fields=['status', 'finished_at'])
 
 
-def _wo_fields(company, wo, data):
+def _wo_fields(company, wo, data, membership=None):
     item = Item.objects.filter(company=company, pk=data.get('item_id')).first()
     if item is None:
         raise ProductionError("Choose what to make.")
@@ -372,10 +373,30 @@ def _wo_fields(company, wo, data):
     target = inventory.store(company, data.get('target_warehouse_id')) if data.get('target_warehouse_id') else source
     if target is None:
         raise ProductionError("Choose the store finished goods go to.")
+    if 'job_id' in data:  # left out (e.g. an older client's update): the order keeps its job
+        wo.job = _job_for(membership, wo, data['job_id'])
     wo.company, wo.item, wo.bom, wo.quantity = company, item, bom, quantity
     wo.due_date, wo.source_warehouse, wo.target_warehouse = data.get('due_date'), source, target
     wo.notes = (data.get('notes') or '').strip()[:300]
     return wo
+
+
+def _job_for(membership, wo, job_id):
+    """The job a work order is charged to (job costing): what's made on it
+    counts as the job's cost. Needs job.manage, and an open job."""
+    if not job_id:
+        return None
+    if job_id == wo.job_id:
+        return wo.job
+    decision = access.check(membership, 'job.manage')
+    if not decision:
+        raise ProductionError(decision.reason)
+    from jobs.models import Job
+    job = (Job.objects.filter(company=membership.company, pk=job_id, status__in=[Job.Status.OPEN, Job.Status.IN_PROGRESS])
+           .first())
+    if job is None:
+        raise ProductionError("Choose one of your open jobs.")
+    return job
 
 
 @transaction.atomic
@@ -385,7 +406,7 @@ def save_work_order(membership, wo, data):
         wo = WO.objects.select_for_update().get(pk=wo.pk)
         if wo.status != WO.Status.DRAFT:
             raise ProductionError("Only a draft work order can be changed.")
-    wo = _wo_fields(membership.company, wo, data)
+    wo = _wo_fields(membership.company, wo, data, membership)
     if wo.pk is None:
         wo.number = next_number(membership.company, 'erp_wo', 'WO', timezone.localdate())
         wo.created_by = membership.user

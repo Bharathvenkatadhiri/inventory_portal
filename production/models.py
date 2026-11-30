@@ -104,6 +104,8 @@ class WorkOrder(models.Model):
     source_warehouse = models.ForeignKey('inventory.Warehouse', on_delete=models.PROTECT, related_name='+')
     target_warehouse = models.ForeignKey('inventory.Warehouse', on_delete=models.PROTECT, related_name='+')
     parent = models.ForeignKey('self', on_delete=models.PROTECT, null=True, blank=True, related_name='children')
+    # The customer job it's made for (job costing). Sub-assembly orders don't carry it.
+    job = models.ForeignKey('jobs.Job', on_delete=models.SET_NULL, null=True, blank=True, related_name='work_orders')
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.DRAFT)
     notes = models.CharField(max_length=300, blank=True)
     close_reason = models.CharField(max_length=300, blank=True)

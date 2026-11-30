@@ -133,16 +133,15 @@ def accept(membership, purchase_order, data):
             rate=po_line.rate, gst_rate=item.gst_rate,
         ))
     apply_totals(order, lines)
-    from approvals import flow
-    chained = flow.rule_for(company, 'so', order.total) is not None
-    if chained:
-        order.status, order.approved_by, order.approved_at = Order.Status.PENDING_APPROVAL, None, None
     order.save()
     for line in lines:
         line.order = order
     SalesOrderLine.objects.bulk_create(lines)
-    if chained:
-        flow.start(membership, 'so', order, order.total, order.number)
+    from approvals import flow
+    if flow.start(membership, 'so', order, order.total, order.number):
+        # Multi-level approvals: confirmed when the chain approves.
+        order.status, order.approved_by, order.approved_at = Order.Status.PENDING_APPROVAL, None, None
+        order.save(update_fields=['status', 'approved_by', 'approved_at', 'updated_at'])
 
     po.supplier_response = PO.SupplierResponse.ACCEPTED
     po.supplier_responded_at, po.supplier_responded_by = timezone.now(), membership.user
@@ -290,8 +289,19 @@ def reject_order(membership, order, reason):
         flow.reject(membership, 'so', order, reason)
     except flow.ApprovalError as exc:
         raise SalesError(str(exc))
-    order.status = Order.Status.DRAFT
     order.rejection_reason = reason[:300]
+    if order.purchase_order_id:
+        # Accepted from the customer's PO: a draft could be changed or deleted without the
+        # customer knowing, so it's cancelled and they see their PO as declined.
+        order.status, order.closed_at = Order.Status.CANCELLED, timezone.now()
+        order.save()
+        po = PO.objects.select_for_update().get(pk=order.purchase_order_id)
+        po.supplier_response = PO.SupplierResponse.DECLINED
+        po.supplier_responded_at, po.supplier_responded_by = timezone.now(), membership.user
+        po.decline_reason = f"Not approved after accepting: {reason}"[:300]
+        po.save(update_fields=['supplier_response', 'supplier_responded_at', 'supplier_responded_by', 'decline_reason', 'updated_at'])
+        return order
+    order.status = Order.Status.DRAFT
     order.save()
     return order
 

@@ -61,12 +61,31 @@ class SeedERPDemoTests(TestCase):
         self.assertEqual((lot.status, lot.accepted_quantity, lot.rejected_quantity), ('done', 240, 10))
         self.assertEqual(sum(e.quantity for e in StockEntry.objects.filter(company=sri, warehouse__kind='rejected')), 0)  # returned
         from production.models import ProductionEntry
-        run = ProductionEntry.objects.get(company=sri)
+        run = ProductionEntry.objects.get(company=sri, work_order=None)
         self.assertEqual((run.created_by.email, run.quantity_produced), (seed.demo_email('murugan'), 40))
         self.assertTrue(StockEntry.objects.filter(company=sri, kind='production_receipt').exists())
         from finance.services import balance
         self.assertEqual(balance(invoice)['payment_status'], 'partly_paid')
         self.assertEqual(balance(PurchaseBill.objects.get(company=sri, supplier=kaveri))['payment_status'], 'partly_paid')
+        # Job costing: a job from the Tejas order made on a work order, one from mfportal, and Kaveri's.
+        from jobs.models import Job
+        from jobs.services import sheet
+        jobs = {j.source or j.sales_order.number: j for j in Job.objects.filter(company=sri)}
+        imported = jobs['mfportal purchase order 31']
+        self.assertEqual((imported.status, imported.customer.gstin, imported.costs.count()), ('completed', seed.ORGANIZATIONS['tejas'][0], 3))
+        self.assertEqual(sheet(imported)['margin'], 144000 - 125520)
+        running = Job.objects.get(company=sri, sales_order__isnull=False)
+        figures = sheet(running)
+        self.assertEqual([wo.job_id for wo, _a, _counted in figures['work_orders']], [running.pk])
+        self.assertGreater(figures['costs']['production'], 0)
+        self.assertTrue(Job.objects.filter(company=kaveri, sales_order__purchase_order=castings).exists())
+        # The castings RFQ on the marketplace, with Vega's quote in the comparison.
+        from quotations.models import Rfq
+        rfq = Rfq.objects.get(company=sri, marketplace_requirement__isnull=False)
+        vega = rfq.suppliers.get(supplier__gstin=seed.MARKETPLACE_GSTIN)
+        self.assertEqual((vega.status, [q.rate for q in vega.quote_lines.all()]), ('quoted', [935]))
+        self.assertEqual(Rfq.objects.filter(company=sri).count(), 2)
+        self.assertIn("Marketplace-only supplier", output)
         self.assertIn("Sample GSTINs still free", output)
         self.assertIn("27AAGCN2468V1ZG", output)
         self.assertNotIn("33AABCS1234K1Z7  ", output.split("still free")[1])

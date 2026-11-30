@@ -4,13 +4,26 @@ A job is a customer's order for parts, worth the sum of its lines. Its
 cost is everything charged to it:
 
 - cost lines entered by hand or imported (vendor work, material, own
-  labour, assets and tooling, other), and
+  labour, assets and tooling, other);
 - posted bills from suppliers against purchase orders raised for the job
-  (PurchaseOrder.job), less their credit notes.
+  (PurchaseOrder.job), less their credit notes; and
+- production on work orders raised for the job (WorkOrder.job): the
+  material, labour, machine and overhead of their posted entries, less
+  scrap. A work order whose output another of the job's work orders uses
+  (a sub-assembly) isn't counted again: its cost is in what the other
+  order used.
 
-Margin is value less cost, all before GST. A job can be linked to the
-sales order it was confirmed as; then what's been invoiced on that order
-shows too.
+Stock bought on the job's bills and then used by its work orders would
+count twice, so the bills' stock lines give way to production as it uses
+them, item by item: a bill line counts in full until production uses that
+item, and only what's left unused still counts from the bill.
+
+Margin is value less cost, all before GST. A job can be made from, or
+linked to, the sales order it was confirmed as; then what's been
+dispatched and invoiced (less credit notes) on that order shows too.
+
+figures() works out many jobs at once in a fixed number of queries (lists
+and the report); sheet() is one job's.
 """
 from collections import defaultdict
 from decimal import ROUND_HALF_UP, Decimal
@@ -28,6 +41,8 @@ from .models import Job, JobCost, JobLine
 ZERO = Decimal('0')
 CENT = Decimal('0.01')
 MAX_LINES = 200
+REPORT_LIMIT = 2000
+COST_KINDS = list(JobCost.Kind.values) + ['production']
 
 
 class JobError(Exception):
@@ -55,28 +70,52 @@ def _num(value, what, allow_blank=True):
     return number
 
 
+def _partner(company, other_id, *, as_customer):
+    """The other company, if it's an active customer (or supplier) of `company`."""
+    from organizations.models import BusinessRelationship
+
+    sides = {'supplier': company, 'buyer_id': other_id} if as_customer else {'buyer': company, 'supplier_id': other_id}
+    relationship = (BusinessRelationship.objects.filter(status=BusinessRelationship.Status.ACTIVE, **sides)
+                    .select_related('buyer' if as_customer else 'supplier').first())
+    if relationship is None:
+        return None
+    return relationship.buyer if as_customer else relationship.supplier
+
+
+def _locked_job(job):
+    job = Job.objects.select_for_update().get(pk=job.pk)
+    if job.status == Job.Status.CANCELLED:
+        raise JobError("This job is cancelled.")
+    return job
+
+
 @transaction.atomic
 def save_job(membership, job, data):
+    """Creates a job, or updates one. Lines with an id are updated in
+    place (costs charged to them stay on them); lines left out are removed."""
     company = membership.company
     _require(company)
     if job.pk:
-        job = Job.objects.select_for_update().get(pk=job.pk)
-        if job.status == Job.Status.CANCELLED:
-            raise JobError("This job is cancelled.")
+        job = _locked_job(job)
     title = (data.get('title') or '').strip()[:200]
     if not title:
         raise JobError("Give the job a title, e.g. the customer's order or the part family.")
     customer = None
     if data.get('customer_id'):
-        customer = Company.objects.filter(pk=data['customer_id']).first()
-        from organizations.models import BusinessRelationship
-        if customer is None or not BusinessRelationship.objects.filter(supplier=company, buyer=customer).exists():
+        customer = _partner(company, data['customer_id'], as_customer=True)
+        if customer is None:
             raise JobError("Choose one of your customers.")
     rows = data.get('lines') or []
     if len(rows) > MAX_LINES:
         raise JobError(f"A job can have up to {MAX_LINES} lines.")
+    existing = {l.pk: l for l in job.lines.all()} if job.pk else {}
     lines = []
     for n, row in enumerate(rows, start=1):
+        line = JobLine()
+        if row.get('id'):
+            line = existing.get(row['id'])
+            if line is None:
+                raise JobError(f"Line {n} isn't on this job.")
         item = None
         if row.get('item_id'):
             item = Item.objects.filter(company=company, pk=row['item_id']).first()
@@ -85,11 +124,12 @@ def save_job(membership, job, data):
         description = (row.get('description') or (item.name if item else '')).strip()[:255]
         if not description:
             raise JobError(f"Line {n}: say what the part is.")
-        lines.append(JobLine(item=item, description=description,
-                             quantity=_num(row.get('quantity') or 0, 'the quantity', False),
-                             unit_price=_num(row.get('unit_price') or 0, 'the unit price', False),
-                             fulfilled_quantity=_num(row.get('fulfilled_quantity') or 0, 'the quantity delivered', False),
-                             material_kg=_num(row.get('material_kg'), 'the material weight')))
+        line.item, line.description = item, description
+        line.quantity = _num(row.get('quantity') or 0, 'the quantity', False)
+        line.unit_price = _num(row.get('unit_price') or 0, 'the unit price', False)
+        line.fulfilled_quantity = _num(row.get('fulfilled_quantity') or 0, 'the quantity delivered', False)
+        line.material_kg = _num(row.get('material_kg'), 'the material weight')
+        lines.append(line)
     job.company, job.title, job.customer = company, title, customer
     job.customer_po_number = (data.get('customer_po_number') or '').strip()[:80]
     job.order_date = data.get('order_date') or job.order_date or timezone.localdate()
@@ -101,11 +141,12 @@ def save_job(membership, job, data):
         job.number = next_number(company, 'erp_job', 'JOB', job.order_date)
         job.created_by = membership.user
     job.save()
-    # Lines are replaced; costs charged to a line that goes stay on the job.
-    job.lines.all().delete()
+    kept = {l.pk for l in lines if l.pk}
+    # Costs charged to a line that goes stay on the job (JobCost.line is SET_NULL).
+    job.lines.exclude(pk__in=kept).delete()
     for line in lines:
         line.job = job
-    JobLine.objects.bulk_create(lines)
+        line.save()
     return job
 
 
@@ -113,9 +154,7 @@ def save_job(membership, job, data):
 def add_cost(membership, job, data, cost=None):
     company = membership.company
     _require(company)
-    job = Job.objects.select_for_update().get(pk=job.pk)
-    if job.status == Job.Status.CANCELLED:
-        raise JobError("This job is cancelled.")
+    job = _locked_job(job)
     kind = data.get('kind')
     if kind not in JobCost.Kind.values:
         raise JobError("Say what kind of cost it is.")
@@ -124,9 +163,8 @@ def add_cost(membership, job, data, cost=None):
         raise JobError("Enter the amount, before GST.")
     vendor = None
     if data.get('vendor_id'):
-        from organizations.models import BusinessRelationship
-        vendor = Company.objects.filter(pk=data['vendor_id']).first()
-        if vendor is None or not BusinessRelationship.objects.filter(buyer=company, supplier=vendor).exists():
+        vendor = _partner(company, data['vendor_id'], as_customer=False)
+        if vendor is None:
             raise JobError("Choose one of your suppliers.")
     line = None
     if data.get('line_id'):
@@ -147,8 +185,19 @@ def add_cost(membership, job, data, cost=None):
 
 
 @transaction.atomic
+def delete_cost(membership, job, cost_id):
+    _require(membership.company)
+    job = _locked_job(job)
+    cost = job.costs.filter(pk=cost_id).first()
+    if cost is None:
+        raise JobError("That cost isn't on this job.")
+    cost.delete()
+
+
+@transaction.atomic
 def cancel_job(membership, job, reason):
-    job = Job.objects.select_for_update().get(pk=job.pk)
+    _require(membership.company)
+    job = _locked_job(job)
     if not (reason or '').strip():
         raise JobError("Say why the job is cancelled.")
     job.status = Job.Status.CANCELLED
@@ -157,45 +206,239 @@ def cancel_job(membership, job, reason):
     return job
 
 
+# --- Sales orders ---------------------------------------------------------------------------------
+
+def _sales_order(company, sales_order_id):
+    from sales.models import SalesOrder
+
+    S = SalesOrder.Status
+    order = (SalesOrder.objects.select_for_update(of=('self',)).select_related('customer')
+             .filter(company=company, pk=sales_order_id).first())
+    if order is None:
+        raise JobError("Choose one of your sales orders.")
+    if order.status in (S.DRAFT, S.PENDING_APPROVAL, S.CANCELLED):
+        raise JobError(f"{order.number} isn't confirmed; a job is for a confirmed order.")
+    return order
+
+
+def _status_for(order):
+    S = order.Status
+    if order.status in (S.DISPATCHED, S.CLOSED):
+        return Job.Status.COMPLETED
+    if order.status == S.PARTIALLY_DISPATCHED:
+        return Job.Status.IN_PROGRESS
+    return Job.Status.OPEN
+
+
+def _copy_lines(job, order):
+    JobLine.objects.bulk_create([
+        JobLine(job=job, item=l.item, description=(l.description or l.item.name)[:255], quantity=l.quantity,
+                unit_price=l.rate, fulfilled_quantity=l.dispatched_quantity)
+        for l in order.lines.select_related('item')])
+
+
+@transaction.atomic
+def from_sales_order(membership, sales_order_id):
+    """A job for a confirmed sales order: its customer, PO number, dates and lines."""
+    company = membership.company
+    _require(company)
+    order = _sales_order(company, sales_order_id)
+    if Job.objects.filter(sales_order=order).exists():
+        raise JobError(f"{order.number} already has a job.")
+    customer = order.customer
+    job = Job.objects.create(
+        company=company, number=next_number(company, 'erp_job', 'JOB', order.order_date), sales_order=order,
+        title=f"{order.number} for {customer.name or customer.legal_name}"[:200], customer=customer,
+        customer_po_number=order.customer_po_number, order_date=order.order_date, due_date=order.delivery_date,
+        status=_status_for(order), created_by=membership.user)
+    _copy_lines(job, order)
+    return job
+
+
+@transaction.atomic
+def link_sales_order(membership, job, sales_order_id):
+    """Links a job to its sales order (or unlinks it, with None). A job
+    without lines takes the order's."""
+    company = membership.company
+    _require(company)
+    job = _locked_job(job)
+    if not sales_order_id:
+        job.sales_order = None
+        job.save(update_fields=['sales_order'])
+        return job
+    order = _sales_order(company, sales_order_id)
+    if Job.objects.filter(sales_order=order).exclude(pk=job.pk).exists():
+        raise JobError(f"{order.number} already has a job.")
+    if job.customer_id and job.customer_id != order.customer_id:
+        raise JobError(f"{order.number} is for another customer.")
+    job.sales_order, job.customer = order, order.customer
+    job.customer_po_number = job.customer_po_number or order.customer_po_number
+    job.save(update_fields=['sales_order', 'customer', 'customer_po_number'])
+    if not job.lines.exists():
+        _copy_lines(job, order)
+    return job
+
+
 # --- The cost sheet -----------------------------------------------------------------------------
 
-def bill_costs(job):
-    """[(bill, taxable value net of the supplier's notes)] for posted bills against the job's POs."""
+def _money(value):
+    return Decimal(value).quantize(CENT, rounding=ROUND_HALF_UP)
+
+
+def figures(jobs):
+    """{job id: cost sheet} for `jobs`, in a fixed number of queries."""
     from adjustments.models import CreditDebitNote
     from adjustments.services import adjustments_for
+    from production.costing import actuals
+    from production.models import BomComponent, ProductionEntry, WorkOrder
     from purchase.models import PurchaseBill
+    from sales.models import SalesInvoice, SalesOrderLine
 
-    bills = list(PurchaseBill.objects.filter(company=job.company, order__job=job, status=PurchaseBill.Status.POSTED)
-                 .select_related('supplier', 'order'))
-    notes = adjustments_for(CreditDebitNote.Side.PURCHASE, [b.pk for b in bills])
-    out = []
-    for b in bills:
-        debit, credit = notes.get(b.pk, (ZERO, ZERO))
-        # Notes are with GST; take their taxable part in the bill's proportion.
-        ratio = (b.taxable_value / b.total) if b.total else Decimal('1')
-        out.append((b, (b.taxable_value + (debit - credit) * ratio).quantize(CENT, rounding=ROUND_HALF_UP)))
+    jobs = list(jobs)
+    ids = [j.pk for j in jobs]
+    if not ids:
+        return {}
+    lines, costs = defaultdict(list), defaultdict(list)
+    for l in JobLine.objects.filter(job_id__in=ids):
+        lines[l.job_id].append(l)
+    for c in JobCost.objects.filter(job_id__in=ids):
+        costs[c.job_id].append(c)
+
+    # Production.
+    orders = list(WorkOrder.objects.filter(job_id__in=ids).exclude(status=WorkOrder.Status.CANCELLED)
+                  .select_related('item').order_by('created_at', 'id'))
+    components = defaultdict(set)  # bom id: component item ids
+    for bom_id, item_id in BomComponent.objects.filter(bom_id__in={o.bom_id for o in orders}).values_list('bom_id', 'item_id'):
+        components[bom_id].add(item_id)
+    entries = defaultdict(list)
+    consumed = defaultdict(lambda: defaultdict(lambda: ZERO))  # job: item: value used
+    for e in (ProductionEntry.objects.filter(work_order__in=orders, status=ProductionEntry.Status.POSTED)
+              .prefetch_related('consumption')):
+        entries[e.work_order_id].append(e)
+    orders_by_job = defaultdict(list)
+    for o in orders:
+        orders_by_job[o.job_id].append(o)
+        for e in entries[o.pk]:
+            for used in e.consumption.all():
+                consumed[o.job_id][used.item_id] += used.quantity * used.rate
+
+    # Bills against the job's purchase orders, and their notes.
+    bills = defaultdict(list)
+    all_bills = list(PurchaseBill.objects.filter(order__job_id__in=ids, status=PurchaseBill.Status.POSTED)
+                     .select_related('supplier', 'order').prefetch_related('lines__item').order_by('invoice_date', 'id'))
+    for b in all_bills:
+        bills[b.order.job_id].append(b)
+    bill_notes = adjustments_for(CreditDebitNote.Side.PURCHASE, [b.pk for b in all_bills])
+
+    # The linked sales orders: dispatched and invoiced.
+    order_ids = [j.sales_order_id for j in jobs if j.sales_order_id]
+    dispatched = defaultdict(lambda: ZERO)
+    for l in SalesOrderLine.objects.filter(order_id__in=order_ids):
+        dispatched[l.order_id] += l.dispatched_quantity * l.rate
+    invoices = list(SalesInvoice.objects.filter(order_id__in=order_ids, status=SalesInvoice.Status.POSTED))
+    invoice_notes = adjustments_for(CreditDebitNote.Side.SALES, [i.pk for i in invoices])
+    invoiced = defaultdict(lambda: ZERO)
+    for i in invoices:
+        debit, credit = invoice_notes.get(i.pk, (ZERO, ZERO))
+        ratio = (i.taxable_value / i.total) if i.total else Decimal('1')
+        invoiced[i.order_id] += i.taxable_value + (debit - credit) * ratio
+
+    out = {}
+    for job in jobs:
+        value = _money(sum((l.value for l in lines[job.pk]), ZERO))
+        by_kind = defaultdict(lambda: ZERO)
+        hours = ZERO
+        for c in costs[job.pk]:
+            by_kind[c.kind] += c.amount
+            hours += c.production_hours or ZERO
+
+        mine = orders_by_job[job.pk]
+        # A sub-assembly order's output is used by another of the job's orders: counted there.
+        used_inside = set().union(*(components[o.bom_id] for o in mine)) if mine else set()
+        per_order, counted = [], []
+        for o in mine:
+            a = actuals(entries[o.pk])
+            inside = o.item_id in used_inside
+            per_order.append((o, a, not inside))
+            if not inside:
+                counted.extend(entries[o.pk])
+        made = actuals(counted)
+        by_kind['production'] = made['total']
+        hours += made['labour_hours']
+
+        # Bills: a stock line gives way to production as production uses that item.
+        left = dict(consumed[job.pk])
+        job_bills = []
+        for b in bills[job.pk]:
+            left_out = ZERO
+            for l in b.lines.all():
+                if l.item.tracks_stock and left.get(l.item_id, ZERO) > 0:
+                    take = min(l.taxable_value, left[l.item_id])
+                    left[l.item_id] -= take
+                    left_out += take
+            left_out = _money(left_out)
+            share = ((b.taxable_value - left_out) / b.taxable_value) if b.taxable_value else Decimal('1')
+            debit, credit = bill_notes.get(b.pk, (ZERO, ZERO))
+            ratio = (b.taxable_value / b.total) if b.total else Decimal('1')  # notes are with GST
+            job_bills.append((b, _money(b.taxable_value - left_out + (debit - credit) * ratio * share), left_out))
+        by_kind['vendor'] += sum((v for _b, v, _s in job_bills), ZERO)
+
+        cost = sum(by_kind.values(), ZERO)
+        if job.sales_order_id:
+            delivered, billed = _money(dispatched[job.sales_order_id]), _money(invoiced[job.sales_order_id])
+        else:
+            delivered, billed = _money(sum((l.fulfilled_quantity * l.unit_price for l in lines[job.pk]), ZERO)), ZERO
+        margin = value - cost
+        out[job.pk] = {
+            'value': value, 'delivered_value': delivered, 'invoiced': billed,
+            'costs': {k: by_kind.get(k, ZERO) for k in COST_KINDS}, 'cost': cost,
+            'margin': margin, 'margin_percent': (margin * 100 / value).quantize(CENT) if value else None,
+            'production_hours': hours, 'bills': job_bills, 'production': made, 'work_orders': per_order,
+        }
     return out
 
 
 def sheet(job):
-    lines = list(job.lines.all())
-    value = sum((l.value for l in lines), ZERO).quantize(CENT)
-    delivered = sum((l.fulfilled_quantity * l.unit_price for l in lines), ZERO).quantize(CENT)
-    by_kind = defaultdict(lambda: ZERO)
-    hours = ZERO
-    for c in job.costs.all():
-        by_kind[c.kind] += c.amount
-        hours += (c.production_hours or ZERO)
-    bills = bill_costs(job)
-    by_kind['vendor'] += sum((v for _b, v in bills), ZERO)
-    cost = sum(by_kind.values(), ZERO)
-    invoiced = ZERO
-    if job.sales_order_id:
-        invoiced = sum((i.taxable_value for i in job.sales_order.invoices.filter(status='posted')), ZERO)
-    margin = value - cost
+    return figures([job])[job.pk]
+
+
+# --- Profitability ------------------------------------------------------------------------------
+
+def report(company, start, end, customer_id=None):
+    """Jobs ordered between start and end (not cancelled), with totals by
+    customer and by month. Past REPORT_LIMIT jobs it stops and says so."""
+    jobs = list(Job.objects.filter(company=company, order_date__gte=start, order_date__lte=end)
+                .exclude(status=Job.Status.CANCELLED).select_related('customer').order_by('order_date', 'id')
+                .filter(**({'customer_id': customer_id} if customer_id else {}))[:REPORT_LIMIT + 1])
+    truncated = len(jobs) > REPORT_LIMIT
+    jobs = jobs[:REPORT_LIMIT]
+    sheets = figures(jobs)
+    rows, customers, months = [], {}, {}
+
+    def add(group, key, label, sh):
+        g = group.setdefault(key, {'key': key, 'label': label, 'jobs': 0, 'value': ZERO, 'cost': ZERO})
+        g['jobs'] += 1
+        g['value'] += sh['value']
+        g['cost'] += sh['cost']
+
+    for job in jobs:
+        sh = sheets[job.pk]
+        rows.append((job, sh))
+        name = (job.customer.name or job.customer.legal_name) if job.customer_id else 'No customer set'
+        add(customers, str(job.customer_id or ''), name, sh)
+        add(months, job.order_date.strftime('%Y-%m'), job.order_date.strftime('%b %Y'), sh)
+
+    def finish(groups):
+        for g in groups:
+            g['margin'] = g['value'] - g['cost']
+            g['margin_percent'] = (g['margin'] * 100 / g['value']).quantize(CENT) if g['value'] else None
+        return groups
+
+    total = {'key': '', 'label': 'All jobs', 'jobs': len(rows), 'value': sum((sh['value'] for _j, sh in rows), ZERO),
+             'cost': sum((sh['cost'] for _j, sh in rows), ZERO)}
     return {
-        'value': value, 'delivered_value': delivered, 'invoiced': invoiced,
-        'costs': {k: by_kind.get(k, ZERO) for k in JobCost.Kind.values}, 'cost': cost,
-        'margin': margin, 'margin_percent': (margin * 100 / value).quantize(CENT) if value else None,
-        'production_hours': hours, 'bills': bills,
+        'jobs': rows, 'truncated': truncated,
+        'by_customer': finish(sorted(customers.values(), key=lambda g: g['value'], reverse=True)),
+        'by_month': finish(sorted(months.values(), key=lambda g: g['key'])),
+        'total': finish([total])[0],
     }

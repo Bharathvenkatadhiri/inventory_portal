@@ -16,6 +16,7 @@ const STATUS_TONE: Record<string, "gray" | "amber" | "green" | "red"> = { open: 
 const KINDS = [
   ["vendor", "Vendor work"], ["material", "Material"], ["labour", "Own labour"], ["asset", "Asset / tooling"], ["other", "Other"],
 ] as const;
+const ALL_KINDS = [...KINDS, ["production", "Production"]] as const;
 
 function refresh(queryClient: QueryClient) {
   queryClient.invalidateQueries({ queryKey: ["jobs"] });
@@ -38,6 +39,7 @@ export function JobsPage() {
   const manage = can("job.manage") && writable;
   const [status, setStatus] = useState("");
   const [open, setOpen] = useState<number | "new" | null>(null);
+  const [fromOrder, setFromOrder] = useState(false);
   const jobs = useQuery({
     queryKey: ["jobs", status],
     queryFn: async () => unwrap(await api.GET("/api/v1/jobs", { params: { query: status ? { status } : {} } })),
@@ -57,6 +59,8 @@ export function JobsPage() {
               <option value="">All jobs</option><option value="open">Open</option><option value="in_progress">In progress</option>
               <option value="completed">Completed</option><option value="cancelled">Cancelled</option>
             </select>
+            <Link to="/production/job-report" className="btn-secondary">Profitability</Link>
+            {manage ? <button type="button" className="btn-secondary" onClick={() => setFromOrder(true)}>From a sales order</button> : null}
             {manage ? <button type="button" className="btn-primary" onClick={() => setOpen("new")}>New job</button> : null}
           </div>
         }
@@ -105,13 +109,18 @@ export function JobsPage() {
           </table>
         </Card>
       )}
+      {fromOrder ? <SalesOrderPicker title="Job from a sales order" button="Make the job" onClose={() => setFromOrder(false)}
+        send={async (salesOrderId) => {
+          const job = unwrap(await api.POST("/api/v1/jobs/from-sales-order", { body: { sales_order_id: salesOrderId } }));
+          setFromOrder(false); setOpen(job.id);
+        }} /> : null}
       {open === "new" ? <JobForm job={null} onClose={() => setOpen(null)} onSaved={(j) => setOpen(j.id)} /> : null}
       {typeof open === "number" ? <JobModal jobId={open} manage={manage} onClose={() => setOpen(null)} /> : null}
     </div>
   );
 }
 
-type Line = { key: number; item_id: number | null; description: string; quantity: string; unit_price: string; fulfilled_quantity: string; material_kg: string };
+type Line = { key: number; id?: number; item_id: number | null; description: string; quantity: string; unit_price: string; fulfilled_quantity: string; material_kg: string };
 let nextKey = 1;
 const blank = (): Line => ({ key: nextKey++, item_id: null, description: "", quantity: "", unit_price: "", fulfilled_quantity: "", material_kg: "" });
 
@@ -124,7 +133,7 @@ function JobForm({ job, onClose, onSaved }: { job: Job | null; onClose: () => vo
     order_date: job?.order_date ?? todayIso(), due_date: job?.due_date ?? "", status: job?.status ?? "open", notes: job?.notes ?? "",
   });
   const [lines, setLines] = useState<Line[]>(job?.lines.length ? job.lines.map((l) => ({
-    key: nextKey++, item_id: l.item_id ?? null, description: l.description, quantity: String(Number(l.quantity)), unit_price: String(Number(l.unit_price)),
+    key: nextKey++, id: l.id, item_id: l.item_id ?? null, description: l.description, quantity: String(Number(l.quantity)), unit_price: String(Number(l.unit_price)),
     fulfilled_quantity: Number(l.fulfilled_quantity) ? String(Number(l.fulfilled_quantity)) : "", material_kg: l.material_kg != null ? String(Number(l.material_kg)) : "",
   })) : [blank()]);
   const set = (f: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [f]: e.target.value });
@@ -134,7 +143,7 @@ function JobForm({ job, onClose, onSaved }: { job: Job | null; onClose: () => vo
       const body = {
         ...form, customer_id: form.customer_id ? Number(form.customer_id) : null, due_date: form.due_date || null,
         lines: lines.filter((l) => l.item_id || l.description.trim()).map((l) => ({
-          item_id: l.item_id, description: l.description, quantity: l.quantity || "0", unit_price: l.unit_price || "0",
+          id: l.id ?? null, item_id: l.item_id, description: l.description, quantity: l.quantity || "0", unit_price: l.unit_price || "0",
           fulfilled_quantity: l.fulfilled_quantity || "0", material_kg: l.material_kg || null,
         })),
       };
@@ -225,6 +234,11 @@ function JobModal({ jobId, manage, onClose }: { jobId: number; manage: boolean; 
   const [editing, setEditing] = useState(false);
   const [costing, setCosting] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const [linking, setLinking] = useState(false);
+  const unlink = useMutation({
+    mutationFn: async () => unwrap(await api.POST("/api/v1/jobs/{job_id}/sales-order", { params: { path: { job_id: jobId } }, body: { sales_order_id: null } })),
+    onSuccess: () => refresh(queryClient),
+  });
   const remove = useMutation({
     mutationFn: async (costId: number) => unwrap(await api.DELETE("/api/v1/jobs/{job_id}/costs/{cost_id}", { params: { path: { job_id: jobId, cost_id: costId } } })),
     onSuccess: () => refresh(queryClient),
@@ -246,7 +260,11 @@ function JobModal({ jobId, manage, onClose }: { jobId: number; manage: boolean; 
             <Badge tone={STATUS_TONE[j.status] ?? "gray"}>{j.status_label}</Badge>{" "}
             {j.customer ? `${j.customer} · ` : ""}{j.customer_po_number ? `their PO ${j.customer_po_number} · ` : ""}ordered {day(j.order_date)}{j.due_date ? ` · due ${day(j.due_date)}` : ""}
             {j.sales_order_number ? ` · sales order ${j.sales_order_number}` : ""}{j.source ? ` · ${j.source}` : ""}
+            {live ? (j.sales_order_id
+              ? <> <button type="button" className="btn-link" disabled={unlink.isPending} onClick={() => unlink.mutate()}>Unlink the sales order</button></>
+              : <> <button type="button" className="btn-link" onClick={() => setLinking(true)}>Link a sales order</button></>) : null}
           </p>
+          <ErrorText error={unlink.error} />
           <dl className="grid gap-3 sm:grid-cols-4">
             {[["Value", rupees(j.value)], ["Cost so far", rupees(j.cost)], ["Margin", `${rupees(j.margin)} (${percent(j.margin_percent)})`],
               [j.sales_order_id ? "Invoiced" : "Delivered", rupees(j.sales_order_id ? j.invoiced : j.delivered_value)]].map(([label, value]) => (
@@ -256,7 +274,7 @@ function JobModal({ jobId, manage, onClose }: { jobId: number; manage: boolean; 
             ))}
           </dl>
           <p className="text-xs text-gray-500">
-            {KINDS.map(([k, label]) => `${label} ${rupees(j.costs_by_kind[k])}`).join(" · ")}
+            {ALL_KINDS.filter(([k]) => Number(j.costs_by_kind[k])).map(([k, label]) => `${label} ${rupees(j.costs_by_kind[k])}`).join(" · ") || "No costs yet"}
             {Number(j.production_hours) ? ` · ${Number(j.production_hours)} production hours` : ""}
           </p>
 
@@ -275,6 +293,27 @@ function JobModal({ jobId, manage, onClose }: { jobId: number; manage: boolean; 
               </ul>
             )}
           </section>
+
+          {j.work_orders.length ? (
+            <section>
+              <h3 className="text-sm font-semibold text-gray-700">Production</h3>
+              <ul className="divide-y divide-gray-100 text-sm">
+                {j.work_orders.map((w) => (
+                  <li key={w.id} className="flex justify-between gap-2 py-1">
+                    <span><span className="font-semibold">{w.number}</span> · {w.item_name} <Badge tone="gray">{w.status_label}</Badge>
+                      {w.counted ? null : <> <Badge tone="navy">Sub-assembly: counted in the order that uses it</Badge></>}
+                      <span className="block text-xs text-gray-500">{quantity(w.good)} of {quantity(w.quantity)} made{Number(w.rejected) ? ` · ${quantity(w.rejected)} rejected` : ""}</span>
+                    </span>
+                    <span>{rupees(w.cost)}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-xs text-gray-500">
+                Material {rupees(j.production.material)} · labour {rupees(j.production.labour)} · machine {rupees(j.production.machine)} · overheads {rupees(j.production.overhead)}
+                {Number(j.production.scrap) ? ` · less scrap ${rupees(j.production.scrap)}` : ""}
+              </p>
+            </section>
+          ) : null}
 
           <section>
             <h3 className="text-sm font-semibold text-gray-700">Costs</h3>
@@ -297,7 +336,8 @@ function JobModal({ jobId, manage, onClose }: { jobId: number; manage: boolean; 
                 {j.bills.map((b) => (
                   <li key={`bill-${b.bill_id}`} className="flex justify-between gap-2 py-1">
                     <span><Badge tone="green">Bill</Badge> {b.number} · {b.supplier}
-                      <span className="block text-xs text-gray-500">{day(b.invoice_date)} · their invoice {b.supplier_invoice_number} · against {b.purchase_order}</span>
+                      <span className="block text-xs text-gray-500">{day(b.invoice_date)} · their invoice {b.supplier_invoice_number} · against {b.purchase_order}
+                        {Number(b.into_stock) ? ` · ${rupees(b.into_stock)} of stock items costed in production instead` : ""}</span>
                     </span>
                     <span>{rupees(b.amount)}</span>
                   </li>
@@ -307,11 +347,16 @@ function JobModal({ jobId, manage, onClose }: { jobId: number; manage: boolean; 
             <ErrorText error={remove.error} />
           </section>
           {j.notes ? <p className="whitespace-pre-line text-sm text-gray-600">{j.notes}</p> : null}
-          <p className="text-xs text-gray-500">Raise a purchase order for this job from <Link to="/purchase/orders/new" className="btn-link">Purchase, New order</Link> and pick the job there.</p>
+          <p className="text-xs text-gray-500">Charge purchase orders and work orders to this job by picking it on them (<Link to="/purchase/orders/new" className="btn-link">new purchase order</Link>, <Link to="/production/work-orders" className="btn-link">work orders</Link>).</p>
         </div>
       ) : null}
       {editing && j ? <JobForm job={j} onClose={() => setEditing(false)} onSaved={() => setEditing(false)} /> : null}
       {costing && j ? <CostForm job={j} onClose={() => setCosting(false)} /> : null}
+      {linking ? <SalesOrderPicker title="Link a sales order" button="Link" onClose={() => setLinking(false)}
+        send={async (salesOrderId) => {
+          unwrap(await api.POST("/api/v1/jobs/{job_id}/sales-order", { params: { path: { job_id: jobId } }, body: { sales_order_id: salesOrderId } }));
+          refresh(queryClient); setLinking(false);
+        }} /> : null}
       {cancelling ? (
         <ReasonModal title="Cancel this job" label="Why? E.g. the customer withdrew the order." button="Cancel job" onClose={() => setCancelling(false)}
           send={async (reason) => { unwrap(await api.POST("/api/v1/jobs/{job_id}/cancel", { params: { path: { job_id: jobId } }, body: { reason } })); refresh(queryClient); setCancelling(false); }} />
@@ -368,6 +413,41 @@ function CostForm({ job, onClose }: { job: Job; onClose: () => void }) {
         <Field label="Weight (kg)">{(id) => <input id={id} className="field-input" inputMode="decimal" value={form.weight_kg} onChange={set("weight_kg")} />}</Field>
       </div>
       <ErrorText error={save.error} />
+    </Modal>
+  );
+}
+
+const CONFIRMED = ["confirmed", "partially_dispatched", "dispatched", "closed"];
+
+function SalesOrderPicker({ title, button, onClose, send }: { title: string; button: string; onClose: () => void; send: (salesOrderId: number) => Promise<void> }) {
+  const orders = useQuery({ queryKey: ["sales-orders", "for-job"], retry: false, queryFn: async () => unwrap(await api.GET("/api/v1/sales-orders")) });
+  const [chosen, setChosen] = useState<number | null>(null);
+  const go = useMutation({ mutationFn: async () => send(chosen!) });
+  // Orders that already have a job can't take another.
+  const jobs = useQuery({ queryKey: ["jobs", "all"], queryFn: async () => unwrap(await api.GET("/api/v1/jobs")) });
+  const taken = new Set((jobs.data ?? []).map((j) => j.sales_order_id).filter((id): id is number => id != null));
+  const list = (orders.data ?? []).filter((o) => CONFIRMED.includes(o.status) && !taken.has(o.id));
+  return (
+    <Modal title={title} onClose={onClose} footer={
+      <>
+        <button type="button" className="btn-secondary" onClick={onClose}>Cancel</button>
+        <button type="button" className="btn-primary" disabled={!chosen || go.isPending} onClick={() => go.mutate()}>{button}</button>
+      </>
+    }>
+      {orders.isLoading ? <Loading /> : orders.error ? <ErrorText error={orders.error} /> : list.length === 0 ? (
+        <p className="text-sm text-gray-500">No confirmed sales orders.</p>
+      ) : (
+        <Field label="Sales order">
+          {(id) => (
+            <select id={id} className="field-input" value={chosen ?? ""} onChange={(e) => setChosen(e.target.value ? Number(e.target.value) : null)}>
+              <option value="">Choose</option>
+              {list.map((o) => <option key={o.id} value={o.id}>{o.number} · {o.customer.name} · {rupees(o.taxable_value)}</option>)}
+            </select>
+          )}
+        </Field>
+      )}
+      <p className="text-xs text-gray-500">The job takes its customer and PO number, and its lines if it has none yet. Dispatches and invoices on the order show on the job.</p>
+      <ErrorText error={go.error} />
     </Modal>
   );
 }

@@ -264,16 +264,33 @@ class Quote(models.Model):
     def gst_treatment(self):
         return gst_treatment(self.requirement, self.supplier)
 
+    def part_price_map(self):
+        """{requirement part id: unit price} for the parts priced on their own (QuotePartPrice)."""
+        return {p.part_id: p.unit_price for p in self.part_prices.all()}
+
+    def price_for(self, part, prices=None):
+        """This quote's unit price for one part of the RFQ."""
+        prices = self.part_price_map() if prices is None else prices
+        return prices.get(part.pk, self.quote_price or Decimal('0'))
+
+    def parts_subtotal(self):
+        """The parts at their prices, before tooling and GST."""
+        prices = self.part_price_map()
+        if not prices:
+            return (self.quote_price or Decimal('0')) * self.requirement.total_parts_quantity()
+        return sum((self.price_for(p, prices) * p.quantity for p in self.requirement.requirement_parts.all()), Decimal('0'))
+
     def get_breakdown(self):
         quantity = self.requirement.total_parts_quantity()
         unit_price = self.quote_price or Decimal('0')
-        subtotal = (unit_price * quantity) + self.tooling_cost
+        subtotal = self.parts_subtotal() + self.tooling_cost
         treatment = self.gst_treatment()
         rate = Decimal('0') if treatment == GST_EXPORT_LUT else GST_RATE
         gst = (subtotal * rate).quantize(Decimal('0.01'))
         return {
             'quantity': quantity,
             'unit_price': unit_price,
+            'priced_per_part': self.part_prices.exists(),
             'subtotal': subtotal,
             'tooling_cost': self.tooling_cost,
             'gst': gst,
@@ -288,6 +305,20 @@ class Quote(models.Model):
             return None
         unit = 'weeks' if self.lead_time_unit == 'weeks' else 'days'
         return timedelta(**{unit: self.lead_time_value})
+
+
+class QuotePartPrice(models.Model):
+    """A quote's unit price for one part of a multi-part RFQ. Parts without
+    one are at the quote's unit price (Quote.quote_price)."""
+    quote = models.ForeignKey(Quote, on_delete=models.CASCADE, related_name='part_prices')
+    part = models.ForeignKey(RequirementPart, on_delete=models.CASCADE, related_name='quoted_prices')
+    unit_price = models.DecimalField(max_digits=10, decimal_places=2)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['quote', 'part'], name='one_price_per_quoted_part')]
+
+    def __str__(self):
+        return f"Quote #{self.quote_id}, part #{self.part_id}: {self.unit_price}"
 
 
 class Order(models.Model):

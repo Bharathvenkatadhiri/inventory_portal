@@ -51,7 +51,7 @@ export function WorkOrdersPage() {
                     <div>
                       <p className="font-semibold text-navy-900">{wo.number} · {wo.item_name}</p>
                       <p className="text-sm text-gray-500">
-                        {quantity(wo.quantity, wo.unit)} by {day(wo.due_date)}{wo.parent ? ` · for ${wo.parent.number}` : ""}{wo.children.length ? ` · ${wo.children.length} sub-assembly order${wo.children.length === 1 ? "" : "s"}` : ""}
+                        {quantity(wo.quantity, wo.unit)} by {day(wo.due_date)}{wo.parent ? ` · for ${wo.parent.number}` : ""}{wo.job_number ? ` · job ${wo.job_number}` : ""}{wo.children.length ? ` · ${wo.children.length} sub-assembly order${wo.children.length === 1 ? "" : "s"}` : ""}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
@@ -88,11 +88,15 @@ function WorkOrderForm({ onClose, onCreated }: { onClose: () => void; onCreated:
   const [fromId, setFromId] = useState<number | null>(null);
   const [toId, setToId] = useState<number | null>(null);
   const [notes, setNotes] = useState("");
+  const [jobId, setJobId] = useState<number | null>(null);
+  const can = useCan();
+  const jobs = useQuery({ queryKey: ["jobs", "for-wo"], enabled: can("job.manage"), queryFn: async () => unwrap(await api.GET("/api/v1/jobs")) });
+  const openJobs = (jobs.data ?? []).filter((j) => j.status === "open" || j.status === "in_progress");
   const bom = (boms.data ?? []).find((b) => b.id === bomId);
   const source = fromId ?? stores.find((w) => w.is_default)?.id ?? stores[0]?.id ?? null;
   const save = useMutation({
     mutationFn: async () => unwrap(await api.POST("/api/v1/work-orders", {
-      body: { item_id: bom!.item_id, bom_id: bom!.id, quantity: qty, due_date: due || null, source_warehouse_id: source!, target_warehouse_id: toId ?? source, notes },
+      body: { item_id: bom!.item_id, bom_id: bom!.id, quantity: qty, due_date: due || null, source_warehouse_id: source!, target_warehouse_id: toId ?? source, notes, job_id: jobId },
     })),
     onSuccess: (wo) => { refresh(queryClient); onCreated(wo.id); },
   });
@@ -131,6 +135,16 @@ function WorkOrderForm({ onClose, onCreated }: { onClose: () => void; onCreated:
             </Field>
             <Field label="Due by">{(id) => <input id={id} type="date" className="field-input" value={due} min={todayIso()} onChange={(e) => setDue(e.target.value)} />}</Field>
             <Field label="Notes">{(id) => <input id={id} className="field-input" maxLength={300} value={notes} onChange={(e) => setNotes(e.target.value)} />}</Field>
+            {openJobs.length ? (
+              <Field label="For job" hint="What's made on it counts as the job's cost.">
+                {(id) => (
+                  <select id={id} className="field-input" value={jobId ?? ""} onChange={(e) => setJobId(e.target.value ? Number(e.target.value) : null)}>
+                    <option value="">Not for a job</option>
+                    {openJobs.map((j) => <option key={j.id} value={j.id}>{j.number} · {j.title}</option>)}
+                  </select>
+                )}
+              </Field>
+            ) : null}
           </div>
           {bom && Number(qty) > 0 && source ? (
             <div>
@@ -172,7 +186,7 @@ function WorkOrderDetail({ id, onOpen, onClose }: { id: number; onOpen: (id: num
         <>
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <StatusBadge status={TONE[wo.status] ?? wo.status} label={wo.status_label} />
-            <span>{quantity(wo.quantity, wo.unit)} by {day(wo.due_date)} · BOM {wo.bom_name} · materials from {wo.source_warehouse} · to {wo.target_warehouse}</span>
+            <span>{quantity(wo.quantity, wo.unit)} by {day(wo.due_date)} · BOM {wo.bom_name} · materials from {wo.source_warehouse} · to {wo.target_warehouse}{wo.job_number ? ` · for job ${wo.job_number}` : ""}</span>
             {wo.overdue ? <Badge tone="red">Overdue</Badge> : null}
           </div>
           {wo.close_reason ? <Notice tone="amber">{wo.status_label}: {wo.close_reason}</Notice> : null}

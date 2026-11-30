@@ -816,6 +816,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/jobs/from-sales-order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Job From Sales Order
+         * @description A job for a confirmed sales order, with its customer, dates and lines.
+         */
+        post: operations["jobs_api_job_from_sales_order"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jobs/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Job Report
+         * @description Profitability of jobs ordered in the period (default: this financial year), by customer and by month.
+         */
+        get: operations["jobs_api_job_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jobs/report.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Job Report Csv
+         * @description The same, one row per job, for a spreadsheet.
+         */
+        get: operations["jobs_api_job_report_csv"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/jobs/{job_id}": {
         parameters: {
             query?: never;
@@ -881,6 +941,26 @@ export interface paths {
         post?: never;
         /** Delete Cost */
         delete: operations["jobs_api_delete_cost"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jobs/{job_id}/sales-order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Link Sales Order
+         * @description Links the job to its sales order, or unlinks it (no sales_order_id).
+         */
+        post: operations["jobs_api_link_sales_order"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -5351,6 +5431,8 @@ export interface components {
             amount: number | string;
             /** Bill Id */
             bill_id: number;
+            /** Into Stock */
+            into_stock: number | string;
             /**
              * Invoice Date
              * Format: date
@@ -5490,8 +5572,32 @@ export interface components {
             material: number | string;
             /** Other */
             other: number | string;
+            /** Production */
+            production: number | string;
             /** Vendor */
             vendor: number | string;
+        };
+        /** JobFromSalesOrderIn */
+        JobFromSalesOrderIn: {
+            /** Sales Order Id */
+            sales_order_id: number;
+        };
+        /** JobGroupOut */
+        JobGroupOut: {
+            /** Cost */
+            cost: number | string;
+            /** Jobs */
+            jobs: number;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Margin */
+            margin: number | string;
+            /** Margin Percent */
+            margin_percent: number | string | null;
+            /** Value */
+            value: number | string;
         };
         /** JobIn */
         JobIn: {
@@ -5536,6 +5642,8 @@ export interface components {
              * @default 0
              */
             fulfilled_quantity: number | string;
+            /** Id */
+            id?: number | null;
             /** Item Id */
             item_id?: number | null;
             /** Material Kg */
@@ -5610,6 +5718,7 @@ export interface components {
              * Format: date
              */
             order_date: string;
+            production: components["schemas"]["JobProductionOut"];
             /** Production Hours */
             production_hours: number | string;
             /** Sales Order Id */
@@ -5626,6 +5735,25 @@ export interface components {
             title: string;
             /** Value */
             value: number | string;
+            /** Work Orders */
+            work_orders: components["schemas"]["JobWorkOrderOut"][];
+        };
+        /** JobProductionOut */
+        JobProductionOut: {
+            /** Labour */
+            labour: number | string;
+            /** Machine */
+            machine: number | string;
+            /** Machine Hours */
+            machine_hours: number | string;
+            /** Material */
+            material: number | string;
+            /** Overhead */
+            overhead: number | string;
+            /** Scrap */
+            scrap: number | string;
+            /** Total */
+            total: number | string;
         };
         /** JobReasonIn */
         JobReasonIn: {
@@ -5634,6 +5762,33 @@ export interface components {
              * @default
              */
             reason: string;
+        };
+        /** JobReportOut */
+        JobReportOut: {
+            /** By Customer */
+            by_customer: components["schemas"]["JobGroupOut"][];
+            /** By Month */
+            by_month: components["schemas"]["JobGroupOut"][];
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Jobs */
+            jobs: components["schemas"]["JobSummaryOut"][];
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            total: components["schemas"]["JobGroupOut"];
+            /** Truncated */
+            truncated: boolean;
+        };
+        /** JobSalesOrderIn */
+        JobSalesOrderIn: {
+            /** Sales Order Id */
+            sales_order_id?: number | null;
         };
         /** JobStartIn */
         JobStartIn: {
@@ -5668,6 +5823,8 @@ export interface components {
              * Format: date
              */
             order_date: string;
+            /** Sales Order Id */
+            sales_order_id: number | null;
             /** Status */
             status: string;
             /** Status Label */
@@ -5782,6 +5939,31 @@ export interface components {
             item_id: number;
             /** Quantity */
             quantity: number | string;
+        };
+        /** JobWorkOrderOut */
+        JobWorkOrderOut: {
+            /** Cost */
+            cost: number | string;
+            /** Counted */
+            counted: boolean;
+            /** Good */
+            good: number | string;
+            /** Id */
+            id: number;
+            /** Item Code */
+            item_code: string;
+            /** Item Name */
+            item_name: string;
+            /** Number */
+            number: string;
+            /** Quantity */
+            quantity: number | string;
+            /** Rejected */
+            rejected: number | string;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
         };
         /** JobWorkReceiptLineOut */
         JobWorkReceiptLineOut: {
@@ -8671,6 +8853,8 @@ export interface components {
             due_date?: string | null;
             /** Item Id */
             item_id: number;
+            /** Job Id */
+            job_id?: number | null;
             /**
              * Notes
              * @default
@@ -8706,6 +8890,10 @@ export interface components {
             item_id: number;
             /** Item Name */
             item_name: string;
+            /** Job Id */
+            job_id: number | null;
+            /** Job Number */
+            job_number: string;
             /** Made */
             made: number | string;
             /** Materials */
@@ -10007,6 +10195,76 @@ export interface operations {
             };
         };
     };
+    jobs_api_job_from_sales_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JobFromSalesOrderIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+        };
+    };
+    jobs_api_job_report: {
+        parameters: {
+            query?: {
+                start?: string | null;
+                end?: string | null;
+                customer_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobReportOut"];
+                };
+            };
+        };
+    };
+    jobs_api_job_report_csv: {
+        parameters: {
+            query?: {
+                start?: string | null;
+                end?: string | null;
+                customer_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     jobs_api_get_job: {
         parameters: {
             query?: never;
@@ -10145,6 +10403,32 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+        };
+    };
+    jobs_api_link_sales_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JobSalesOrderIn"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {

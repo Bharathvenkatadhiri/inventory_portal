@@ -27,6 +27,7 @@ def _member(request, write=False):
 
 
 class JobLineIn(Schema):
+    id: Optional[int] = None  # an existing line, kept (with the costs charged to it)
     item_id: Optional[int] = None
     description: str = ''
     quantity: Decimal = Decimal('0')
@@ -83,6 +84,33 @@ class JobBillOut(Schema):
     purchase_order: str
     invoice_date: date
     amount: Decimal
+    # Stock items on the bill left out because they're costed as production uses them.
+    into_stock: Decimal
+
+
+class JobWorkOrderOut(Schema):
+    id: int
+    number: str
+    item_code: str
+    item_name: str
+    quantity: Decimal
+    status: str
+    status_label: str
+    good: Decimal
+    rejected: Decimal
+    cost: Decimal
+    # False for a sub-assembly order another of the job's orders uses: its cost is counted there.
+    counted: bool
+
+
+class JobProductionOut(Schema):
+    material: Decimal
+    labour: Decimal
+    machine: Decimal
+    overhead: Decimal
+    scrap: Decimal
+    total: Decimal
+    machine_hours: Decimal
 
 
 class JobCostsByKindOut(Schema):
@@ -91,12 +119,14 @@ class JobCostsByKindOut(Schema):
     labour: Decimal
     asset: Decimal
     other: Decimal
+    production: Decimal
 
 
 class JobSummaryOut(Schema):
     id: int
     number: str
     title: str
+    sales_order_id: Optional[int]
     customer: str
     customer_po_number: str
     order_date: date
@@ -122,6 +152,8 @@ class JobOut(JobSummaryOut):
     lines: List[JobLineOut]
     costs: List[JobCostOut]
     bills: List[JobBillOut]
+    production: JobProductionOut
+    work_orders: List[JobWorkOrderOut]
 
 
 def _party(c):
@@ -129,7 +161,8 @@ def _party(c):
 
 
 def _summary(job, sh):
-    return {'id': job.pk, 'number': job.number, 'title': job.title, 'customer': _party(job.customer),
+    return {'id': job.pk, 'number': job.number, 'title': job.title, 'sales_order_id': job.sales_order_id,
+            'customer': _party(job.customer),
             'customer_po_number': job.customer_po_number, 'order_date': job.order_date, 'due_date': job.due_date,
             'status': job.status, 'status_label': job.get_status_display(), 'value': sh['value'], 'cost': sh['cost'],
             'margin': sh['margin'], 'margin_percent': sh['margin_percent']}
@@ -150,7 +183,12 @@ def _job_out(job):
                    'gst_amount': c.gst_amount, 'production_hours': c.production_hours, 'non_production_hours': c.non_production_hours,
                    'weight_kg': c.weight_kg, 'source': c.source} for c in job.costs.select_related('vendor')],
         'bills': [{'bill_id': b.pk, 'number': b.number, 'supplier': _party(b.supplier), 'supplier_invoice_number': b.supplier_invoice_number,
-                   'purchase_order': b.order.number, 'invoice_date': b.invoice_date, 'amount': amount} for b, amount in sh['bills']],
+                   'purchase_order': b.order.number, 'invoice_date': b.invoice_date, 'amount': amount, 'into_stock': left_out}
+                  for b, amount, left_out in sh['bills']],
+        'production': {k: sh['production'][k] for k in ('material', 'labour', 'machine', 'overhead', 'scrap', 'total', 'machine_hours')},
+        'work_orders': [{'id': wo.pk, 'number': wo.number, 'item_code': wo.item.code, 'item_name': wo.item.name, 'quantity': wo.quantity,
+                         'status': wo.status, 'status_label': wo.get_status_display(), 'good': a['good'], 'rejected': a['rejected'],
+                         'cost': a['total'], 'counted': counted} for wo, a, counted in sh['work_orders']],
     }
 
 
@@ -162,10 +200,107 @@ def _job(membership, job_id):
 def list_jobs(request, status: str = ''):
     """Jobs with their value, cost so far and margin."""
     membership = _member(request)
-    jobs = Job.objects.filter(company=membership.company).select_related('customer', 'sales_order').prefetch_related('lines', 'costs')
+    jobs = Job.objects.filter(company=membership.company).select_related('customer')
     if status:
         jobs = jobs.filter(status=status)
-    return [_summary(j, services.sheet(j)) for j in jobs[:500]]
+    jobs = list(jobs[:500])
+    sheets = services.figures(jobs)
+    return [_summary(j, sheets[j.pk]) for j in jobs]
+
+
+class JobGroupOut(Schema):
+    key: str
+    label: str
+    jobs: int
+    value: Decimal
+    cost: Decimal
+    margin: Decimal
+    margin_percent: Optional[Decimal]
+
+
+class JobReportOut(Schema):
+    start: date
+    end: date
+    jobs: List[JobSummaryOut]
+    by_customer: List[JobGroupOut]
+    by_month: List[JobGroupOut]
+    total: JobGroupOut
+    # More jobs than the report covers (services.REPORT_LIMIT): narrow the period.
+    truncated: bool
+
+
+def _period(start, end):
+    from django.utils import timezone
+
+    end = end or timezone.localdate()
+    start = start or end.replace(month=4, day=1, year=end.year if end.month >= 4 else end.year - 1)  # the financial year
+    if start > end:
+        raise HttpError(400, "The start date is after the end date.")
+    return start, end
+
+
+@router.get('/jobs/report', response=JobReportOut)
+def job_report(request, start: Optional[date] = None, end: Optional[date] = None, customer_id: Optional[int] = None):
+    """Profitability of jobs ordered in the period (default: this financial year), by customer and by month."""
+    membership = _member(request)
+    start, end = _period(start, end)
+    r = services.report(membership.company, start, end, customer_id)
+    return {'start': start, 'end': end, 'jobs': [_summary(j, sh) for j, sh in r['jobs']],
+            'by_customer': r['by_customer'], 'by_month': r['by_month'], 'total': r['total'], 'truncated': r['truncated']}
+
+
+@router.get('/jobs/report.csv')
+def job_report_csv(request, start: Optional[date] = None, end: Optional[date] = None, customer_id: Optional[int] = None):
+    """The same, one row per job, for a spreadsheet."""
+    import csv
+    import io
+
+    from django.http import HttpResponse
+
+    membership = _member(request)
+    start, end = _period(start, end)
+    r = services.report(membership.company, start, end, customer_id)
+    out = io.StringIO()
+    writer = csv.writer(out)
+    kinds = services.COST_KINDS
+    writer.writerow(['Job', 'Title', 'Customer', 'Customer PO', 'Order date', 'Due', 'Status', 'Value']
+                    + [f"Cost: {k}" for k in kinds] + ['Cost', 'Margin', 'Margin %'])
+
+    def cell(text):
+        text = str(text)
+        return "'" + text if text[:1] in ('=', '+', '-', '@') else text  # not a formula in Excel
+
+    for job, sh in r['jobs']:
+        writer.writerow([job.number, cell(job.title), cell(_party(job.customer)), cell(job.customer_po_number), job.order_date,
+                         job.due_date or '', job.get_status_display(), sh['value']] + [sh['costs'][k] for k in kinds]
+                        + [sh['cost'], sh['margin'], sh['margin_percent'] if sh['margin_percent'] is not None else ''])
+    response = HttpResponse(out.getvalue(), content_type='text/csv')
+    response['Content-Disposition'] = f'attachment; filename="jobs-{start}-to-{end}.csv"'
+    return response
+
+
+class JobFromSalesOrderIn(Schema):
+    sales_order_id: int
+
+
+@router.post('/jobs/from-sales-order', response=JobOut)
+def job_from_sales_order(request, payload: JobFromSalesOrderIn):
+    """A job for a confirmed sales order, with its customer, dates and lines."""
+    membership = _member(request, write=True)
+    job = _run(services.from_sales_order, membership, payload.sales_order_id)
+    return _job_out(_job(membership, job.pk))
+
+
+class JobSalesOrderIn(Schema):
+    sales_order_id: Optional[int] = None
+
+
+@router.post('/jobs/{job_id}/sales-order', response=JobOut)
+def link_sales_order(request, job_id: int, payload: JobSalesOrderIn):
+    """Links the job to its sales order, or unlinks it (no sales_order_id)."""
+    membership = _member(request, write=True)
+    job = _run(services.link_sales_order, membership, _job(membership, job_id), payload.sales_order_id)
+    return _job_out(_job(membership, job.pk))
 
 
 @router.get('/jobs/{job_id}', response=JobOut)
@@ -232,6 +367,5 @@ def update_cost(request, job_id: int, cost_id: int, payload: JobCostIn):
 @router.delete('/jobs/{job_id}/costs/{cost_id}', response=JobOut)
 def delete_cost(request, job_id: int, cost_id: int):
     membership = _member(request, write=True)
-    job = _job(membership, job_id)
-    get_object_or_404(JobCost, pk=cost_id, job=job).delete()
+    _run(services.delete_cost, membership, _job(membership, job_id), cost_id)
     return _job_out(_job(membership, job_id))

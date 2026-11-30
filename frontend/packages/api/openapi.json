@@ -5688,6 +5688,17 @@
             "title": "Bill Id",
             "type": "integer"
           },
+          "into_stock": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Into Stock"
+          },
           "invoice_date": {
             "format": "date",
             "title": "Invoice Date",
@@ -5717,7 +5728,8 @@
           "supplier_invoice_number",
           "purchase_order",
           "invoice_date",
-          "amount"
+          "amount",
+          "into_stock"
         ],
         "title": "JobBillOut",
         "type": "object"
@@ -6117,6 +6129,17 @@
             ],
             "title": "Other"
           },
+          "production": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Production"
+          },
           "vendor": {
             "anyOf": [
               {
@@ -6134,9 +6157,97 @@
           "material",
           "labour",
           "asset",
-          "other"
+          "other",
+          "production"
         ],
         "title": "JobCostsByKindOut",
+        "type": "object"
+      },
+      "JobFromSalesOrderIn": {
+        "properties": {
+          "sales_order_id": {
+            "title": "Sales Order Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sales_order_id"
+        ],
+        "title": "JobFromSalesOrderIn",
+        "type": "object"
+      },
+      "JobGroupOut": {
+        "properties": {
+          "cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Cost"
+          },
+          "jobs": {
+            "title": "Jobs",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Margin"
+          },
+          "margin_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Percent"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "jobs",
+          "value",
+          "cost",
+          "margin",
+          "margin_percent"
+        ],
+        "title": "JobGroupOut",
         "type": "object"
       },
       "JobIn": {
@@ -6228,6 +6339,17 @@
             ],
             "default": "0",
             "title": "Fulfilled Quantity"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
           },
           "item_id": {
             "anyOf": [
@@ -6512,6 +6634,9 @@
             "title": "Order Date",
             "type": "string"
           },
+          "production": {
+            "$ref": "#/components/schemas/JobProductionOut"
+          },
           "production_hours": {
             "anyOf": [
               {
@@ -6564,12 +6689,20 @@
               }
             ],
             "title": "Value"
+          },
+          "work_orders": {
+            "items": {
+              "$ref": "#/components/schemas/JobWorkOrderOut"
+            },
+            "title": "Work Orders",
+            "type": "array"
           }
         },
         "required": [
           "id",
           "number",
           "title",
+          "sales_order_id",
           "customer",
           "customer_po_number",
           "order_date",
@@ -6583,7 +6716,6 @@
           "customer_id",
           "notes",
           "source",
-          "sales_order_id",
           "sales_order_number",
           "delivered_value",
           "invoiced",
@@ -6591,9 +6723,103 @@
           "costs_by_kind",
           "lines",
           "costs",
-          "bills"
+          "bills",
+          "production",
+          "work_orders"
         ],
         "title": "JobOut",
+        "type": "object"
+      },
+      "JobProductionOut": {
+        "properties": {
+          "labour": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Labour"
+          },
+          "machine": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Machine"
+          },
+          "machine_hours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Machine Hours"
+          },
+          "material": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Material"
+          },
+          "overhead": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Overhead"
+          },
+          "scrap": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Scrap"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Total"
+          }
+        },
+        "required": [
+          "material",
+          "labour",
+          "machine",
+          "overhead",
+          "scrap",
+          "total",
+          "machine_hours"
+        ],
+        "title": "JobProductionOut",
         "type": "object"
       },
       "JobReasonIn": {
@@ -6605,6 +6831,76 @@
           }
         },
         "title": "JobReasonIn",
+        "type": "object"
+      },
+      "JobReportOut": {
+        "properties": {
+          "by_customer": {
+            "items": {
+              "$ref": "#/components/schemas/JobGroupOut"
+            },
+            "title": "By Customer",
+            "type": "array"
+          },
+          "by_month": {
+            "items": {
+              "$ref": "#/components/schemas/JobGroupOut"
+            },
+            "title": "By Month",
+            "type": "array"
+          },
+          "end": {
+            "format": "date",
+            "title": "End",
+            "type": "string"
+          },
+          "jobs": {
+            "items": {
+              "$ref": "#/components/schemas/JobSummaryOut"
+            },
+            "title": "Jobs",
+            "type": "array"
+          },
+          "start": {
+            "format": "date",
+            "title": "Start",
+            "type": "string"
+          },
+          "total": {
+            "$ref": "#/components/schemas/JobGroupOut"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "jobs",
+          "by_customer",
+          "by_month",
+          "total",
+          "truncated"
+        ],
+        "title": "JobReportOut",
+        "type": "object"
+      },
+      "JobSalesOrderIn": {
+        "properties": {
+          "sales_order_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sales Order Id"
+          }
+        },
+        "title": "JobSalesOrderIn",
         "type": "object"
       },
       "JobStartIn": {
@@ -6701,6 +6997,17 @@
             "title": "Order Date",
             "type": "string"
           },
+          "sales_order_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sales Order Id"
+          },
           "status": {
             "title": "Status",
             "type": "string"
@@ -6729,6 +7036,7 @@
           "id",
           "number",
           "title",
+          "sales_order_id",
           "customer",
           "customer_po_number",
           "order_date",
@@ -7060,6 +7368,97 @@
           "quantity"
         ],
         "title": "JobWorkLineIn",
+        "type": "object"
+      },
+      "JobWorkOrderOut": {
+        "properties": {
+          "cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Cost"
+          },
+          "counted": {
+            "title": "Counted",
+            "type": "boolean"
+          },
+          "good": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Good"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "item_code": {
+            "title": "Item Code",
+            "type": "string"
+          },
+          "item_name": {
+            "title": "Item Name",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "rejected": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Rejected"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "status_label": {
+            "title": "Status Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "item_code",
+          "item_name",
+          "quantity",
+          "status",
+          "status_label",
+          "good",
+          "rejected",
+          "cost",
+          "counted"
+        ],
+        "title": "JobWorkOrderOut",
         "type": "object"
       },
       "JobWorkReceiptLineOut": {
@@ -16486,6 +16885,17 @@
             "title": "Item Id",
             "type": "integer"
           },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
           "notes": {
             "default": "",
             "title": "Notes",
@@ -16587,6 +16997,21 @@
           },
           "item_name": {
             "title": "Item Name",
+            "type": "string"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "job_number": {
+            "title": "Job Number",
             "type": "string"
           },
           "made": {
@@ -16713,6 +17138,8 @@
           "source_warehouse_id",
           "source_warehouse",
           "target_warehouse",
+          "job_id",
+          "job_number",
           "status",
           "status_label",
           "notes",
@@ -19095,6 +19522,195 @@
         ]
       }
     },
+    "/api/v1/jobs/from-sales-order": {
+      "post": {
+        "description": "A job for a confirmed sales order, with its customer, dates and lines.",
+        "operationId": "jobs_api_job_from_sales_order",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JobFromSalesOrderIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Job From Sales Order",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/api/v1/jobs/report": {
+      "get": {
+        "description": "Profitability of jobs ordered in the period (default: this financial year), by customer and by month.",
+        "operationId": "jobs_api_job_report",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End"
+            }
+          },
+          {
+            "in": "query",
+            "name": "customer_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Customer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobReportOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Job Report",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/api/v1/jobs/report.csv": {
+      "get": {
+        "description": "The same, one row per job, for a spreadsheet.",
+        "operationId": "jobs_api_job_report_csv",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End"
+            }
+          },
+          {
+            "in": "query",
+            "name": "customer_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Customer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Job Report Csv",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
     "/api/v1/jobs/{job_id}": {
       "get": {
         "operationId": "jobs_api_get_job",
@@ -19366,6 +19982,54 @@
           }
         ],
         "summary": "Update Cost",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/api/v1/jobs/{job_id}/sales-order": {
+      "post": {
+        "description": "Links the job to its sales order, or unlinks it (no sales_order_id).",
+        "operationId": "jobs_api_link_sales_order",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JobSalesOrderIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Link Sales Order",
         "tags": [
           "jobs"
         ]
