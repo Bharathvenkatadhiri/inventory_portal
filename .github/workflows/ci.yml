@@ -98,3 +98,108 @@ jobs:
 
       - name: Build
         run: pnpm build
+
+  # The production image (Dockerfile): it builds, starts, and does what
+  # docs/DEPLOYMENT.md says it does. Nothing on a developer's machine needs
+  # Docker for this; a broken image shows up here, not on the server.
+  image:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: makesetu
+          POSTGRES_USER: makesetu_app
+          POSTGRES_PASSWORD: makesetu_app
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U makesetu_app"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      IMAGE: makesetu:ci
+      # A production-like configuration that should pass the launch checks
+      # (core/checks.py). Local media because there's no S3 here; the
+      # container uses the host network to reach the Postgres service.
+      APP_ENV: >-
+        -e DEBUG=False
+        -e SECRET_KEY=ci-image-smoke-test-secret-key-that-is-long-enough-for-django-checks
+        -e ALLOWED_HOSTS=localhost,127.0.0.1
+        -e DATABASE_URL=postgres://makesetu_app:makesetu_app@localhost:5432/makesetu
+        -e ALLOW_LOCAL_MEDIA_STORAGE=True
+        -e SECURE_SSL_REDIRECT=False
+        -e EINVOICE_PROVIDER=none
+        -e EMAIL_BACKEND=core.email_backends.SESEmailBackend
+        -e AWS_SES_REGION=ap-south-1
+        -e BILLING_WEBHOOK_SECRET=ci-webhook-secret-0123456789abcdefghijklmnopqrstuv
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build the production image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: makesetu:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Runs as the unprivileged user, with the app's packages only
+        run: |
+          test "$(docker run --rm $IMAGE id -u)" = "10001"
+          docker run --rm $IMAGE python -c "import sentry_sdk, celery, django"
+          # (Not `! cmd`: bash's -e ignores a negated command's failure.)
+          if docker run --rm $IMAGE python -c "import pytest" 2>/dev/null; then
+            echo "pytest is in the production image: it should install requirements.txt only"; exit 1
+          fi
+
+      - name: Has a pg_dump that matches the Postgres 16 server
+        run: docker run --rm $IMAGE pg_dump --version | grep -E "\(PostgreSQL\) 16\."
+
+      - name: The launch checks pass a production-like configuration
+        run: docker run --rm --network host $APP_ENV $IMAGE python manage.py check --deploy --fail-level ERROR
+
+      - name: The launch checks stop mock e-invoicing
+        run: |
+          if docker run --rm --network host $APP_ENV -e EINVOICE_PROVIDER=mock $IMAGE \
+               python manage.py check --deploy --fail-level ERROR > out.txt 2>&1; then
+            echo "Expected the deploy to be stopped"; cat out.txt; exit 1
+          fi
+          grep -q "launch.E001" out.txt
+
+      - name: Starts like production (migrate, static files, gunicorn)
+        run: |
+          docker run -d --name web --network host $APP_ENV $IMAGE sh -c \
+            "python manage.py migrate --noinput && python manage.py createcachetable && python manage.py collectstatic --noinput && gunicorn core.wsgi:application"
+          for i in $(seq 1 60); do
+            curl -fsS http://127.0.0.1:8000/healthz && break
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:8000/healthz
+
+      - name: Ready, by IP and over plain HTTP like a load balancer probe
+        run: |
+          curl -fsS -H "Host: 10.0.0.1" http://127.0.0.1:8000/readyz | tee ready.json
+          grep -q '"database": "ok"' ready.json
+          grep -q '"migrations": "ok"' ready.json
+          curl -fsS http://127.0.0.1:8000/api/v1/health/ready > /dev/null
+
+      - name: The container's own health check passes
+        run: |
+          for i in $(seq 1 45); do
+            status=$(docker inspect --format '{{.State.Health.Status}}' web)
+            [ "$status" = "healthy" ] && exit 0
+            sleep 2
+          done
+          echo "Health status: $status"; exit 1
+
+      - name: Logs, if anything failed
+        if: failure()
+        run: docker logs web || true
