@@ -33,8 +33,8 @@ class ScheduledJobTests(TestCase):
             tasks.run_scheduled('process_subscriptions')
             run.assert_called_once()
             self.assertEqual(run.call_args.args[0], 'process_subscriptions')
-            cache.add('scheduled:send_rfq_digests', 'running', 60)
-            self.assertIsNone(tasks.run_scheduled('send_rfq_digests'))
+            cache.add('scheduled:backup_database', 'running', 60)
+            self.assertIsNone(tasks.run_scheduled('backup_database'))
             self.assertEqual(run.call_count, 1)
         self.assertTrue(cache.add('scheduled:process_subscriptions', 'x', 1))  # released after the run
 
@@ -45,14 +45,6 @@ class ScheduledJobTests(TestCase):
             self.assertEqual(entry['task'], 'core.tasks.run_scheduled')
             self.assertIn(entry['args'][0], tasks.SCHEDULED_COMMANDS)
             self.assertIn(entry['args'][0], get_commands())
-
-
-class OrderDocumentQueueTests(SimpleTestCase):
-    def test_renders_inline_when_the_broker_is_down(self):
-        with mock.patch.object(tasks.render_order_document, 'delay', side_effect=ConnectionError), \
-                mock.patch.object(tasks.render_order_document, 'run') as run:
-            tasks.queue_order_document(7)
-        run.assert_called_once_with(7)
 
 
 class HealthTests(TestCase):

@@ -1,8 +1,9 @@
+from django.views.generic import RedirectView
 import functools
 
 from django.contrib import admin
 from django.contrib.auth import views as auth_views
-from django.urls import path, include
+from django.urls import re_path, path, include
 from django.conf import settings
 from django.conf.urls.static import static
 from django.conf.urls import handler404
@@ -84,13 +85,13 @@ urlpatterns = [
     path('', include('homepage.urls')),
     path('accounts/', include('accounts.urls')),
     path('billing/', include('billing.urls')),
-    path('marketplace/', include('marketplace.urls')),
+    # The old marketplace pages: the marketplace is part of the app now.
+    re_path(r'^marketplace/', RedirectView.as_view(url='/app/', permanent=False)),
 ]
 
 if settings.DEBUG:
     # Message attachments are deliberately not served here: they must go
-    # through marketplace's MessageAttachmentDownloadView, which checks the
-    # viewer is part of the conversation.
+    # through a view that checks the viewer is part of the conversation.
     urlpatterns += [
         path(f"{settings.MEDIA_URL.lstrip('/')}message_attachments/<path:path>", _not_public),
     ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

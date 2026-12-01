@@ -1,7 +1,6 @@
 """Regression tests for the code reviews of 30 Nov 2026 (approvals on
 accepted POs, the GST split, audit, job costing, the RFQ marketplace link)
 and for per-part prices on marketplace quotes."""
-from datetime import timedelta
 from decimal import Decimal
 from types import SimpleNamespace
 
@@ -13,12 +12,9 @@ from gstreturns.services import _line_split
 from inventory.models import Item
 from jobs.models import Job
 from jobs.tests import JobTestCase
-from marketplace.models import Quote, QuotePartPrice
 from organizations.models import BusinessRelationship
 from organizations.tests import add_member, make_organization
 from plans import erp
-from quotations.models import Rfq
-from quotations.test_marketplace import MarketplaceRfqTestCase, maker
 from sales.tests import SalesTestCase
 
 TODAY = timezone.localdate()
@@ -139,107 +135,3 @@ class WorkOrderJobTests(JobTestCase):
         operator.role.permissions.remove(operator.role.permissions.get(code='job.manage'))
         self.login(operator.user)
         self.assertIn("doesn't allow", self.refused(self.api('post', '/work-orders', self.body(job_id=self.job['id']))))
-
-
-class MarketplaceFixTests(MarketplaceRfqTestCase):
-    def test_a_partners_direct_quote_isnt_replaced_by_their_marketplace_one(self):
-        requirement = self.publish()
-        bolt, bar = self.lines()
-        self.ok(self.api('post', f"/rfqs/{self.rfq['id']}/suppliers/{self.invite(self.tapti)}/quote", {
-            'lines': [{'rfq_line_id': bolt, 'rate': '5.80'}, {'rfq_line_id': bar, 'rate': '74'}]}))
-        self.market_quote(requirement, profile=maker(self.tapti_admin.user, self.tapti, 'admin@tapti.example'), price='99')
-        rfq = self.opened()
-        tapti = next(s for s in rfq['suppliers'] if s['supplier']['id'] == self.tapti.pk)
-        self.assertEqual((tapti['via_marketplace'], Decimal(tapti['taxable_value'])), (False, Decimal('24300')))
-
-    def test_a_withdrawn_quote_is_declined_and_cant_be_awarded(self):
-        requirement = self.publish()
-        quote = self.market_quote(requirement)
-        invite = next(s['id'] for s in self.opened()['suppliers'] if s['supplier']['id'] == self.mahanadi.pk)
-        Quote.objects.filter(pk=quote.pk).update(is_deleted=True)
-        mine = next(s for s in self.opened()['suppliers'] if s['id'] == invite)
-        self.assertEqual((mine['status'], mine['lines_quoted']), ('declined', 0))
-
-    def test_a_marketplace_winner_can_win_some_of_the_lines(self):
-        requirement = self.publish()
-        self.market_quote(requirement)
-        bolt, bar = self.lines()
-        rfq = self.opened()
-        self.ok(self.api('post', f"/rfqs/{rfq['id']}/suppliers/{self.invite(self.tapti)}/quote", {
-            'lines': [{'rfq_line_id': bolt, 'rate': '5.80'}, {'rfq_line_id': bar, 'rate': '74'}]}))
-        mahanadi = next(s['id'] for s in rfq['suppliers'] if s['supplier']['id'] == self.mahanadi.pk)
-        result = self.ok(self.api('post', f"/rfqs/{rfq['id']}/award", {'awards': [
-            {'rfq_line_id': bolt, 'invite_id': mahanadi}, {'rfq_line_id': bar, 'invite_id': self.invite(self.tapti)}]}))
-        self.assertEqual(len(result['purchase_order_ids']), 2)
-        # The marketplace order is for the bolts only: 1000 at 5.50.
-        from marketplace.models import Order
-        order = Order.objects.get(requirement=requirement)
-        self.assertEqual([p.part_name for p in order.awarded_parts()], ['Hex bolt'])
-        self.assertEqual((order.get_breakdown()['quantity'], order.get_breakdown()['subtotal']), (1000, Decimal('5500')))
-        from marketplace.documents import _lines
-        self.assertEqual([(l['quantity'], l['amount']) for l in _lines(order)], [(1000, '5500.00')])
-
-    def test_a_past_respond_by_date_doesnt_close_it_at_once(self):
-        Rfq.objects.filter(pk=self.rfq['id']).update(respond_by=TODAY - timedelta(days=3))
-        requirement = self.publish()
-        self.assertGreater(requirement.end_date, timezone.now())
-
-    def test_per_part_prices_come_through_line_by_line(self):
-        requirement = self.publish()
-        quote = self.market_quote(requirement, price='6')
-        parts = {l.item.code: l.marketplace_part for l in Rfq.objects.get(pk=self.rfq['id']).lines.select_related('item')}
-        QuotePartPrice.objects.create(quote=quote, part=parts['BAR'], unit_price=Decimal('72'))
-        rfq = self.opened()
-        mine = next(s for s in rfq['suppliers'] if s['supplier']['id'] == self.mahanadi.pk)
-        self.assertEqual(Decimal(mine['taxable_value']), Decimal('6000') + Decimal('18000'))  # 1000 bolts at 6, 250 kg bar at 72
-        # The marketplace's own totals use them too.
-        quote.refresh_from_db()
-        self.assertEqual(quote.get_breakdown()['subtotal'], Decimal('24000'))
-
-
-class QuoteFormPartPriceTests(MarketplaceRfqTestCase):
-    def test_the_form_saves_a_price_per_part(self):
-        from marketplace.forms import QuoteForm
-        requirement = self.publish()
-        parts = list(requirement.requirement_parts.order_by('pk'))
-        form = QuoteForm(data={'quote_price': '6', 'tooling_cost': '0', 'lead_time_unit': 'days', 'payment_terms': '',
-                               f'part_price_{parts[1].pk}': '72', f'part_price_{parts[0].pk}': ''}, parts=parts)
-        self.assertTrue(form.is_valid(), form.errors)
-        quote = form.save(commit=False)
-        quote.requirement, quote.supplier = requirement, self.maker
-        quote.save()
-        form.save_part_prices(quote)
-        self.assertEqual(quote.part_price_map(), {parts[1].pk: Decimal('72')})
-        self.assertEqual(QuoteForm(parts=parts[:1]).part_rows(), [])  # one part: no per-part prices
-
-
-class QuoteRevisionPartPriceTests(MarketplaceRfqTestCase):
-    """Per-part prices in the revision history and in (pending, older-role) quote approvals."""
-
-    def setUp(self):
-        super().setUp()
-        self.requirement = self.publish()
-        self.parts = list(self.requirement.requirement_parts.order_by('pk'))
-        self.quote = self.market_quote(self.requirement, price='6')
-        QuotePartPrice.objects.create(quote=self.quote, part=self.parts[1], unit_price=Decimal('72'))
-
-    def test_the_history_keeps_the_per_part_prices(self):
-        from marketplace.models import QuoteRevision
-        revision = QuoteRevision.snapshot(self.quote, self.mahanadi_admin.user)
-        self.assertEqual(revision.part_prices, {str(self.parts[1].pk): '72.00'})
-        self.assertEqual(revision.part_price_rows(), [(self.parts[1].part_name, '72.00')])
-
-    def test_an_approved_revision_applies_its_per_part_prices(self):
-        from marketplace import approvals
-        from marketplace.forms import QuoteForm
-        from marketplace.models import ApprovalRequest
-        form = QuoteForm(data={'quote_price': '6.50', 'tooling_cost': '0', 'lead_time_unit': 'days', 'payment_terms': '',
-                               f'part_price_{self.parts[0].pk}': '5.90', f'part_price_{self.parts[1].pk}': ''},
-                         instance=self.quote, parts=self.parts)
-        self.assertTrue(form.is_valid(), form.errors)
-        payload = approvals.revision_payload(form, self.quote)
-        request = ApprovalRequest.objects.create(kind=ApprovalRequest.QUOTE, quote=self.quote, payload=payload,
-                                                 requested_by=self.mahanadi_admin.user)
-        approvals._approve_quote(request, self.mahanadi_admin.user)
-        self.quote.refresh_from_db()
-        self.assertEqual((self.quote.quote_price, self.quote.part_price_map()), (Decimal('6.50'), {self.parts[0].pk: Decimal('5.90')}))

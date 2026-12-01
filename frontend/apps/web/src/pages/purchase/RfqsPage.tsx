@@ -135,7 +135,6 @@ export function RfqDetailPage() {
       {r.on_marketplace && r.status === "sent" ? (
         <Notice tone="navy">
           On the MakeSetu marketplace too: quotes from suppliers there show up below as they come in. Awarding to a marketplace supplier makes them a partner.
-          {r.marketplace_quotes_skipped ? ` ${r.marketplace_quotes_skipped} marketplace quote(s) came from suppliers without an organization on MakeSetu, so they can't be compared here; see them on the marketplace.` : ""}
         </Notice>
       ) : null}
 

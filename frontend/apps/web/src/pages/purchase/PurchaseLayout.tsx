@@ -9,7 +9,6 @@ import { rupees } from "../../lib/format";
 const TABS = [
   { to: "/purchase/rfqs", label: "RFQs" },
   { to: "/purchase/quotations-received", label: "Quotations received" },
-  { to: "/purchase/marketplace-awards", label: "Marketplace awards" },
   { to: "/purchase/orders", label: "Purchase orders" },
   { to: "/purchase/receipts", label: "Goods receipts" },
   { to: "/purchase/bills", label: "Bills" },

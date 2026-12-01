@@ -23,10 +23,10 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from accounts import team as marketplace_team
+from organizations import people as org_people
 from accounts.models import Company
 from billing.models import OrganizationSubscription as Sub
-from billing.services import grace_period
+from billing.erp import grace_period
 from core.models import User
 from gst.services.providers.mock import SAMPLE_COMPANIES, MockGSTProvider
 from gst.services.verification import GSTVerificationService
@@ -69,7 +69,7 @@ ORGANIZATIONS = {
 # On the GST records but not on MakeSetu: a supplier Sri Lakshmi added by
 # GSTIN. Registering with this GSTIN claims it.
 UNCLAIMED_GSTIN = '24AAGCR1357Q1Z2'
-# On the MakeSetu marketplace only (no ERP organization), not a partner of
+# A Free-plan organization that sells on the marketplace, not a partner of
 # anyone: it quotes on the RFQ Sri Lakshmi puts on the marketplace.
 MARKETPLACE_GSTIN = '29AAFCV2468P1Z9'
 
@@ -294,9 +294,7 @@ class Command(BaseCommand):
     # --- flush -----------------------------------------------------------------
 
     def _flush(self):
-        from accounts.models import ConsumerProfile, ManufacturerProfile
         from jobs.models import Job
-        from marketplace.models import Requirement
         from production.models import WorkOrder
 
         gstins = [g for g, *_ in ORGANIZATIONS.values()] + [UNCLAIMED_GSTIN, MARKETPLACE_GSTIN]
@@ -309,12 +307,6 @@ class Command(BaseCommand):
         WorkOrder.objects.filter(company__in=companies, parent__isnull=False).delete()
         WorkOrder.objects.filter(company__in=companies).delete()
         BillOfMaterials.objects.filter(company__in=companies).delete()
-        # The marketplace side of the published RFQ, and the marketplace profiles (they PROTECT companies).
-        Requirement.objects.filter(erp_rfq__company__in=companies).delete()
-        ConsumerProfile.objects.filter(company__in=companies).delete()
-        makers = list(ManufacturerProfile.objects.filter(company__in=companies).values_list('user_id', flat=True))
-        ManufacturerProfile.objects.filter(company__in=companies).delete()
-        User.objects.filter(pk__in=makers, email__endswith=f"@{DEMO_DOMAIN}").delete()
         # Notes, payments, sales and purchase documents PROTECT the companies, documents, items and lines they point to.
         EInvoice.objects.filter(company__in=companies).delete()  # PROTECT invoices and notes
         EwayBill.objects.filter(company__in=companies).delete()  # PROTECT dispatches and challans
@@ -338,8 +330,7 @@ class Command(BaseCommand):
         Invitation.objects.filter(company__in=companies).delete()
         count = companies.count()
         companies.delete()
-        # ERP people only: the marketplace seed (seed_demo_data) uses the same domain.
-        User.objects.filter(email__endswith=f"@{DEMO_DOMAIN}", role='member', memberships__isnull=True).delete()
+        User.objects.filter(email__endswith=f"@{DEMO_DOMAIN}", memberships__isnull=True).delete()
         self.stdout.write(f"Removed {count} demo companies and their people.")
 
     # --- seed ------------------------------------------------------------------
@@ -399,7 +390,7 @@ class Command(BaseCommand):
 
         # An open invitation, waiting to be accepted.
         sri = self.orgs['sri_lakshmi']
-        _raw, token_hash = marketplace_team.new_invitation_token()
+        _raw, token_hash = org_people.new_invitation_token()
         invitation = Invitation.objects.create(
             company=sri, email=demo_email('deepa'), first_name='Deepa', last_name='Sundar',
             role=sri.roles.get(key='sales_executive'), token_hash=token_hash, invited_by=users['sri_lakshmi']['arjun'],
@@ -480,32 +471,29 @@ class Command(BaseCommand):
 
     def _marketplace_rfq(self, users, now):
         """Sri Lakshmi puts a castings RFQ on the marketplace as well; Vega Sheet
-        Metal, on the marketplace but not a partner, quotes there, and its
-        quote shows in the RFQ's comparison."""
-        from accounts.models import ConsumerProfile, ManufacturerProfile
-        from marketplace.models import Quote
+        Metal (a Free-plan organization that sells on the marketplace, not a
+        partner) quotes there, and its quote shows in the RFQ's comparison."""
+        from accounts.models import ManufacturingTech, MaterialCapability
+        from organizations.models import MarketplaceProfile
         from quotations import marketplace as market
+        from quotations.models import RfqQuoteLine, RfqSupplier
 
         sri = self.orgs['sri_lakshmi']
-        arjun = users['sri_lakshmi']['arjun']
-        ConsumerProfile.objects.create(
-            user=arjun, company=sri, Name=sri.name, type_of_business='custom_machinery', Address='14, SIDCO Industrial Estate, Guindy',
-            city='Chennai', state='Tamil Nadu', country='India', phone='9840011223', email=demo_email('buying.slp'),
-            EORI_number=f"IN-{sri.gstin}", VAT_number=sri.gstin)
         vega = self._company(MARKETPLACE_GSTIN)
+        seller = self._user('vega.sales', 'Harish', 'Gowda')
+        set_up_organization(vega, seller, buying=False, selling=True, plan=erp.FREE)
         self.orgs['vega'] = vega
-        seller, created = User.objects.get_or_create(email=demo_email('vega.sales'), defaults={
-            'username': demo_email('vega.sales'), 'first_name': 'Harish', 'last_name': 'Gowda', 'role': 'manufacturer',
-            'email_verified': True})
-        if created:
-            seller.set_password(PASSWORD)
-            seller.save(update_fields=['password'])
-        maker = ManufacturerProfile.objects.create(
-            user=seller, company=vega, companyname='Vega Sheet Metal', phone='9845077123', address='3rd Phase, Peenya Industrial Area',
-            city='Bengaluru', state='Karnataka', country='India', amount_of_employees='50-100', turnover_per_year='1-5',
-            email=demo_email('vega.sales'), about='Sheet metal and machined castings for pumps and valves.')
-        # A marketplace quote has one unit price for all the parts, so the RFQ that goes on the
-        # marketplace is for one part: a second source for the valve body castings.
+        profile = MarketplaceProfile.objects.create(
+            company=vega, about='Sheet metal and machined castings for pumps and valves.', year_founded=2009,
+            employees='50-100', annual_turnover='5-10 crore', capacity='Two shifts; 40 tonnes of castings a month',
+            minimum_order_quantity=100, typical_lead_time_days=21, contact_name='Harish Gowda', contact_role='Sales',
+            contact_phone='9845077123', contact_email=demo_email('vega.sales'))
+        profile.capabilities.set([ManufacturingTech.objects.get_or_create(technology_type=key)[0]
+                                  for key in ('cnc_turning', 'milling', 'sheet_metal')])
+        profile.materials.set([MaterialCapability.objects.get_or_create(material_type=key)[0]
+                               for key in ('structural_steel', 'stainless_steel')])
+
+        # A second source for the valve body castings, asked of Kaveri and put on the marketplace.
         priya = Membership.objects.select_related('company', 'role', 'user').get(company=sri, user=users['sri_lakshmi']['priya'])
         rfq = quotations.save_rfq(priya, Rfq(), {
             'title': 'Valve body castings VB-50, second source', 'ship_to_id': Warehouse.objects.get(company=sri, code='PS').pk,
@@ -517,12 +505,14 @@ class Command(BaseCommand):
             'supplier_ids': [self.orgs['kaveri'].pk],
         })
         quotations.send_rfq(priya, rfq)
-        requirement = market.publish(priya, rfq)
-        Quote.objects.create(requirement=requirement, supplier=maker, quote_price=Decimal('935'), lead_time_value=3,
-                             lead_time_unit='weeks', payment_terms='net_30', valid_until=(now + timedelta(days=21)).date(),
-                             note='Castings machined to VB-50 rev C; radiography by an NABL lab.', submitted_at=now - timedelta(hours=6),
-                             created_by=seller)
-        market.sync(Rfq.objects.get(pk=rfq.pk))
+        rfq = market.publish(priya, rfq)
+        # Vega's quote, made from Find work (it isn't a partner, so it isn't on the RFQ's supplier list).
+        invite = RfqSupplier.objects.create(
+            rfq=rfq, supplier=vega, via_marketplace=True, status=RfqSupplier.Status.QUOTED, entered_by_supplier=True,
+            their_reference='VSM/Q/1188', delivery_days=21, payment_terms_days=30, valid_until=(now + timedelta(days=21)).date(),
+            remarks='Castings machined to VB-50 rev C; radiography by an NABL lab.', quoted_at=now - timedelta(hours=6))
+        line = rfq.lines.select_related('item').get()
+        RfqQuoteLine.objects.create(invite=invite, line=line, rate=Decimal('935'), gst_rate=line.item.gst_rate)
 
     def _jobs(self, users, now):
         """Job costing. Sri Lakshmi runs the Tejas gear shaft order as a job
@@ -840,7 +830,7 @@ class Command(BaseCommand):
             for local, first, last, role_key in PEOPLE[key]:
                 out(f"    {demo_email(local):<42} {role_key}")
         out(f"\nOff-network supplier (claim it by registering its GSTIN): {self.orgs['rudra'].name}  {UNCLAIMED_GSTIN}")
-        out(f"Marketplace-only supplier (quoted on Sri Lakshmi's published RFQ): {self.orgs['vega'].name}  {MARKETPLACE_GSTIN}"
+        out(f"Marketplace supplier, Free plan (quoted on Sri Lakshmi's published RFQ): {self.orgs['vega'].name}  {MARKETPLACE_GSTIN}"
             f"  ({demo_email('vega.sales')})")
         used = {g for g, *_ in ORGANIZATIONS.values()} | {UNCLAIMED_GSTIN, MARKETPLACE_GSTIN}
         out("\nSample GSTINs still free for registering a new company:")

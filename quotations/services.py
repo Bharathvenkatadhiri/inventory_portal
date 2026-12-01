@@ -465,7 +465,7 @@ def award(membership, rfq, data):
         chosen[line.pk] = invite
     winners = list({i.pk: i for i in chosen.values()}.values())
     try:
-        market.check_award(rfq, winners, {line_id: invite for line_id, invite in chosen.items()})
+        market.check_award(rfq, winners)
     except market.MarketplaceError as exc:
         raise QuotationError(str(exc))
     market.connect_winners(membership, rfq, winners)
@@ -495,7 +495,6 @@ def award(membership, rfq, data):
         orders.append(order)
     rfq.status, rfq.awarded_at = Rfq.Status.AWARDED, timezone.now()
     rfq.save(update_fields=['status', 'awarded_at'])
-    market.award_marketplace(rfq, winners)
     return orders
 
 
@@ -507,5 +506,4 @@ def cancel_rfq(membership, rfq, reason):
         raise QuotationError("Say why; the suppliers asked will see it.")
     rfq.status, rfq.cancel_reason = Rfq.Status.CANCELLED, (reason or '').strip()[:300]
     rfq.save(update_fields=['status', 'cancel_reason'])
-    market.close(rfq)
     return rfq

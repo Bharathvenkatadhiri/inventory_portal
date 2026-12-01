@@ -12,9 +12,7 @@ from approvals.tests import ApprovalTestCase
 from audit.models import AuditEvent
 from gstreturns.services import _line_split
 from organizations.models import BusinessRelationship
-from purchase.models import PurchaseBill
 from purchase.tests import PurchaseTestCase
-from purchase.test_marketplace import MarketplaceAwardTests
 from sales.tests import SalesTestCase
 
 
@@ -69,15 +67,6 @@ class ApprovalFixTests(ApprovalTestCase):
         step.save()
         self.assertIn("has been removed", self.refused(self.act(self.admin.user, order)))
         self.ok(self.act(self.admin.user, order, 'reject', reason='Approver left; fixing the rule'))  # it can still go back
-
-
-class MarketplacePartnershipTests(MarketplaceAwardTests):
-    def test_a_pending_invitation_isnt_accepted_for_the_supplier(self):
-        BusinessRelationship.objects.create(buyer=self.company, supplier=self.supplier, initiated_by=self.company, status='invited')
-        message = self.refused(self.api('post', self.path(), {'ship_to_id': self.store.pk, 'lines': [
-            {'part_id': self.bracket.pk, 'item_id': self.bolt.pk}, {'part_id': self.flange.pk, 'item_id': self.bar.pk}]}))
-        self.assertIn("waiting to be accepted", message)
-        self.assertEqual(BusinessRelationship.objects.get(buyer=self.company, supplier=self.supplier).status, 'invited')
 
 
 class AcceptAndPaymentTests(SalesTestCase):

@@ -1,8 +1,8 @@
 """ERP subscriptions: the free trial, paying for a plan, upgrades and
 downgrades, renewals and what happens when they fail. Every change to an
-OrganizationSubscription goes through here; the marketplace subscriptions
-in billing.services are separate and unchanged. Both use the same payment
-gateway (billing.gateways).
+OrganizationSubscription goes through here, through the payment gateway
+(billing.gateways). Free (plans.erp.FREE) has no trial, no period and no
+payments.
 
 - Trial: ERP_TRIAL_DAYS on the plan chosen at sign-up. Switching plans is
   free during it. Paying during the trial starts the first period when the
@@ -33,8 +33,16 @@ from plans import erp
 
 from .gateways import get_gateway
 from .gateways.base import FAILED, SUCCEEDED
-from .models import OrganizationPayment, OrganizationSubscription
-from .services import MIN_CHARGE, PAISE, grace_period
+from .models import OrganizationPayment, OrganizationSubscription, WebhookEvent
+
+PAISE = Decimal('0.01')
+# Below this, an upgrade's prorated charge isn't worth a payment (and is
+# under gateways' minimum): the upgrade applies without one.
+MIN_CHARGE = Decimal('1.00')
+
+
+def grace_period():
+    return timedelta(days=settings.BILLING_GRACE_DAYS)
 
 logger = logging.getLogger(__name__)
 
@@ -337,7 +345,7 @@ def _apply(payment, subscription, gateway_payment_id, mandate_id, now):
 
 def apply_result(payment, result, now=None):
     """Brings `payment` in line with the gateway's `result`. Idempotent and
-    order-safe, like billing.services.apply_result."""
+    order-safe."""
     now = now or timezone.now()
     with transaction.atomic():
         payment = Pay.objects.select_for_update().get(pk=payment.pk)
@@ -509,3 +517,19 @@ def _email(subscription, template, context):
     ).values_list('user__email', flat=True).distinct()
     for address in addresses:
         queue_template_email(address, f'emails/{template}_subject.txt', f'emails/{template}.txt', values)
+
+
+def process_event(gateway_name, event, now=None):
+    """A gateway webhook, processed once however many times it's delivered."""
+    record, created = WebhookEvent.objects.get_or_create(
+        gateway=gateway_name, event_id=event.event_id,
+        defaults={'event_type': event.event_type, 'payload': event.payload},
+    )
+    if not created and record.processed_at:
+        return 'duplicate'
+    payment = OrganizationPayment.objects.filter(gateway=gateway_name, gateway_order_id=event.order_id).first()
+    result = apply_result(payment, event.result, now) if payment else 'unknown order'
+    record.processed_at = timezone.now()
+    record.result = result[:200]
+    record.save(update_fields=['processed_at', 'result'])
+    return result

@@ -30,7 +30,7 @@
                     {{ request.user.email }}
                     <span class="badge bg-brand-50 text-brand-700 ml-1">{{ request.user.get_role_display|default:request.user.role }}</span>
                 </span>
-                {% if request.user.role != 'member' %}<a href="{% url 'profile' %}" class="text-sm text-gray-500 hover:text-gray-700">Profile</a>{% endif %}
+                <a href="/app/" class="text-sm text-gray-500 hover:text-gray-700">Open the app</a>
                 {% include "_logout_button.html" %}
             </div>
         </div>
@@ -48,26 +48,7 @@
         <nav class="card space-y-1">
             <a href="{% url 'home' %}" class="block rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100">Dashboard</a>
 
-            {% if request.user.role == 'member' %}
-                {# ERP members: the ERP's screens are added here as they're built. #}
-            {% elif request.user.role == 'manufacturer' %}
-                <a href="{% url 'requirement-list' %}" class="block rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100">Open Requirements</a>
-                <a href="{% url 'quote-list' %}" class="block rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100">My Quotes</a>
-                <a href="{% url 'orders-list' %}" class="block rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100">Orders</a>
-            {% else %}
-                <a href="{% url 'requirement-list' %}" class="block rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100">My Requirements</a>
-                <a href="{% url 'new-requirement' %}" class="block rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100">Submit Requirement</a>
-                <a href="{% url 'orders-list' %}" class="block rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100">Orders</a>
-            {% endif %}
-
-            {% if request.user.is_staff %}
-            <div class="pt-3 mt-3 border-t border-gray-100">
-                <p class="px-3 text-xs font-semibold uppercase tracking-wide text-gray-400">Admin</p>
-                <a href="{% url 'customers-list' %}" class="block rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100">Consumers</a>
-                <a href="{% url 'suppliers-list' %}" class="block rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100">Manufacturers</a>
-                <a href="{% url 'subscription-list' %}" class="block rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100">Subscriptions</a>
-            </div>
-            {% endif %}
+            <a href="/app/" class="block rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100">Open the app</a>
         </nav>
     </aside>
     {% endif %}

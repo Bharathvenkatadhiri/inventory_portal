@@ -1,17 +1,6 @@
 from django.contrib import admin
 
-from .models import Payment, WebhookEvent
-
-
-@admin.register(Payment)
-class PaymentAdmin(admin.ModelAdmin):
-    list_display = ('created_at', 'subscription', 'kind', 'plan_type', 'billing_cycle', 'amount', 'status', 'applied', 'needs_refund')
-    list_filter = ('status', 'kind', 'needs_refund', 'gateway')
-    search_fields = ('gateway_order_id', 'gateway_payment_id', 'subscription__user_profile__email')
-    readonly_fields = [f.name for f in Payment._meta.fields]
-
-    def has_add_permission(self, request):
-        return False
+from .models import OrganizationPayment, OrganizationSubscription, WebhookEvent
 
 
 @admin.register(WebhookEvent)
@@ -20,6 +9,23 @@ class WebhookEventAdmin(admin.ModelAdmin):
     list_filter = ('gateway', 'event_type')
     search_fields = ('event_id',)
     readonly_fields = [f.name for f in WebhookEvent._meta.fields]
+
+    def has_add_permission(self, request):
+        return False
+
+
+@admin.register(OrganizationSubscription)
+class OrganizationSubscriptionAdmin(admin.ModelAdmin):
+    list_display = ('company', 'plan', 'status', 'expires_at', 'auto_renew')
+    list_filter = ('plan', 'status')
+    search_fields = ('company__name', 'company__gstin')
+
+
+@admin.register(OrganizationPayment)
+class OrganizationPaymentAdmin(admin.ModelAdmin):
+    list_display = ('created_at', 'subscription', 'kind', 'plan', 'amount', 'status', 'applied', 'needs_refund')
+    list_filter = ('status', 'kind', 'needs_refund', 'gateway')
+    readonly_fields = [f.name for f in OrganizationPayment._meta.fields]
 
     def has_add_permission(self, request):
         return False

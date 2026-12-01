@@ -6,8 +6,6 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from core.models import User
-from accounts.models import ManufacturerProfile
-from marketplace.models import Requirement, RequirementPart, Quote, Order
 
 DASHBOARD_TEST_STORAGES = override_settings(
     STORAGES={
@@ -142,53 +140,9 @@ class LoginThrottleTests(TestCase):
         for _ in range(2):
             self._post("victim@example.com")
         response = self._post("victim@example.com", password="correct-horse-battery")
-        self.assertNotContains(response, "Too many failed login attempts")
+        # Signed in; with no organization yet, home says there's nothing to open (403).
+        self.assertNotContains(response, "Too many failed login attempts", status_code=response.status_code)
         self.assertIn("_auth_user_id", self.client.session)
-
-
-@DASHBOARD_TEST_STORAGES
-class ManufacturerDashboardStatsTests(TestCase):
-    """The dashboard's 'New RFQs matched' count used to come from a looser
-    filter than the RFQ inbox's own 'New' tab (no expiry check, no
-    already-quoted exclusion) — the two screens could disagree on how many
-    RFQs were 'open'. Both now share marketplace.services.open_requirements_for."""
-
-    def setUp(self):
-        from django.utils import timezone
-        from datetime import timedelta
-
-        self.manufacturer_user = User.objects.create_user(
-            username="dashstats", email="dashstats@example.com", password="pass12345", role="manufacturer",
-        )
-        self.manufacturer = ManufacturerProfile.objects.create(
-            user=self.manufacturer_user, phone="7000000010", address="1 Rd", city="Pune",
-            state="MH", country="India", amount_of_employees="10-20", turnover_per_year="<1",
-            email="dashstats@example.com",
-        )
-        self.buyer = User.objects.create_user(username="dashbuyer", email="dashbuyer@example.com", password="pass12345")
-
-        self.open_requirement = Requirement.objects.create(
-            user=self.buyer, title="Open RFQ", rfq_desc="", quote_currency="USD", request_reason="other",
-            end_date=timezone.now() + timedelta(days=5),
-        )
-        RequirementPart.objects.create(requirement=self.open_requirement, part_name="P", technology="Milling", Material="Aluminium", quantity=5)
-
-        self.expired_requirement = Requirement.objects.create(
-            user=self.buyer, title="Expired RFQ", rfq_desc="", quote_currency="USD", request_reason="other",
-            end_date=timezone.now() - timedelta(days=1),
-        )
-        RequirementPart.objects.create(requirement=self.expired_requirement, part_name="P", technology="Milling", Material="Aluminium", quantity=5)
-
-        self.client.login(username="dashstats@example.com", password="pass12345")
-
-    def test_dashboard_renders(self):
-        response = self.client.get(reverse("home"))
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Open RFQ")
-
-    def test_expired_rfq_excluded_from_new_count(self):
-        response = self.client.get(reverse("home"))
-        self.assertNotContains(response, "Expired RFQ")
 
 
 @DASHBOARD_TEST_STORAGES
@@ -198,10 +152,6 @@ class PortalFeedbackTests(TestCase):
         cache.clear()
         self.buyer = User.objects.create_user(username="fbbuyer", email="fbbuyer@example.com", password="pass12345", first_name="Priya", last_name="Sharma")
         self.maker = User.objects.create_user(username="fbmaker", email="fbmaker@example.com", password="pass12345", role="manufacturer")
-        ManufacturerProfile.objects.create(
-            user=self.maker, companyname="Feedback Works", phone="8800000001", address="1 Rd", city="Pune", state="MH",
-            country="India", amount_of_employees="10-20", turnover_per_year="<1", email="fbmaker@example.com",
-        )
         self.staff = User.objects.create_user(username="fbstaff", email="fbstaff@example.com", password="pass12345", is_staff=True)
 
     def submit(self, user, **data):
@@ -299,15 +249,15 @@ class LogoutFeedbackPromptTests(TestCase):
 
     def test_prompt_shows_until_the_user_has_rated(self):
         from homepage.models import PortalFeedback
-        page = self.client.get(reverse("profile"))
+        page = self.client.get(reverse("password_change"))
         self.assertContains(page, "Before you go")
         PortalFeedback.objects.create(user=self.buyer, role="consumer", rating=4)
-        self.assertNotContains(self.client.get(reverse("profile")), "Before you go")
+        self.assertNotContains(self.client.get(reverse("password_change")), "Before you go")
 
     def test_staff_are_not_prompted(self):
         staff = User.objects.create_user(username="lostaff", email="lostaff@example.com", password="pass12345", is_staff=True)
         self.client.login(username=staff.email, password="pass12345")
-        self.assertNotContains(self.client.get(reverse("profile")), "Before you go")
+        self.assertNotContains(self.client.get(reverse("password_change")), "Before you go")
 
     def test_submit_from_prompt_saves_and_logs_out(self):
         from homepage.models import PortalFeedback
@@ -346,7 +296,7 @@ class PortalRatingBadgeTests(TestCase):
 
     def test_half_star_for_a_4_5_average(self):
         from homepage.models import PortalFeedback
-        from marketplace.templatetags.custom_filters import star_fills
+        from homepage.templatetags.custom_filters import star_fills
         self.assertEqual(star_fills(4.5), [100, 100, 100, 100, 50])
         self.assertEqual(star_fills(3.46), [100, 100, 100, 50, 0])
         self.assertEqual(star_fills(None), [0, 0, 0, 0, 0])
@@ -442,8 +392,8 @@ class AuthSurfaceHardeningTests(TestCase):
 
     def test_session_is_logged_out_when_replayed_from_another_browser(self):
         self.client.login(username="authsurf@example.com", password="correct-horse-battery")
-        self.assertEqual(self.client.get(reverse("profile")).status_code, 200)
-        response = self.client.get(reverse("profile"), HTTP_USER_AGENT="Stolen-Cookie-Browser/1.0")
+        self.assertEqual(self.client.get(reverse("password_change")).status_code, 200)
+        response = self.client.get(reverse("password_change"), HTTP_USER_AGENT="Stolen-Cookie-Browser/1.0")
         self.assertRedirects(response, reverse("login"), fetch_redirect_response=False)
         self.assertNotIn("_auth_user_id", self.client.session)
 
@@ -461,13 +411,13 @@ class AuthSurfaceHardeningTests(TestCase):
         self.client.defaults["HTTP_USER_AGENT"] = self.ANDROID_CHROME.format("126.0.6478.122")
         self.sign_in_through_login_page()
         self.client.defaults["HTTP_USER_AGENT"] = self.ANDROID_CHROME.format("127.0.6533.64")
-        self.assertEqual(self.client.get(reverse("profile")).status_code, 200)
+        self.assertEqual(self.client.get(reverse("password_change")).status_code, 200)
 
     def test_session_is_logged_out_on_another_os(self):
         self.client.defaults["HTTP_USER_AGENT"] = self.ANDROID_CHROME.format("126.0.6478.122")
         self.sign_in_through_login_page()
         windows_chrome = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
-        response = self.client.get(reverse("profile"), HTTP_USER_AGENT=windows_chrome)
+        response = self.client.get(reverse("password_change"), HTTP_USER_AGENT=windows_chrome)
         self.assertRedirects(response, reverse("login"), fetch_redirect_response=False)
 
     def test_session_bound_before_the_change_is_checked_then_migrated(self):
@@ -480,7 +430,7 @@ class AuthSurfaceHardeningTests(TestCase):
         session[session_security.LEGACY_UA_HASH] = hashlib.sha256(ua.encode()).hexdigest()
         session.save()
         # Same browser: kept signed in, and moved to the version-free hash.
-        self.assertEqual(self.client.get(reverse("profile")).status_code, 200)
+        self.assertEqual(self.client.get(reverse("password_change")).status_code, 200)
         self.assertIn(session_security.UA_FAMILY_HASH, self.client.session)
         self.assertNotIn(session_security.LEGACY_UA_HASH, self.client.session)
 
@@ -491,7 +441,7 @@ class AuthSurfaceHardeningTests(TestCase):
         del session[session_security.UA_FAMILY_HASH]
         session[session_security.LEGACY_UA_HASH] = hashlib.sha256(b"Original-Browser/1.0").hexdigest()
         session.save()
-        response = self.client.get(reverse("profile"), HTTP_USER_AGENT="Stolen-Cookie-Browser/1.0")
+        response = self.client.get(reverse("password_change"), HTTP_USER_AGENT="Stolen-Cookie-Browser/1.0")
         self.assertRedirects(response, reverse("login"), fetch_redirect_response=False)
 
     def test_reauth_rejects_an_off_site_next(self):
@@ -504,17 +454,17 @@ class AuthSurfaceHardeningTests(TestCase):
 class PasswordChangeAndAccountMenuTests(TestCase):
     """Changing your own password from the account menu: current and new
     password, then a code emailed to you; only a correct code changes it,
-    and then you're signed out everywhere and log in again. Also the menu:
-    the user's role under their name rather than the company."""
+    and then you're signed out everywhere and log in again."""
     NEW_PASSWORD = "N3w-strong-passw0rd!"
 
     def setUp(self):
         from django.core import mail
-        from marketplace.test_teams import PASSWORD, make_buyer
+        from organizations.tests import PASSWORD, make_organization
         cache.clear()
         mail.outbox.clear()
         self.old_password = PASSWORD
-        self.owner, self.profile = make_buyer("pwchange", "9600000001")
+        self.company, membership = make_organization("Pwchange", "33AAAAA0000A1Z5", "pwchange@example.com")
+        self.owner = membership.user
         self.client.login(username=self.owner.email, password=PASSWORD)
 
     def request_change(self, old, new=None):
@@ -537,17 +487,8 @@ class PasswordChangeAndAccountMenuTests(TestCase):
         user.refresh_from_db()
         return user.check_password(raw)
 
-    def test_menu_shows_role_and_change_password(self):
-        page = self.client.get(reverse("home"))
-        self.assertContains(page, reverse("password_change"))
-        self.assertContains(page, '<span class="block text-xs text-gray-500">Owner</span>', html=True)
+    def test_the_password_page(self):
         self.assertContains(self.client.get(reverse("password_change")), "Current password")
-
-    def test_menu_shows_a_team_members_role(self):
-        from marketplace.test_teams import PASSWORD, add_member
-        member = add_member(self.profile, "pwmember")
-        self.client.login(username=member.email, password=PASSWORD)
-        self.assertContains(self.client.get(reverse("home")), '<span class="block text-xs text-gray-500">Procurement</span>', html=True)
 
     def test_right_passwords_send_a_code_and_change_nothing_yet(self):
         response = self.request_change(self.old_password)
@@ -564,7 +505,7 @@ class PasswordChangeAndAccountMenuTests(TestCase):
         self.assertTrue(self.password_is(self.owner, self.NEW_PASSWORD))
         self.assertIn("password was changed", mail.outbox[-1].subject)
         # Signed out here: dashboard pages send you to log in again.
-        self.assertIn(reverse("login"), self.client.get(reverse("profile"))["Location"])
+        self.assertIn(reverse("login"), self.client.get(reverse("password_change"))["Location"])
         self.assertTrue(self.client.login(username=self.owner.email, password=self.NEW_PASSWORD))
 
     def test_change_signs_out_other_sessions_too(self):
@@ -573,14 +514,14 @@ class PasswordChangeAndAccountMenuTests(TestCase):
         other.login(username=self.owner.email, password=self.old_password)
         self.request_change(self.old_password)
         self.verify(self.last_code())
-        self.assertIn(reverse("login"), other.get(reverse("profile"))["Location"])
+        self.assertIn(reverse("login"), other.get(reverse("password_change"))["Location"])
 
     def test_wrong_code_changes_nothing(self):
         self.request_change(self.old_password)
         wrong = self.wrong_code(self.last_code())
         self.assertRedirects(self.verify(wrong), reverse("password_change_verify"), fetch_redirect_response=False)
         self.assertTrue(self.password_is(self.owner, self.old_password))
-        self.assertEqual(self.client.get(reverse("home")).status_code, 200)  # still signed in
+        self.assertIn("_auth_user_id", self.client.session)  # still signed in
 
     def test_too_many_wrong_codes_lock_the_code(self):
         from accounts.otp import MAX_ATTEMPTS
@@ -639,14 +580,13 @@ class PasswordChangeAndAccountMenuTests(TestCase):
         self.assertRedirects(response, reverse("password_change"), fetch_redirect_response=False)
         self.assertEqual(mail.outbox, [])
 
-    def test_a_viewer_may_change_their_own_password(self):
-        from accounts.models import TeamMember
-        from marketplace.test_teams import PASSWORD, add_member
-        viewer = add_member(self.profile, "pwviewer", TeamMember.VIEWER)
-        self.client.login(username=viewer.email, password=PASSWORD)
+    def test_any_member_may_change_their_own_password(self):
+        from organizations.tests import PASSWORD, add_member
+        operator = add_member(self.company, "pwoperator@example.com", "machine_operator")
+        self.client.login(username=operator.user.email, password=PASSWORD)
         self.request_change(PASSWORD)
         self.verify(self.last_code())
-        self.assertTrue(self.password_is(viewer, self.NEW_PASSWORD))
+        self.assertTrue(self.password_is(operator.user, self.NEW_PASSWORD))
 
 
 class RetiredServiceWorkerTests(TestCase):

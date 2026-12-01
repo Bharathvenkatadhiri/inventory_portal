@@ -64,8 +64,8 @@ class ValidateUploadTests(TestCase):
         self.assertTrue(upload.read())
 
     def test_is_new_upload_distinguishes_a_posted_file_from_a_stored_fieldfile(self):
-        from marketplace.models import Requirement
-        field = Requirement._meta.get_field("file")
+        from quotations.models import RfqSupplier
+        field = RfqSupplier._meta.get_field("quote_file")
         existing = FieldFile(None, field, "existing/path.pdf")  # what an untouched edit form holds
         self.assertTrue(is_new_upload(SimpleUploadedFile("a.pdf", b"x")))
         self.assertFalse(is_new_upload(existing))

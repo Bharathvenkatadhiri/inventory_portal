@@ -15,7 +15,7 @@ from decimal import Decimal
 from django.utils import timezone
 
 from gst.services.providers.base import STATE_NAMES
-from marketplace.documents import _money, amount_in_words
+from core.documents import amount_in_words, indian_money
 
 COPIES = ['Original for recipient', 'Duplicate for transporter', 'Triplicate for supplier']
 
@@ -138,7 +138,7 @@ class _Kit:
         rows.append(('Total (INR)', doc.total))
         last = len(rows) - 1
         t = self.table([[self.P(_esc(a), self.right_bold if i == last else self.right),
-                         self.P(_money(b, 'INR'), self.right_bold if i == last else self.right)] for i, (a, b) in enumerate(rows)],
+                         self.P(indian_money(b), self.right_bold if i == last else self.right)] for i, (a, b) in enumerate(rows)],
                        [50 * self.mm, 34 * self.mm], [('LINEABOVE', (0, last), (-1, last), 0.8, self.navy)])
         t.hAlign = 'RIGHT'
         return t
@@ -232,8 +232,8 @@ def tax_invoice(invoice, copies=1):
         for i, l in enumerate(lines, start=1):
             rows.append([kit.P(str(i)), [kit.P(_esc(l.item.name)), kit.P(_esc(l.item.code), kit.small)],
                          kit.P(_esc(l.hsn_code), kit.right), kit.P(f"{_qty(l.quantity)} {l.unit}", kit.right),
-                         kit.P(_money(l.rate, 'INR'), kit.right), kit.P(_money(l.taxable_value, 'INR'), kit.right),
-                         kit.P(f"{l.gst_rate.normalize():f}%", kit.right), kit.P(_money(l.tax_amount, 'INR'), kit.right)])
+                         kit.P(indian_money(l.rate), kit.right), kit.P(indian_money(l.taxable_value), kit.right),
+                         kit.P(f"{l.gst_rate.normalize():f}%", kit.right), kit.P(indian_money(l.tax_amount), kit.right)])
         story += [kit.table(rows, [7 * mm, kit.width - 133 * mm, 17 * mm, 22 * mm, 22 * mm, 26 * mm, 14 * mm, 25 * mm],
                             [('LINEBELOW', (0, 0), (-1, 0), 0.8, kit.navy), ('LINEBELOW', (0, 1), (-1, -1), 0.3, kit.rule)], repeat=1),
                   Spacer(1, 3 * mm), kit.totals(invoice), Spacer(1, 2 * mm),
@@ -253,9 +253,9 @@ def tax_invoice(invoice, copies=1):
             else:
                 half = (tax / 2).quantize(Decimal('0.01'))
                 split, rates = [half, tax - half], [rate / 2, rate / 2]
-            s_rows.append([kit.P(_esc(hsn or '—')), kit.P(_money(taxable, 'INR'), kit.right)]
+            s_rows.append([kit.P(_esc(hsn or '—')), kit.P(indian_money(taxable), kit.right)]
                           + [kit.P(f"{r.normalize():f}%", kit.right) for r in rates]
-                          + [kit.P(_money(a, 'INR'), kit.right) for a in split] + [kit.P(_money(tax, 'INR'), kit.right)])
+                          + [kit.P(indian_money(a), kit.right) for a in split] + [kit.P(indian_money(tax), kit.right)])
         n = len(s_head)
         story += [kit.P('HSN-WISE TAX SUMMARY', kit.label),
                   kit.table(s_rows, [kit.width / n] * n, [('LINEBELOW', (0, 0), (-1, 0), 0.6, kit.rule), ('BOX', (0, 0), (-1, -1), 0.4, kit.rule)]),
@@ -322,9 +322,9 @@ def delivery_challan(dispatch):
             what = 'Serial no.' if l.item.by_serial else 'Batch'
             description.append(kit.P(f"{what}: {_esc(batches.numbers(used))}", kit.small))
         rows.append([kit.P(str(i)), description, kit.P(_esc(l.item.hsn_code), kit.right),
-                     kit.P(f"{_qty(dl.quantity)} {l.unit}", kit.right), kit.P(_money(l.rate, 'INR'), kit.right),
-                     kit.P(_money(amount, 'INR'), kit.right), kit.P(f"{l.gst_rate.normalize():f}%", kit.right)])
-    rows.append(['', kit.P('<b>Value of goods (before GST)</b>'), '', '', '', kit.P(_money(value, 'INR'), kit.right_bold), ''])
+                     kit.P(f"{_qty(dl.quantity)} {l.unit}", kit.right), kit.P(indian_money(l.rate), kit.right),
+                     kit.P(indian_money(amount), kit.right), kit.P(f"{l.gst_rate.normalize():f}%", kit.right)])
+    rows.append(['', kit.P('<b>Value of goods (before GST)</b>'), '', '', '', kit.P(indian_money(value), kit.right_bold), ''])
     story += [kit.table(rows, [7 * mm, kit.width - 113 * mm, 18 * mm, 24 * mm, 24 * mm, 26 * mm, 14 * mm],
                         [('LINEBELOW', (0, 0), (-1, 0), 0.8, kit.navy), ('LINEBELOW', (0, 1), (-1, -2), 0.3, kit.rule),
                          ('LINEABOVE', (0, -1), (-1, -1), 0.8, kit.navy)], repeat=1),
@@ -366,8 +366,8 @@ def purchase_order(order):
         desc = [kit.P(_esc(l.item.name)), kit.P(_esc(' · '.join(p for p in (l.item.code, f"HSN {l.item.hsn_code}" if l.item.hsn_code else '') if p)), kit.small)]
         if l.description:
             desc.append(kit.P(_esc(l.description), kit.small))
-        rows.append([kit.P(str(i)), desc, kit.P(f"{_qty(l.quantity)} {l.unit}", kit.right), kit.P(_money(l.rate, 'INR'), kit.right),
-                     kit.P(f"{l.gst_rate.normalize():f}%", kit.right), kit.P(_money(l.taxable_value, 'INR'), kit.right)])
+        rows.append([kit.P(str(i)), desc, kit.P(f"{_qty(l.quantity)} {l.unit}", kit.right), kit.P(indian_money(l.rate), kit.right),
+                     kit.P(f"{l.gst_rate.normalize():f}%", kit.right), kit.P(indian_money(l.taxable_value), kit.right)])
     story += [kit.table(rows, [7 * mm, kit.width - 100 * mm, 25 * mm, 25 * mm, 15 * mm, 28 * mm],
                         [('LINEBELOW', (0, 0), (-1, 0), 0.8, kit.navy), ('LINEBELOW', (0, 1), (-1, -1), 0.3, kit.rule)], repeat=1),
               Spacer(1, 3 * mm), kit.totals(order), Spacer(1, 2 * mm),
@@ -411,8 +411,8 @@ def credit_debit_note(note):
     for i, l in enumerate(note.lines.select_related('item'), start=1):
         rows.append([kit.P(str(i)), [kit.P(_esc(l.item.name)), kit.P(_esc(l.item.code), kit.small)], kit.P(_esc(l.hsn_code), kit.right),
                      kit.P(f"{_qty(l.quantity)} {l.unit}" if l.quantity else '—', kit.right),
-                     kit.P(_money(l.rate, 'INR') if l.quantity else '—', kit.right), kit.P(_money(l.taxable_value, 'INR'), kit.right),
-                     kit.P(f"{l.gst_rate.normalize():f}%", kit.right), kit.P(_money(l.tax_amount, 'INR'), kit.right)])
+                     kit.P(indian_money(l.rate) if l.quantity else '—', kit.right), kit.P(indian_money(l.taxable_value), kit.right),
+                     kit.P(f"{l.gst_rate.normalize():f}%", kit.right), kit.P(indian_money(l.tax_amount), kit.right)])
     story += [kit.table(rows, [7 * mm, kit.width - 133 * mm, 17 * mm, 22 * mm, 22 * mm, 26 * mm, 14 * mm, 25 * mm],
                         [('LINEBELOW', (0, 0), (-1, 0), 0.8, kit.navy), ('LINEBELOW', (0, 1), (-1, -1), 0.3, kit.rule)], repeat=1),
               Spacer(1, 3 * mm), kit.totals(note), Spacer(1, 2 * mm),
@@ -458,9 +458,9 @@ def job_work_challan(challan):
         value = (l.quantity * l.rate).quantize(Decimal('0.01'))
         total += value
         rows.append([kit.P(str(i)), [kit.P(_esc(l.item.name)), kit.P(_esc(l.item.code), kit.small)], kit.P(_esc(l.item.hsn_code), kit.right),
-                     kit.P(f"{_qty(l.quantity)} {l.item.unit}", kit.right), kit.P(_money(l.rate, 'INR'), kit.right),
-                     kit.P(_money(value, 'INR'), kit.right)])
-    rows.append(['', kit.P('<b>Value of goods (for the record; no tax charged)</b>'), '', '', '', kit.P(_money(total, 'INR'), kit.right_bold)])
+                     kit.P(f"{_qty(l.quantity)} {l.item.unit}", kit.right), kit.P(indian_money(l.rate), kit.right),
+                     kit.P(indian_money(value), kit.right)])
+    rows.append(['', kit.P('<b>Value of goods (for the record; no tax charged)</b>'), '', '', '', kit.P(indian_money(total), kit.right_bold)])
     story += [kit.table(rows, [7 * mm, kit.width - 101 * mm, 18 * mm, 24 * mm, 24 * mm, 28 * mm],
                         [('LINEBELOW', (0, 0), (-1, 0), 0.8, kit.navy), ('LINEBELOW', (0, 1), (-1, -2), 0.3, kit.rule),
                          ('LINEABOVE', (0, -1), (-1, -1), 0.8, kit.navy)], repeat=1),
@@ -545,8 +545,8 @@ def quotation(q):
         desc = [kit.P(_esc(l.item.name)), kit.P(_esc(' · '.join(p for p in (l.item.code, f"HSN {l.item.hsn_code}" if l.item.hsn_code else '') if p)), kit.small)]
         if l.description:
             desc.append(kit.P(_esc(l.description), kit.small))
-        rows.append([kit.P(str(i)), desc, kit.P(f"{_qty(l.quantity)} {l.unit}", kit.right), kit.P(_money(l.rate, 'INR'), kit.right),
-                     kit.P(f"{l.gst_rate.normalize():f}%", kit.right), kit.P(_money(l.taxable_value, 'INR'), kit.right)])
+        rows.append([kit.P(str(i)), desc, kit.P(f"{_qty(l.quantity)} {l.unit}", kit.right), kit.P(indian_money(l.rate), kit.right),
+                     kit.P(f"{l.gst_rate.normalize():f}%", kit.right), kit.P(indian_money(l.taxable_value), kit.right)])
     story += [kit.table(rows, [7 * mm, kit.width - 100 * mm, 25 * mm, 25 * mm, 15 * mm, 28 * mm],
                         [('LINEBELOW', (0, 0), (-1, 0), 0.8, kit.navy), ('LINEBELOW', (0, 1), (-1, -1), 0.3, kit.rule)], repeat=1),
               Spacer(1, 3 * mm), kit.totals(q), Spacer(1, 2 * mm),

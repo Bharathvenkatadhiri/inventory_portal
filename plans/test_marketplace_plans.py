@@ -123,7 +123,6 @@ class MarketplaceUsageTests(MarketplaceRfqTestCase):
         self.assertTrue(all(p['marketplace_label'].startswith('Marketplace:') for p in billing_page['plans']))
 
     def test_putting_an_rfq_on_the_marketplace_needs_the_permission(self):
-        self.buyer_profile()
         member = Membership.objects.get(company=self.company, user=self.admin.user)
         member.role.permissions.remove(member.role.permissions.get(code='marketplace.rfq'))
         self.assertTrue(access.check(member, 'po.create'))

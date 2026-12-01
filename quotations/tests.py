@@ -6,7 +6,7 @@ from decimal import Decimal
 
 from django.utils import timezone
 
-from marketplace.documents import financial_year
+from core.documents import financial_year
 from organizations.tests import add_member, make_organization
 from purchase.models import PurchaseOrder
 from purchase.tests import INTERSTATE_GSTIN

@@ -685,94 +685,6 @@
         "title": "AuditPageOut",
         "type": "object"
       },
-      "AwardLineIn": {
-        "properties": {
-          "item_id": {
-            "title": "Item Id",
-            "type": "integer"
-          },
-          "part_id": {
-            "title": "Part Id",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "part_id",
-          "item_id"
-        ],
-        "title": "AwardLineIn",
-        "type": "object"
-      },
-      "AwardPartOut": {
-        "properties": {
-          "description": {
-            "title": "Description",
-            "type": "string"
-          },
-          "id": {
-            "title": "Id",
-            "type": "integer"
-          },
-          "material": {
-            "title": "Material",
-            "type": "string"
-          },
-          "part_name": {
-            "title": "Part Name",
-            "type": "string"
-          },
-          "quantity": {
-            "title": "Quantity",
-            "type": "integer"
-          },
-          "technology": {
-            "title": "Technology",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "part_name",
-          "description",
-          "material",
-          "technology",
-          "quantity"
-        ],
-        "title": "AwardPartOut",
-        "type": "object"
-      },
-      "AwardPoIn": {
-        "properties": {
-          "lines": {
-            "items": {
-              "$ref": "#/components/schemas/AwardLineIn"
-            },
-            "title": "Lines",
-            "type": "array"
-          },
-          "ship_to_id": {
-            "title": "Ship To Id",
-            "type": "integer"
-          },
-          "tooling_item_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Tooling Item Id"
-          }
-        },
-        "required": [
-          "ship_to_id",
-          "lines"
-        ],
-        "title": "AwardPoIn",
-        "type": "object"
-      },
       "BankAccountIn": {
         "properties": {
           "account_name": {
@@ -8509,115 +8421,6 @@
         "title": "MaintenancePlanOut",
         "type": "object"
       },
-      "MarketplaceAwardOut": {
-        "properties": {
-          "can_raise": {
-            "title": "Can Raise",
-            "type": "boolean"
-          },
-          "currency": {
-            "title": "Currency",
-            "type": "string"
-          },
-          "id": {
-            "title": "Id",
-            "type": "integer"
-          },
-          "lead_time": {
-            "title": "Lead Time",
-            "type": "string"
-          },
-          "parts": {
-            "items": {
-              "$ref": "#/components/schemas/AwardPartOut"
-            },
-            "title": "Parts",
-            "type": "array"
-          },
-          "purchase_order_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Purchase Order Id"
-          },
-          "purchase_order_number": {
-            "title": "Purchase Order Number",
-            "type": "string"
-          },
-          "status": {
-            "title": "Status",
-            "type": "string"
-          },
-          "status_label": {
-            "title": "Status Label",
-            "type": "string"
-          },
-          "supplier": {
-            "title": "Supplier",
-            "type": "string"
-          },
-          "supplier_company_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Supplier Company Id"
-          },
-          "title": {
-            "title": "Title",
-            "type": "string"
-          },
-          "tooling_cost": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "string"
-              }
-            ],
-            "title": "Tooling Cost"
-          },
-          "unit_price": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "string"
-              }
-            ],
-            "title": "Unit Price"
-          }
-        },
-        "required": [
-          "id",
-          "title",
-          "status",
-          "status_label",
-          "supplier",
-          "supplier_company_id",
-          "currency",
-          "unit_price",
-          "tooling_cost",
-          "lead_time",
-          "parts",
-          "purchase_order_id",
-          "purchase_order_number",
-          "can_raise"
-        ],
-        "title": "MarketplaceAwardOut",
-        "type": "object"
-      },
       "MarketplaceUsageOut": {
         "properties": {
           "key": {
@@ -14330,10 +14133,6 @@
             "title": "Lines",
             "type": "array"
           },
-          "marketplace_quotes_skipped": {
-            "title": "Marketplace Quotes Skipped",
-            "type": "integer"
-          },
           "notes": {
             "title": "Notes",
             "type": "string"
@@ -14420,7 +14219,6 @@
           "suppliers",
           "created_by",
           "on_marketplace",
-          "marketplace_quotes_skipped",
           "actions"
         ],
         "title": "RfqOut",
@@ -23823,86 +23621,6 @@
           }
         ],
         "summary": "Submit Order",
-        "tags": [
-          "purchase"
-        ]
-      }
-    },
-    "/api/v1/purchase/marketplace-awards": {
-      "get": {
-        "description": "Quotes our buyer accounts awarded on the MakeSetu marketplace.",
-        "operationId": "purchase_api_marketplace_awards",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/MarketplaceAwardOut"
-                  },
-                  "title": "Response",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "OK"
-          }
-        },
-        "security": [
-          {
-            "TabSessionAuth": []
-          }
-        ],
-        "summary": "Marketplace Awards",
-        "tags": [
-          "purchase"
-        ]
-      }
-    },
-    "/api/v1/purchase/marketplace-awards/{order_id}/purchase-order": {
-      "post": {
-        "description": "Our draft purchase order from a marketplace award, at the quoted price.",
-        "operationId": "purchase_api_raise_award_order",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "order_id",
-            "required": true,
-            "schema": {
-              "title": "Order Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AwardPoIn"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OrderOut"
-                }
-              }
-            },
-            "description": "OK"
-          }
-        },
-        "security": [
-          {
-            "TabSessionAuth": []
-          }
-        ],
-        "summary": "Raise Award Order",
         "tags": [
           "purchase"
         ]

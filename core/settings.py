@@ -70,10 +70,7 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "django_htmx.middleware.HtmxMiddleware",
     "core.middleware.HtmxMessagesMiddleware",
-    "core.middleware.GlobalSearchMiddleware",
     "core.session_security.SessionBindingMiddleware",
-    "accounts.middleware.RolePermissionMiddleware",
-    "plans.middleware.StorageLimitMiddleware",
     "organizations.middleware.WorkspaceScopeMiddleware",
     "audit.recorder.AuditMiddleware",
     "django.contrib.auth.middleware.LoginRequiredMiddleware",
@@ -97,9 +94,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
-                "homepage.context_processors.dashboard_sidebar_counts",
                 "homepage.context_processors.portal_feedback_prompt",
-                "homepage.context_processors.renewal_alert",
             ],
         },
     },
@@ -321,8 +316,7 @@ EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=True)
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="MakeSetu <no-reply@makesetu.com>")
 AWS_SES_REGION = env("AWS_SES_REGION", default="ap-southeast-2")
 # Base URL used to build absolute links in emails sent outside a request
-# (marketplace.emails) — e.g. the RFQ-matched and order-status notifications,
-# which fire from award_quote/services rather than always from a view.
+# (from services and background jobs rather than a view).
 # Defaults to the first configured host in production so a real deployment
 # that hasn't set SITE_URL explicitly still gets working links rather than
 # silently broken (relative, no-domain) ones.
@@ -398,9 +392,6 @@ CELERY_BEAT_SCHEDULE = {
     # Expiry reminders, renewals, retries, grace periods, stale checkouts.
     "process-subscriptions": {"task": "core.tasks.run_scheduled", "schedule": crontab(minute=5),
                               "args": ["process_subscriptions"]},
-    # Daily RFQ digest for suppliers on basic alerts.
-    "send-rfq-digests": {"task": "core.tasks.run_scheduled", "schedule": crontab(hour=7, minute=0),
-                         "args": ["send_rfq_digests"]},
     # Off-site logical backup of the database (core.management.commands.backup_database),
     # when BACKUP_BUCKET is set.
     "backup-database": {"task": "core.tasks.run_scheduled", "schedule": crontab(hour=2, minute=30),

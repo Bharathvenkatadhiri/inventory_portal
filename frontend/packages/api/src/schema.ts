@@ -2245,46 +2245,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/purchase/marketplace-awards": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Marketplace Awards
-         * @description Quotes our buyer accounts awarded on the MakeSetu marketplace.
-         */
-        get: operations["purchase_api_marketplace_awards"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/purchase/marketplace-awards/{order_id}/purchase-order": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Raise Award Order
-         * @description Our draft purchase order from a marketplace award, at the quoted price.
-         */
-        post: operations["purchase_api_raise_award_order"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/purchase/quotations-received": {
         parameters: {
             query?: never;
@@ -3802,37 +3762,6 @@ export interface components {
             more: boolean;
             /** Object Types */
             object_types: string[][];
-        };
-        /** AwardLineIn */
-        AwardLineIn: {
-            /** Item Id */
-            item_id: number;
-            /** Part Id */
-            part_id: number;
-        };
-        /** AwardPartOut */
-        AwardPartOut: {
-            /** Description */
-            description: string;
-            /** Id */
-            id: number;
-            /** Material */
-            material: string;
-            /** Part Name */
-            part_name: string;
-            /** Quantity */
-            quantity: number;
-            /** Technology */
-            technology: string;
-        };
-        /** AwardPoIn */
-        AwardPoIn: {
-            /** Lines */
-            lines: components["schemas"]["AwardLineIn"][];
-            /** Ship To Id */
-            ship_to_id: number;
-            /** Tooling Item Id */
-            tooling_item_id?: number | null;
         };
         /** BankAccountIn */
         BankAccountIn: {
@@ -6295,37 +6224,6 @@ export interface components {
             /** State */
             state: string;
         };
-        /** MarketplaceAwardOut */
-        MarketplaceAwardOut: {
-            /** Can Raise */
-            can_raise: boolean;
-            /** Currency */
-            currency: string;
-            /** Id */
-            id: number;
-            /** Lead Time */
-            lead_time: string;
-            /** Parts */
-            parts: components["schemas"]["AwardPartOut"][];
-            /** Purchase Order Id */
-            purchase_order_id: number | null;
-            /** Purchase Order Number */
-            purchase_order_number: string;
-            /** Status */
-            status: string;
-            /** Status Label */
-            status_label: string;
-            /** Supplier */
-            supplier: string;
-            /** Supplier Company Id */
-            supplier_company_id: number | null;
-            /** Title */
-            title: string;
-            /** Tooling Cost */
-            tooling_cost: number | string;
-            /** Unit Price */
-            unit_price: number | string;
-        };
         /** MarketplaceUsageOut */
         MarketplaceUsageOut: {
             /** Key */
@@ -8131,8 +8029,6 @@ export interface components {
             id: number;
             /** Lines */
             lines: components["schemas"]["RfqCompareLineOut"][];
-            /** Marketplace Quotes Skipped */
-            marketplace_quotes_skipped: number;
             /** Notes */
             notes: string;
             /** Number */
@@ -12691,52 +12587,6 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OrderOut"];
-                };
-            };
-        };
-    };
-    purchase_api_marketplace_awards: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MarketplaceAwardOut"][];
-                };
-            };
-        };
-    };
-    purchase_api_raise_award_order: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                order_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AwardPoIn"];
-            };
-        };
         responses: {
             /** @description OK */
             200: {

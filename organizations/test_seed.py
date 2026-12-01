@@ -20,7 +20,7 @@ class SeedERPDemoTests(TestCase):
 
     def test_seeds_organizations_people_partners_and_subscriptions(self):
         output = self.run_seed()
-        self.assertEqual(Company.objects.filter(erp_plan__gt='').count(), len(seed.ORGANIZATIONS))
+        self.assertEqual(Company.objects.filter(erp_plan__gt='').count(), len(seed.ORGANIZATIONS) + 1)  # and Vega
         self.assertTrue(Company.objects.filter(gstin=seed.UNCLAIMED_GSTIN, memberships__isnull=True).exists())
         self.assertEqual(set(Sub.objects.values_list('status', flat=True)),
                          {Sub.ACTIVE, Sub.TRIALING, Sub.PAST_DUE, Sub.LAPSED})
@@ -81,11 +81,14 @@ class SeedERPDemoTests(TestCase):
         self.assertTrue(Job.objects.filter(company=kaveri, sales_order__purchase_order=castings).exists())
         # The castings RFQ on the marketplace, with Vega's quote in the comparison.
         from quotations.models import Rfq
-        rfq = Rfq.objects.get(company=sri, marketplace_requirement__isnull=False)
+        rfq = Rfq.objects.get(company=sri, published_at__isnull=False)
+        self.assertEqual(rfq.audience, Rfq.Audience.BOTH)
         vega = rfq.suppliers.get(supplier__gstin=seed.MARKETPLACE_GSTIN)
-        self.assertEqual((vega.status, [q.rate for q in vega.quote_lines.all()]), ('quoted', [935]))
+        self.assertEqual((vega.status, vega.via_marketplace, [q.rate for q in vega.quote_lines.all()]), ('quoted', True, [935]))
+        self.assertEqual(vega.supplier.erp_plan, 'free')
+        self.assertTrue(vega.supplier.marketplace_profile.capabilities.exists())
         self.assertEqual(Rfq.objects.filter(company=sri).count(), 2)
-        self.assertIn("Marketplace-only supplier", output)
+        self.assertIn("Marketplace supplier, Free plan", output)
         self.assertIn("Sample GSTINs still free", output)
         self.assertIn("27AAGCN2468V1ZG", output)
         self.assertNotIn("33AABCS1234K1Z7  ", output.split("still free")[1])
@@ -95,7 +98,7 @@ class SeedERPDemoTests(TestCase):
         with self.assertRaises(CommandError):
             self.run_seed()
         self.run_seed('--flush')
-        self.assertEqual(Company.objects.filter(erp_plan__gt='').count(), len(seed.ORGANIZATIONS))
+        self.assertEqual(Company.objects.filter(erp_plan__gt='').count(), len(seed.ORGANIZATIONS) + 1)  # and Vega
 
     @override_settings(DEBUG=False)
     def test_needs_debug_or_force(self):

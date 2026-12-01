@@ -8,7 +8,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from accounts.models import Company, ConsumerProfile
+from accounts.models import Company
 from core.models import User
 from gst.models import GSTVerification
 from gst.views import SESSION_KEY as GST_SESSION_KEY
@@ -160,15 +160,6 @@ class OrganizationSignUpStepTests(TestCase):
         response = self.client.post(self.url, self.payload())
         self.assertContains(response, "already registered on MakeSetu")
         self.assertFalse(Membership.objects.filter(user=self.user).exists())
-
-    def test_a_company_with_a_marketplace_account_cant_register_either(self):
-        company = Company.objects.create(legal_name="Buyer Co", gstin=GSTIN, gst_verified=True)
-        ConsumerProfile.objects.create(
-            user=self.other, company=company, Name="Buyer Co", type_of_business="electronics", city="Pune", state="MH",
-            country="India", phone="9400000001", email="buyer@example.com", EORI_number="E1", VAT_number="V1",
-        )
-        verify_gstin_for_session(self.client)
-        self.assertContains(self.client.post(self.url, self.payload()), "already registered on MakeSetu")
 
     def test_gstin_check_is_open_to_the_signing_up_user_only(self):
         url = reverse("gst-verify")
@@ -401,17 +392,16 @@ class ModelRuleTests(TestCase):
 
 @TEST_STORAGES
 class WorkspaceScopeTests(TestCase):
-    """ERP members don't have marketplace profiles, so marketplace pages
-    send them back to their workspace instead of erroring."""
+    """The old marketplace and profile pages are gone: their addresses lead into the app."""
 
     def setUp(self):
         self.company, self.admin = make_organization("Vaigai", GSTIN, "admin@vaigai.example")
         self.client.login(username="admin@vaigai.example", password=PASSWORD)
 
-    def test_marketplace_pages_redirect_home(self):
-        for name in ("requirement-list", "orders-list", "profile", "team"):
-            self.assertRedirects(self.client.get(reverse(name)), reverse("home"), msg_prefix=name,
-                                 fetch_redirect_response=False)
+    def test_old_marketplace_and_profile_pages_lead_into_the_app(self):
+        for path in ("/marketplace/", "/marketplace/requirements/12/"):
+            self.assertRedirects(self.client.get(path), "/app/", msg_prefix=path, fetch_redirect_response=False)
+        self.assertRedirects(self.client.get(reverse("profile")), "/app/settings/company", fetch_redirect_response=False)
 
     def test_home_sends_members_to_the_app_and_public_pages_stay_open(self):
         self.assertRedirects(self.client.get(reverse("home")), reverse("erp-app"), fetch_redirect_response=False)

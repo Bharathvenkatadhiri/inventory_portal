@@ -126,7 +126,7 @@ def _stock_visible(membership):
 
 @router.get('/items', response=List[ItemOut])
 def list_items(request, q: str = '', kind: str = '', active: Optional[bool] = None):
-    # `q`, not `search`: core.middleware.GlobalSearchMiddleware redirects any ?search= request.
+    # `q` for the search text, like the app's other list endpoints.
     membership = membership_for(request)
     company = membership.company
     items = Item.objects.filter(company=company)

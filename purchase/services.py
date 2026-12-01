@@ -23,8 +23,8 @@ from django.utils import timezone
 from accounts.models import Company
 from inventory import batches
 from inventory.models import GST_RATE_VALUES, Item, StockEntry, Warehouse
-from marketplace.documents import financial_year
-from marketplace.models import DocumentSequence
+from core.documents import financial_year
+from core.models import DocumentSequence
 from organizations import access
 from organizations.models import BusinessRelationship
 from plans import erp

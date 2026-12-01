@@ -47,7 +47,6 @@ These are defined in `CELERY_BEAT_SCHEDULE` (core/settings.py). Times are Asia/K
 | When | Command | What |
 |---|---|---|
 | Every hour at :05 | `process_subscriptions` | Expiry reminders, renewals and retries, end of grace periods, stale checkouts |
-| 07:00 daily | `send_rfq_digests` | RFQ digest emails for suppliers on basic alerts |
 | 02:30 daily | `backup_database` | Database backup to S3 (only when `BACKUP_BUCKET` is set) |
 
 A run is skipped if the previous run of the same command is still going. The lock lapses after an hour in case a worker died partway through.
@@ -56,7 +55,6 @@ If you're running without a broker, use these cron lines instead:
 
 ```
 5 * * * *   cd /app && python manage.py process_subscriptions
-0 7 * * *   cd /app && python manage.py send_rfq_digests
 30 2 * * *  cd /app && python manage.py backup_database
 ```
 

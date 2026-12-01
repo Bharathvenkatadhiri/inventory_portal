@@ -1,6 +1,6 @@
 from django.contrib import admin
 from gst.models import GSTVerification
-from .models import ManufacturingTech, ManufacturerProfile, ConsumerProfile, Company
+from .models import Company, ManufacturingTech
 
 # Written only by gst.services.verification.GSTVerificationService.
 GST_FIELDS = (
@@ -31,6 +31,4 @@ class CompanyAdmin(admin.ModelAdmin):
     inlines = [GSTVerificationInline]
 
 
-admin.site.register(ManufacturerProfile)
-admin.site.register(ConsumerProfile)
 admin.site.register(ManufacturingTech)

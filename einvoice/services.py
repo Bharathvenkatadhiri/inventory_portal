@@ -23,7 +23,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from django.db import transaction
 from django.utils import timezone
 
-from marketplace.documents import financial_year
+from core.documents import financial_year
 from organizations import access
 from plans import erp
 

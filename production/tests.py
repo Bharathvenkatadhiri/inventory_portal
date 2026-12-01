@@ -5,7 +5,7 @@ from django.utils import timezone
 
 from inventory.models import Item, StockEntry, Warehouse
 from inventory.tests import InventoryApiTestCase
-from marketplace.documents import financial_year
+from core.documents import financial_year
 from organizations.tests import add_member, make_organization
 from plans import erp
 

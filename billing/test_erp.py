@@ -17,7 +17,7 @@ from plans import erp as plans
 from . import erp
 from .gateways import get_gateway
 from .models import OrganizationPayment, OrganizationSubscription
-from .services import process_event
+from .erp import process_event
 from .views import _SignedRequest
 
 Sub = OrganizationSubscription

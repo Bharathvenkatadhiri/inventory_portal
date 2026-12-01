@@ -110,8 +110,6 @@ class Rfq(models.Model):
     cancel_reason = models.CharField(max_length=300, blank=True)
     sent_at = models.DateTimeField(null=True, blank=True)
     awarded_at = models.DateTimeField(null=True, blank=True)
-    # Also published on the marketplace (quotations.marketplace), so
-    # suppliers who aren't partners can quote.
     class Audience(models.TextChoices):
         PARTNERS = 'partners', 'My partners'
         MARKETPLACE = 'marketplace', 'The marketplace'
@@ -123,8 +121,6 @@ class Rfq(models.Model):
     # Suppliers must accept this before they see drawings and notes (RfqNdaAcceptance).
     nda_required = models.BooleanField(default=False)
     nda_text = models.TextField(blank=True)
-    marketplace_requirement = models.OneToOneField('marketplace.Requirement', on_delete=models.SET_NULL, null=True, blank=True,
-                                                   related_name='erp_rfq')
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name='+')
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -146,7 +142,6 @@ class RfqLine(models.Model):
     unit = models.CharField(max_length=3)
     # Awarded to (one supplier per line).
     awarded_to = models.ForeignKey('RfqSupplier', on_delete=models.SET_NULL, null=True, blank=True, related_name='awarded_lines')
-    marketplace_part = models.ForeignKey('marketplace.RequirementPart', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     # What the marketplace needs to know to quote (and to match it to manufacturers).
     technology = models.CharField(max_length=60, blank=True)   # turning, milling, casting, sheet metal...
     material = models.CharField(max_length=60, blank=True)
@@ -178,8 +173,6 @@ class RfqSupplier(models.Model):
     entered_by_supplier = models.BooleanField(default=False)
     quoted_at = models.DateTimeField(null=True, blank=True)
     purchase_order = models.ForeignKey('purchase.PurchaseOrder', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
-    # The quote came in through the marketplace (quotations.marketplace.sync).
-    marketplace_quote = models.ForeignKey('marketplace.Quote', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     # Quoted through the marketplace rather than invited as a partner (counts against the
     # supplier's monthly quotes: plans.usage).
     via_marketplace = models.BooleanField(default=False)

@@ -69,16 +69,16 @@ It returns a `Decision` whose `reason` says why not, for the page to show.
 | Multi-level approvals, MRP + scheduling, maintenance + audit log | — | — | ✓ |
 | Support | Email/chat | Phone | Priority |
 
-An add-on doesn't pass `erp.includes()` until it's bought (not built yet). Billing for ERP plans isn't switched on yet. The older marketplace plans in `plans/catalog.py` still apply to existing buyer and supplier accounts.
+An add-on doesn't pass `erp.includes()` until it's bought (not built yet). Plans, limits and billing: [plans.md](plans.md).
 
 ## Sign-up
 
 1. **Login** (`register`): name, work email, optional mobile, password. No username or account type; people sign in by email.
 2. **Email code** (`verify-email`): the User row is created only once the OTP is confirmed. The code is emailed by a background job.
-3. **Company** (`register-organization`): verify the GSTIN (`/api/gst/verify/`), pick buying and/or selling and a plan. The company is built from the server-side GST check, never from posted data, and the person becomes its Org Admin. A GSTIN already on MakeSetu, as an organization or a marketplace account, is refused: the person needs an invitation instead.
+3. **Company** (`register-organization`): verify the GSTIN (`/api/gst/verify/`), pick buying and/or selling and a plan. The company is built from the server-side GST check, never from posted data, and the person becomes its Org Admin. A GSTIN that's already an organization on MakeSetu is refused: the person needs an invitation instead.
 4. **Team**: invite people (Settings → People). 5. **Partners**: connect customers and suppliers (Partners).
 
-After signing in, members land in the app at `/app/` (next section). `organizations.middleware.WorkspaceScopeMiddleware` keeps them off the marketplace pages, which assume a buyer or supplier profile.
+After signing in, members land in the app at `/app/` (next section). `organizations.middleware.WorkspaceScopeMiddleware` keeps them to the pages meant for them; the old `/marketplace/` addresses lead into the app.
 
 ## The signed-in app
 
@@ -121,14 +121,14 @@ A company not on MakeSetu is an **unclaimed** `accounts.Company` made from its G
 
 ## ERP billing
 
-`billing.erp`, with `OrganizationSubscription` and `OrganizationPayment` (`billing/models.py`), on the same payment gateway as marketplace billing (still only the mock one).
+`billing.erp`, with `OrganizationSubscription` and `OrganizationPayment` (`billing/models.py`), (still only the mock payment gateway).
 
 - **Trial:** `ERP_TRIAL_DAYS` (14) on the plan chosen at sign-up. Switching plans is free; paying during the trial starts the first month when the trial ends.
 - **Price per month:** the plan, plus ₹150 for each light user past the plan's included number, counted when the month is charged.
 - **Upgrade:** the plan price difference for the time left, at once. **Downgrade:** at the end of the month. **Cancel:** no renewal, access until the month ends.
 - **Renewal:** charged automatically; a failure gives `BILLING_GRACE_DAYS` of access with retries (`BILLING_RETRY_DAYS`), then the subscription lapses.
 - **Lapsed:** everything can be read, nothing changed, until someone pays.
-- `manage.py process_subscriptions` (hourly) runs trial reminders, trial ends, renewals, retries and lapses for both marketplace and ERP subscriptions.
+- `manage.py process_subscriptions` (hourly) runs trial reminders, trial ends, renewals, retries and lapses for every organization's subscription.
 
 ## API and background jobs
 

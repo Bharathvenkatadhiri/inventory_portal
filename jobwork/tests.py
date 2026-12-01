@@ -7,7 +7,7 @@ from django.utils import timezone
 
 from accounts.models import Company
 from inventory.models import Item, StockEntry
-from marketplace.documents import financial_year
+from core.documents import financial_year
 from organizations.models import BusinessRelationship
 from organizations.tests import add_member, make_organization
 from plans import erp

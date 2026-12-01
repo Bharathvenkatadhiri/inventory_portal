@@ -11,7 +11,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from accounts.models import Company, ConsumerProfile
+from accounts.models import Company
 from billing.models import OrganizationSubscription
 from core.models import User
 from plans import erp
@@ -426,13 +426,3 @@ class ClaimingAnUnclaimedCompanyTests(ApiTestCase):
         self.login(newcomer)
         theirs = self.api('get', '/partners').json()
         self.assertEqual([(p['relation'], p['partner']['name'], p['status']) for p in theirs], [('customer', 'Vaigai', 'active')])
-
-    def test_a_marketplace_company_still_cant_be_registered_again(self):
-        company = Company.objects.create(legal_name="Buyer Co", gstin=THIRD_GSTIN, gst_verified=True)
-        ConsumerProfile.objects.create(
-            user=User.objects.create_user(username='c@x.example', email='c@x.example', password=PASSWORD),
-            company=company, Name="Buyer Co", type_of_business="electronics", city="Pune", state="MH", country="India",
-            phone="9400000001", email="buyer@x.example", EORI_number="E1", VAT_number="V1",
-        )
-        # It can still be added as an off-network partner.
-        self.assertEqual(self.api('post', '/partners', {'relation': 'customer', 'gstin': THIRD_GSTIN}).json()['partner']['status'], 'active')

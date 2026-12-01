@@ -7,7 +7,7 @@ from django.utils import timezone
 
 from finance.tests import FinanceTestCase
 from inventory.models import StockEntry
-from marketplace.documents import financial_year
+from core.documents import financial_year
 from organizations.tests import add_member
 from printouts.tests import STORAGE, text_of
 from sales.models import SalesInvoice

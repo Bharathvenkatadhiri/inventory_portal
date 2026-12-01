@@ -1,5 +1,5 @@
 """Sends templated transactional email: registration OTPs (accounts.otp)
-and marketplace lifecycle notifications (marketplace.emails).
+and the app's notification emails.
 
 Every email goes through send_template_email, which never raises — the
 action it's attached to (posting an RFQ, awarding a quote, advancing an
