@@ -452,12 +452,13 @@ class ApiTests(TestCase):
         self.assertEqual(self.client.get("/api/v1/health").json(), {"status": "ok"})
         plans = self.client.get("/api/v1/plans").json()
         self.assertEqual([(p["key"], p["monthly_price_inr"], p["users"], p["light_users"], p["warehouses"], p["support"]) for p in plans],
-                         [("starter", 1500, 3, 5, 1, "Email/chat"), ("growth", 4000, 10, 20, 3, "Phone"),
-                          ("pro", 10000, 25, 50, 10, "Priority")])
+                         [("free", 0, 2, 0, 1, "Email"), ("starter", 1500, 3, 5, 1, "Email/chat"),
+                          ("growth", 4000, 10, 20, 3, "Phone"), ("pro", 10000, 25, 50, 10, "Priority")])
         self.assertEqual({p["extra_light_user_monthly_inr"] for p in plans}, {150})
-        self.assertEqual([p["teams"] for p in plans], [2, 5, None])
-        self.assertNotIn("einvoice", plans[0]["features"])  # an add-on on Starter, not included
-        self.assertIn("einvoice", plans[1]["features"])
+        self.assertEqual([p["teams"] for p in plans], [1, 2, 5, None])
+        self.assertIn("marketplace", plans[0]["features"])  # every plan has the marketplace
+        self.assertNotIn("einvoice", plans[1]["features"])  # an add-on on Starter, not included
+        self.assertIn("einvoice", plans[2]["features"])
         roles = {r["key"]: r for r in self.client.get("/api/v1/roles/defaults").json()}
         self.assertIn("po.create", roles["purchase_manager"]["permissions"])
         self.assertEqual((roles["machine_operator"]["user_type"], roles["accounts"]["user_type"]), ("light", "full"))

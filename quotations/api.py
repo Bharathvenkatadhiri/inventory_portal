@@ -513,7 +513,8 @@ def _rfq_out(rfq, membership, skipped=0):
         'created_by': _name(rfq.created_by),
         'on_marketplace': bool(rfq.marketplace_requirement_id), 'marketplace_quotes_skipped': skipped,
         'actions': {'edit': manage and rfq.status == S.DRAFT, 'send': manage and rfq.status == S.DRAFT,
-                    'publish': manage and rfq.status == S.SENT and not rfq.marketplace_requirement_id,
+                    'publish': (manage and _can(membership, 'marketplace.rfq') and rfq.status == S.SENT
+                                and not rfq.marketplace_requirement_id),
                     'enter_quotes': manage and rfq.status == S.SENT,
                     'award': manage and rfq.status == S.SENT and any(t['lines_quoted'] for t in compare['suppliers']),
                     'cancel': manage and rfq.status in (S.DRAFT, S.SENT)},
@@ -575,8 +576,9 @@ def update_rfq(request, rfq_id: int, payload: RfqIn):
 def publish_rfq(request, rfq_id: int):
     """Puts a sent RFQ on the MakeSetu marketplace too, so suppliers who aren't partners yet can quote."""
     membership = _writer(request)
-    if not _can(membership, 'po.create'):
-        raise HttpError(403, "Your role can't raise purchase orders, so it can't put RFQs on the marketplace.")
+    decision = access.check(membership, 'marketplace.rfq')
+    if not decision:
+        raise HttpError(403, decision.reason)
     try:
         market.publish(membership, _rfq(membership, rfq_id))
     except market.MarketplaceError as exc:

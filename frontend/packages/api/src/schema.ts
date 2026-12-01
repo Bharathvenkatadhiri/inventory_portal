@@ -4153,6 +4153,8 @@ export interface components {
         };
         /** BillingOut */
         BillingOut: {
+            /** Marketplace Usage */
+            marketplace_usage: components["schemas"]["MarketplaceUsageOut"][];
             /** Payments */
             payments: components["schemas"]["PaymentOut"][];
             /** Plans */
@@ -6324,6 +6326,19 @@ export interface components {
             /** Unit Price */
             unit_price: number | string;
         };
+        /** MarketplaceUsageOut */
+        MarketplaceUsageOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Left */
+            left: number | null;
+            /** Limit */
+            limit: number | null;
+            /** Used */
+            used: number;
+        };
         /** MaterialOut */
         MaterialOut: {
             /** Item Code */
@@ -7442,6 +7457,8 @@ export interface components {
             label: string;
             /** Light Users */
             light_users: number | null;
+            /** Marketplace Label */
+            marketplace_label: string;
             /** Message */
             message: string;
             /** Monthly */

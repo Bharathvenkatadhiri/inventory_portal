@@ -64,9 +64,9 @@
 
             <section class="card" aria-labelledby="org-plan">
                 <h2 id="org-plan" class="text-lg font-bold text-navy-900">3. Choose a plan</h2>
-                <p class="mt-1 text-sm text-gray-500">Prices are per company per month, excluding GST. You won't be charged during sign-up.</p>
+                <p class="mt-1 text-sm text-gray-500">Prices are per company per month, excluding GST. You won't be charged during sign-up; Free stays free.</p>
                 {% for error in form.plan.errors %}<p class="mt-2 text-sm text-red-600">{{ error }}</p>{% endfor %}
-                <fieldset class="mt-4 grid gap-3 sm:grid-cols-3">
+                <fieldset class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     <legend class="sr-only">Plan</legend>
                     {% for plan in plans %}
                     <label class="flex cursor-pointer flex-col rounded-lg border border-gray-200 p-4 has-[:checked]:border-accent-500 has-[:checked]:bg-accent-50">
@@ -77,6 +77,7 @@
                         <span class="mt-2 text-lg font-extrabold text-navy-900">&#8377;{{ plan.monthly }}<span class="text-xs font-medium text-gray-500"> / month</span></span>
                         <span class="mt-1 text-xs text-gray-500">{{ plan.users_label }} + {{ plan.light_users_label }} &middot; {{ plan.teams_label }} &middot; {{ plan.warehouses_label }}</span>
                         <span class="mt-2 text-xs text-gray-600">{{ plan.summary }}</span>
+                        <span class="mt-1 text-xs text-gray-500">{{ plan.marketplace_label }}</span>
                     </label>
                     {% endfor %}
                 </fieldset>

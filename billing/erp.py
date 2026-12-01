@@ -55,11 +55,30 @@ def trial_length():
 # --- The subscription and what it allows ---------------------------------------
 
 def start_trial(company, plan, now=None):
+    """A paid plan starts with a free trial; Free is simply active, for good."""
     now = now or timezone.now()
+    if plan == erp.FREE:
+        subscription, _ = Sub.objects.get_or_create(company=company, defaults=_free_fields())
+        return subscription
     subscription, _ = Sub.objects.get_or_create(company=company, defaults={
         'plan': plan, 'status': Sub.TRIALING, 'trial_ends_at': now + trial_length(),
     })
     return subscription
+
+
+def _free_fields():
+    return {'plan': erp.FREE, 'status': Sub.ACTIVE, 'trial_ends_at': None, 'current_period_start': None,
+            'expires_at': None, 'auto_renew': False, 'scheduled_plan': '', 'plan_price': Decimal('0'),
+            'price': Decimal('0'), 'extra_light_users': 0, 'grace_until': None, 'next_retry_at': None,
+            'renewal_attempts': 0}
+
+
+def _to_free(subscription):
+    """Onto Free: no period, nothing to pay, never lapses."""
+    for name, value in _free_fields().items():
+        setattr(subscription, name, value)
+    _set_plan(subscription, erp.FREE)
+    subscription.save()
 
 
 def subscription_for(company):
@@ -71,6 +90,8 @@ def subscription_for(company):
 def is_entitled(subscription, now=None):
     """Whether the organization can use the ERP right now (else read-only)."""
     now = now or timezone.now()
+    if subscription.plan == erp.FREE and subscription.status == Sub.ACTIVE:
+        return True
     if subscription.status == Sub.TRIALING:
         return subscription.trial_ends_at is not None and now < subscription.trial_ends_at
     if subscription.status == Sub.ACTIVE:
@@ -152,6 +173,21 @@ def quote(subscription, plan, now=None):
     company = subscription.company
     total, plan_price, extras = period_price(company, plan)
     order = erp.PLAN_ORDER.index
+    on_free = subscription.plan == erp.FREE and subscription.status == Sub.ACTIVE
+
+    if plan == erp.FREE:
+        if on_free:
+            return Quote('current', plan, message="You're on Free.")
+        if subscription.status == Sub.ACTIVE and is_entitled(subscription, now):
+            if subscription.scheduled_plan == erp.FREE:
+                return Quote('current', plan, message="You'll move to Free when this period ends.")
+            return Quote('schedule', plan, effective_at=subscription.expires_at,
+                         message=f"Move to Free when this period ends on "
+                                 f"{timezone.localtime(subscription.expires_at):%d %b %Y}.")
+        return Quote('free', plan, message="Move to Free now. Nothing is charged; features outside Free become read-only.")
+
+    if on_free:
+        return Quote('new', plan, total, plan_price, extras, message=f"Subscribe to {label} for ₹{total} a month.")
 
     if _in_trial(subscription, now):
         if plan != subscription.plan:
@@ -212,6 +248,9 @@ def change_plan(company, user, plan, return_url_for, now=None):
             _set_plan(subscription, plan)
             subscription.save()
             return None, f"Your trial is now on {label}."
+        if q.action == 'free':
+            _to_free(subscription)
+            return None, "You're now on Free."
         if q.action == 'keep':
             subscription.scheduled_plan = ''
             subscription.save()
@@ -233,7 +272,7 @@ def change_plan(company, user, plan, return_url_for, now=None):
 
 def cancel(company, user):
     subscription = subscription_for(company)
-    if subscription.status != Sub.ACTIVE:
+    if subscription.status != Sub.ACTIVE or subscription.plan == erp.FREE:
         raise BillingError("There's no paid subscription to cancel.")
     subscription.auto_renew = False
     subscription.scheduled_plan = ''
@@ -366,7 +405,7 @@ def run_due(now=None):
     process_subscriptions runs it hourly). Returns counts by outcome."""
     now = now or timezone.now()
     counts = {'erp_trial_reminders': 0, 'erp_lapsed': 0, 'erp_renewed': 0, 'erp_renewal_failed': 0,
-              'erp_retried': 0, 'erp_pending_closed': 0}
+              'erp_retried': 0, 'erp_pending_closed': 0, 'erp_moved_to_free': 0}
 
     soon = now + timedelta(days=TRIAL_REMINDER_DAYS)
     for subscription in Sub.objects.filter(status=Sub.TRIALING, trial_ends_at__gt=now, trial_ends_at__lte=soon):
@@ -384,6 +423,10 @@ def run_due(now=None):
         with transaction.atomic():
             subscription = Sub.objects.select_for_update().select_related('company').get(pk=subscription.pk)
             if subscription.status != Sub.ACTIVE or subscription.expires_at > now:
+                continue
+            if subscription.scheduled_plan == erp.FREE:
+                _to_free(subscription)
+                counts['erp_moved_to_free'] += 1
                 continue
             if not subscription.auto_renew:
                 _lapse(subscription, 'cancelled')

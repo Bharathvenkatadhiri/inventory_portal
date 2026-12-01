@@ -22,7 +22,7 @@ PERMISSIONS = {
 
     'po.create': ("Create purchase orders", 'Purchase', erp.PURCHASE, BUYING),
     'po.approve': ("Approve purchase orders", 'Purchase', erp.APPROVALS, BUYING),
-    'purchase_bill.create': ("Enter purchase bills", 'Purchase', erp.PURCHASE, BUYING),
+    'purchase_bill.create': ("Enter purchase bills", 'Purchase', erp.GST_INVOICING, BUYING),
     'purchase_bill.approve': ("Approve purchase bills", 'Purchase', erp.APPROVALS, BUYING),
 
     'quotation.create': ("Create quotations", 'Sales', erp.SALES, SELLING),
@@ -33,8 +33,8 @@ PERMISSIONS = {
     'stock.issue': ("Issue stock", 'Store', erp.INVENTORY, None),
     'dispatch.post': ("Post dispatches", 'Store', erp.INVENTORY, SELLING),
     'stock.view': ("View stock", 'Store', erp.INVENTORY, None),
-    'items.manage': ("Create and edit items", 'Store', erp.INVENTORY, None),
-    'warehouses.manage': ("Manage warehouses", 'Store', erp.INVENTORY, None),
+    'items.manage': ("Create and edit items", 'Store', erp.MASTERS, None),
+    'warehouses.manage': ("Manage warehouses", 'Store', erp.MASTERS, None),
     'stock.adjust': ("Enter opening stock and stock adjustments", 'Store', erp.INVENTORY, None),
     'gate_entry.record': ("Record gate entries (vehicles in and out)", 'Store', erp.INVENTORY, None),
 
@@ -49,6 +49,12 @@ PERMISSIONS = {
     'job.manage': ("Run job costing: jobs, their costs and margins", 'Production', erp.PRODUCTION_COSTING, None),
 
     'inspection.record': ("Record QC inspections", 'QC', erp.QC, None),
+
+    # The marketplace: a feature of every plan (plans.erp.MARKETPLACE).
+    'marketplace.rfq': ("Post RFQs to the marketplace and find suppliers", 'Marketplace', erp.MARKETPLACE, BUYING),
+    'marketplace.quote': ("Find work on the marketplace and quote", 'Marketplace', erp.MARKETPLACE, SELLING),
+    'marketplace.profile': ("Edit the company's marketplace profile", 'Marketplace', erp.MARKETPLACE, None),
+    'order.progress': ("Post progress, photos and shipment on orders received", 'Marketplace', erp.MARKETPLACE, SELLING),
 
     'invoice.create': ("Raise GST invoices", 'Accounts', erp.GST_INVOICING, SELLING),
     'payment.record': ("Record payments", 'Accounts', erp.GST_INVOICING, None),
@@ -74,23 +80,25 @@ DEFAULT_ROLES = {
     ORG_ADMIN: ("Org Admin", "Manages company settings, people and roles", list(PERMISSIONS), FULL),
     'purchase_manager': ("Purchase Manager", "Creates and approves purchase orders and bills", [
         'po.create', 'po.approve', 'purchase_bill.create', 'purchase_bill.approve', 'stock.view', 'items.manage',
+        'marketplace.rfq',
     ], FULL),
     'purchase_executive': ("Purchase Executive", "Creates purchase orders and enters bills", [
-        'po.create', 'purchase_bill.create', 'stock.view',
+        'po.create', 'purchase_bill.create', 'stock.view', 'marketplace.rfq',
     ], FULL),
     'sales_manager': ("Sales Manager", "Handles and approves quotations and sales orders", [
-        'quotation.create', 'so.create', 'so.approve', 'invoice.create', 'stock.view',
+        'quotation.create', 'so.create', 'so.approve', 'invoice.create', 'stock.view', 'marketplace.quote',
+        'order.progress',
     ], FULL),
     'sales_executive': ("Sales Executive", "Prepares quotations and sales orders", [
-        'quotation.create', 'so.create', 'stock.view',
+        'quotation.create', 'so.create', 'stock.view', 'marketplace.quote',
     ], FULL),
     'store': ("Store / Warehouse", "Receives goods, issues stock and dispatches", [
         'grn.post', 'stock.issue', 'dispatch.post', 'stock.view', 'items.manage', 'warehouses.manage', 'stock.adjust',
-        'job_work.manage',
+        'job_work.manage', 'order.progress',
     ], FULL),
     'production_planner': ("Production Planner", "Maintains BOMs and work orders", [
         'bom.manage', 'production.record', 'work_order.manage', 'stock.view', 'items.manage', 'job_work.manage',
-        'costing.manage', 'maintenance.manage', 'breakdown.report', 'mrp.plan', 'job.manage',
+        'costing.manage', 'maintenance.manage', 'breakdown.report', 'mrp.plan', 'job.manage', 'order.progress',
     ], FULL),
     'accounts': ("Accounts", "Invoices, payments and ledgers", [
         'invoice.create', 'purchase_bill.create', 'purchase_bill.approve', 'payment.record', 'payment.approve',

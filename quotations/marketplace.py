@@ -46,6 +46,10 @@ def publish(membership, rfq):
         raise MarketplaceError("Send the RFQ first; then it can go on the marketplace as well.")
     if rfq.marketplace_requirement_id:
         raise MarketplaceError("This RFQ is already on the marketplace.")
+    from plans import erp, usage
+    allowed = usage.check(rfq.company, erp.RFQS_POSTED)
+    if not allowed:
+        raise MarketplaceError(allowed.reason)
     profile = buyer_profile(rfq.company)
     if profile is None:
         raise MarketplaceError("Your organization has no marketplace buyer profile yet. Set one up on the marketplace first.")

@@ -198,4 +198,4 @@ class PaymentSafetyTests(ERPBillingTestCase):
         data = self.api('get', '/billing').json()
         self.assertEqual(data['subscription']['status'], 'trialing')
         actions = {p['key']: p['action'] for p in data['plans']}
-        self.assertEqual(actions, {'starter': 'subscribe', 'growth': 'switch', 'pro': 'switch'})
+        self.assertEqual(actions, {'free': 'free', 'starter': 'subscribe', 'growth': 'switch', 'pro': 'switch'})

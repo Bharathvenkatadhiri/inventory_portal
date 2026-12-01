@@ -16,6 +16,7 @@ const BUTTON: Record<string, string> = {
   switch: "Switch trial",
   keep: "Keep this plan",
   renew: "Pay and renew",
+  free: "Move to Free",
 };
 
 const RETURN_MESSAGES: Record<string, { tone: "green" | "amber" | "red"; text: string }> = {
@@ -50,7 +51,8 @@ export function BillingPage() {
 
   if (billing.isLoading) return <Loading />;
   if (billing.error || !billing.data) return <ErrorText error={billing.error} />;
-  const { subscription: sub, plans, payments, seats } = billing.data;
+  const { subscription: sub, plans, payments, seats, marketplace_usage: usage } = billing.data;
+  const onFree = sub.plan === "free" && sub.status === "active";
 
   return (
     <div className="space-y-6">
@@ -67,7 +69,8 @@ export function BillingPage() {
         </div>
         <p className="mt-2 text-sm text-gray-600">
           {sub.status === "trialing" && `Free trial until ${day(sub.trial_ends_at)}. Pay before then to keep making changes afterwards.`}
-          {sub.status === "active" && (sub.auto_renew
+          {onFree && "Free for good: the marketplace, and orders for the work you find there. Upgrade for stock, GST invoicing, production and more."}
+          {sub.status === "active" && !onFree && (sub.auto_renew
             ? `Paid until ${day(sub.expires_at)}. Renews automatically for about ${rupees(sub.next_amount)}.`
             : `Paid until ${day(sub.expires_at)}. It won't renew.`)}
           {sub.status === "past_due" && `The renewal couldn't be charged. You can keep working until ${day(sub.grace_until)}.`}
@@ -85,7 +88,7 @@ export function BillingPage() {
           </div>
           <div><dt className="text-xs text-gray-500">Next charge</dt><dd className="font-semibold">{rupees(sub.next_amount)}</dd></div>
         </dl>
-        {sub.status === "active" ? (
+        {sub.status === "active" && !onFree ? (
           <div className="mt-4 border-t border-gray-100 pt-4">
             {sub.auto_renew ? (
               <button type="button" className="btn-link text-red-700" disabled={cancel.isPending} onClick={() => cancel.mutate()}>Cancel automatic renewal</button>
@@ -96,7 +99,25 @@ export function BillingPage() {
         ) : null}
       </Card>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <Card title="Marketplace this month" description="What your plan includes each calendar month. Counts start again on the 1st.">
+        <dl className="grid gap-4 sm:grid-cols-3">
+          {usage.map((u) => (
+            <div key={u.key}>
+              <dt className="text-xs text-gray-500">{u.label}</dt>
+              <dd className="mt-1 text-lg font-semibold tabular-nums">
+                {u.used}{u.limit === null ? <span className="text-sm font-normal text-gray-500"> · no limit</span> : <span className="text-sm font-normal text-gray-500"> of {u.limit}</span>}
+              </dd>
+              {u.limit !== null ? (
+                <div className="mt-2 h-1.5 rounded-full bg-gray-100" aria-hidden="true">
+                  <div className={`h-1.5 rounded-full ${u.left === 0 ? "bg-red-500" : "bg-accent-500"}`} style={{ width: `${Math.min(100, (u.used / Math.max(u.limit, 1)) * 100)}%` }} />
+                </div>
+              ) : null}
+            </div>
+          ))}
+        </dl>
+      </Card>
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {plans.map((plan) => (
           <PlanCard key={plan.key} plan={plan} current={plan.key === sub.plan} busy={choose.isPending} onChoose={() => choose.mutate(plan.key)} />
         ))}
@@ -157,6 +178,7 @@ function PlanCard({ plan, current, busy, onChoose }: { plan: PlanChoice; current
       </div>
       <p className="mt-2 text-2xl font-extrabold">{rupees(plan.monthly)}<span className="text-sm font-medium text-gray-500"> / month</span></p>
       <p className="mt-1 text-xs text-gray-500">{limits}</p>
+      <p className="mt-1 text-xs text-gray-500">{plan.marketplace_label}</p>
       <p className="mt-3 flex-1 text-sm text-gray-600">{plan.message}</p>
       {label ? (
         <button type="button" className={`${current ? "btn-primary" : "btn-secondary"} mt-4 w-full`} disabled={busy} onClick={onChoose}>

@@ -1761,6 +1761,13 @@
       },
       "BillingOut": {
         "properties": {
+          "marketplace_usage": {
+            "items": {
+              "$ref": "#/components/schemas/MarketplaceUsageOut"
+            },
+            "title": "Marketplace Usage",
+            "type": "array"
+          },
           "payments": {
             "items": {
               "$ref": "#/components/schemas/PaymentOut"
@@ -1786,7 +1793,8 @@
           "subscription",
           "plans",
           "payments",
-          "seats"
+          "seats",
+          "marketplace_usage"
         ],
         "title": "BillingOut",
         "type": "object"
@@ -8610,6 +8618,53 @@
         "title": "MarketplaceAwardOut",
         "type": "object"
       },
+      "MarketplaceUsageOut": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Left"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit"
+          },
+          "used": {
+            "title": "Used",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "used",
+          "limit",
+          "left"
+        ],
+        "title": "MarketplaceUsageOut",
+        "type": "object"
+      },
       "MaterialOut": {
         "properties": {
           "item_code": {
@@ -12276,6 +12331,10 @@
             ],
             "title": "Light Users"
           },
+          "marketplace_label": {
+            "title": "Marketplace Label",
+            "type": "string"
+          },
           "message": {
             "title": "Message",
             "type": "string"
@@ -12326,6 +12385,7 @@
           "light_users",
           "teams",
           "warehouses",
+          "marketplace_label",
           "action",
           "amount",
           "message"
