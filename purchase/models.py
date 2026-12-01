@@ -190,3 +190,17 @@ class PurchaseBillLine(models.Model):
 
     class Meta:
         ordering = ['bill', 'order_line__position', 'id']
+
+
+class SupplierRating(models.Model):
+    """The buyer's rating of a supplier on a completed purchase order, shown on
+    the partner and in Discover."""
+    order = models.OneToOneField(PurchaseOrder, on_delete=models.CASCADE, related_name='rating')
+    supplier = models.ForeignKey('accounts.Company', on_delete=models.CASCADE, related_name='ratings_received')
+    stars = models.PositiveSmallIntegerField()  # 1-5
+    comment = models.CharField(max_length=500, blank=True)
+    rated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.CheckConstraint(condition=models.Q(stars__gte=1, stars__lte=5), name='rating_one_to_five')]

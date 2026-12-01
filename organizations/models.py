@@ -313,3 +313,50 @@ class BusinessRelationship(models.Model):
 
     def __str__(self):
         return f"{self.buyer} buys from {self.supplier} ({self.get_status_display()})"
+
+
+class MarketplaceProfile(models.Model):
+    """How an organization appears on the MakeSetu marketplace: in Discover
+    for buyers, and for matching RFQs to it in Find work. One per
+    organization; machines come from Production (production.Machine)."""
+    company = models.OneToOneField('accounts.Company', on_delete=models.CASCADE, related_name='marketplace_profile')
+    listed = models.BooleanField(default=True)  # shown in Discover
+    about = models.TextField(blank=True)
+    website = models.URLField(blank=True)
+    year_founded = models.PositiveSmallIntegerField(null=True, blank=True)
+    employees = models.CharField(max_length=20, blank=True)       # e.g. 50-100
+    annual_turnover = models.CharField(max_length=30, blank=True)  # e.g. 5-10 crore
+    capacity = models.CharField(max_length=300, blank=True)       # in their words: shifts, tonnage, volumes
+    minimum_order_quantity = models.PositiveIntegerField(null=True, blank=True)
+    typical_lead_time_days = models.PositiveSmallIntegerField(null=True, blank=True)
+    capabilities = models.ManyToManyField('accounts.ManufacturingTech', blank=True, related_name='+')
+    materials = models.ManyToManyField('accounts.MaterialCapability', blank=True, related_name='+')
+    contact_name = models.CharField(max_length=100, blank=True)
+    contact_role = models.CharField(max_length=100, blank=True)
+    contact_phone = models.CharField(max_length=20, blank=True)
+    contact_email = models.EmailField(blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"Marketplace profile of {self.company}"
+
+
+class MarketplacePhoto(models.Model):
+    profile = models.ForeignKey(MarketplaceProfile, on_delete=models.CASCADE, related_name='photos')
+    image = models.ImageField(upload_to='marketplace/photos/')
+    caption = models.CharField(max_length=150, blank=True)
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['uploaded_at', 'id']
+
+
+class MarketplaceCertification(models.Model):
+    profile = models.ForeignKey(MarketplaceProfile, on_delete=models.CASCADE, related_name='certifications')
+    name = models.CharField(max_length=100)  # ISO 9001:2015, IATF 16949...
+    valid_until = models.DateField(null=True, blank=True)
+    document = models.FileField(upload_to='marketplace/certifications/', blank=True)
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['name', 'id']

@@ -7,9 +7,8 @@ records that make it up, so there's no counter to drift:
 - Matched RFQs in Find work: marketplace RFQs delivered to it this month.
 - Quotes sent: quotes it submitted on the marketplace this month.
 
-The counting lives here only. Until the marketplace's tables are rebuilt onto
-the ERP's (marketplace unification, phase 2) it reads the current marketplace
-models; then only these functions change.
+The counting lives here only, on the ERP's own records: Rfq.published_at,
+RfqDelivery and RfqSupplier.via_marketplace.
 """
 from dataclasses import dataclass
 
@@ -37,13 +36,13 @@ def used(company, key, now=None):
     start = month_start(now)
     if key == erp.RFQS_POSTED:
         from quotations.models import Rfq
-        return Rfq.objects.filter(company=company, marketplace_requirement__created_at__gte=start).count()
+        return Rfq.objects.filter(company=company, published_at__gte=start).count()
     if key == erp.RFQS_RECEIVED:
-        from plans.models import RFQReceipt
-        return RFQReceipt.objects.filter(supplier__company=company, received_at__gte=start).count()
+        from quotations.models import RfqDelivery
+        return RfqDelivery.objects.filter(company=company, delivered_at__gte=start).count()
     if key == erp.QUOTES_SENT:
-        from marketplace.models import Quote
-        return Quote.objects.filter(supplier__company=company, submitted_at__gte=start, is_deleted=False).count()
+        from quotations.models import RfqSupplier
+        return RfqSupplier.objects.filter(supplier=company, via_marketplace=True, quoted_at__gte=start).count()
     raise ValueError(f"Unknown marketplace limit {key!r}")
 
 

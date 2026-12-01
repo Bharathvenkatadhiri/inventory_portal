@@ -19,8 +19,19 @@ class SalesOrder(TaxTotals):
         CLOSED = 'closed', 'Closed'
         CANCELLED = 'cancelled', 'Cancelled'
 
+    class Stage(models.TextChoices):
+        CONFIRMED = 'confirmed', 'Order confirmed'
+        MATERIAL = 'material_received', 'Material received'
+        MACHINING = 'machining', 'Machining'
+        FINISHING = 'finishing_qc', 'Finishing and QC'
+        DISPATCHED = 'dispatched', 'Dispatched'
+        DELIVERED = 'delivered', 'Delivered'
+
     company = models.ForeignKey('accounts.Company', on_delete=models.CASCADE, related_name='sales_orders')
     customer = models.ForeignKey('accounts.Company', on_delete=models.PROTECT, related_name='sales_orders_placed')
+    # Where the work is, as the customer sees it on their PO (order progress). Moved on by
+    # production, QC and dispatches, or set by hand.
+    stage = models.CharField(max_length=20, choices=Stage.choices, default=Stage.CONFIRMED)
     number = models.CharField(max_length=30)
     status = models.CharField(max_length=24, choices=Status.choices, default=Status.DRAFT)
     order_date = models.DateField()
@@ -82,6 +93,9 @@ class Dispatch(models.Model):
     dispatch_date = models.DateField()
     vehicle_number = models.CharField(max_length=20, blank=True)
     transporter = models.CharField(max_length=100, blank=True)
+    # A courier consignment, for the customer to track.
+    courier = models.CharField(max_length=60, blank=True)
+    tracking_number = models.CharField(max_length=60, blank=True)
     notes = models.CharField(max_length=300, blank=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name='+')
     created_at = models.DateTimeField(auto_now_add=True)
@@ -149,3 +163,16 @@ class SalesInvoiceLine(models.Model):
 
     class Meta:
         ordering = ['invoice', 'order_line__position', 'id']
+
+
+class OrderUpdate(models.Model):
+    """A note or photo the supplier posts on an order; the customer sees it on their PO."""
+    order = models.ForeignKey(SalesOrder, on_delete=models.CASCADE, related_name='updates')
+    note = models.TextField(blank=True)
+    photo = models.ImageField(upload_to='orders/updates/', blank=True)
+    stage = models.CharField(max_length=20, blank=True)  # the stage it moved the order to, if any
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at', '-id']

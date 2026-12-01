@@ -71,7 +71,9 @@ def publish(membership, rfq):
         line.marketplace_part = part
         line.save(update_fields=['marketplace_part'])
     rfq.marketplace_requirement = requirement
-    rfq.save(update_fields=['marketplace_requirement'])
+    rfq.published_at = timezone.now()
+    rfq.audience = Rfq.Audience.BOTH
+    rfq.save(update_fields=['marketplace_requirement', 'published_at', 'audience'])
     return requirement
 
 
@@ -119,7 +121,7 @@ def sync(rfq):
             days = quote.lead_time_value or None
             if days and quote.lead_time_unit == 'weeks':
                 days *= 7
-            invite.marketplace_quote = quote
+            invite.marketplace_quote, invite.via_marketplace = quote, True
             invite.their_reference = f"Marketplace quote #{quote.pk}"
             invite.valid_until, invite.delivery_days = quote.valid_until, days
             invite.remarks = (f"Via the marketplace. Tooling ₹{quote.tooling_cost} extra." if quote.tooling_cost else "Via the marketplace.")

@@ -9,6 +9,11 @@
   we need. Each supplier's quote is entered by the supplier (on MakeSetu)
   or by us (from their email or letter); the quotes are compared line by
   line, and awarding them makes draft purchase orders.
+- An RFQ's audience can include the MakeSetu marketplace: then any
+  manufacturer whose profile matches can find it (Sales → Find work) and
+  quote, and its quotes sit in the same comparison (marketplace
+  unification). Drawings, technology and material on its lines, and an NDA,
+  tell them what's wanted.
 
 Changes go through quotations.services.
 """
@@ -107,6 +112,17 @@ class Rfq(models.Model):
     awarded_at = models.DateTimeField(null=True, blank=True)
     # Also published on the marketplace (quotations.marketplace), so
     # suppliers who aren't partners can quote.
+    class Audience(models.TextChoices):
+        PARTNERS = 'partners', 'My partners'
+        MARKETPLACE = 'marketplace', 'The marketplace'
+        BOTH = 'both', 'Partners and the marketplace'
+
+    audience = models.CharField(max_length=12, choices=Audience.choices, default=Audience.PARTNERS)
+    # When it went on the marketplace (counts against the plan's monthly RFQs: plans.usage).
+    published_at = models.DateTimeField(null=True, blank=True)
+    # Suppliers must accept this before they see drawings and notes (RfqNdaAcceptance).
+    nda_required = models.BooleanField(default=False)
+    nda_text = models.TextField(blank=True)
     marketplace_requirement = models.OneToOneField('marketplace.Requirement', on_delete=models.SET_NULL, null=True, blank=True,
                                                    related_name='erp_rfq')
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name='+')
@@ -131,6 +147,10 @@ class RfqLine(models.Model):
     # Awarded to (one supplier per line).
     awarded_to = models.ForeignKey('RfqSupplier', on_delete=models.SET_NULL, null=True, blank=True, related_name='awarded_lines')
     marketplace_part = models.ForeignKey('marketplace.RequirementPart', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    # What the marketplace needs to know to quote (and to match it to manufacturers).
+    technology = models.CharField(max_length=60, blank=True)   # turning, milling, casting, sheet metal...
+    material = models.CharField(max_length=60, blank=True)
+    drawing = models.FileField(upload_to='rfq/drawings/', blank=True)
 
     class Meta:
         ordering = ['rfq', 'position', 'id']
@@ -160,6 +180,15 @@ class RfqSupplier(models.Model):
     purchase_order = models.ForeignKey('purchase.PurchaseOrder', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     # The quote came in through the marketplace (quotations.marketplace.sync).
     marketplace_quote = models.ForeignKey('marketplace.Quote', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    # Quoted through the marketplace rather than invited as a partner (counts against the
+    # supplier's monthly quotes: plans.usage).
+    via_marketplace = models.BooleanField(default=False)
+    tooling_cost = models.DecimalField(max_digits=14, decimal_places=2, default=0)  # one-time, before GST
+    quote_file = models.FileField(upload_to='rfq/quotes/', blank=True)
+    # The buyer asked for a better offer; cleared when the supplier revises.
+    revision_requested_at = models.DateTimeField(null=True, blank=True)
+    revision_note = models.CharField(max_length=300, blank=True)
+    revised_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ['rfq', 'id']
@@ -174,3 +203,41 @@ class RfqQuoteLine(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=['invite', 'line'], name='one_quote_per_rfq_line')]
+
+
+class RfqQuoteRevision(models.Model):
+    """A supplier's quote as it stood before a revision the buyer had seen:
+    terms and each line's rate."""
+    invite = models.ForeignKey(RfqSupplier, on_delete=models.CASCADE, related_name='revisions')
+    snapshot = models.JSONField()
+    changed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+
+
+class RfqNdaAcceptance(models.Model):
+    """A supplier organization accepted an RFQ's NDA (and may see its drawings)."""
+    rfq = models.ForeignKey(Rfq, on_delete=models.CASCADE, related_name='nda_acceptances')
+    company = models.ForeignKey('accounts.Company', on_delete=models.CASCADE, related_name='+')
+    accepted_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name='+')
+    accepted_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['rfq', 'company'], name='rfq_nda_once')]
+
+
+class RfqDelivery(models.Model):
+    """A marketplace RFQ shown to a manufacturer in Find work, with how well it
+    matched. Counts against the plan's monthly matched RFQs (plans.usage)."""
+    rfq = models.ForeignKey(Rfq, on_delete=models.CASCADE, related_name='deliveries')
+    company = models.ForeignKey('accounts.Company', on_delete=models.CASCADE, related_name='rfq_deliveries')
+    match_score = models.PositiveSmallIntegerField(default=0)  # 0-100
+    delivered_at = models.DateTimeField(auto_now_add=True)
+    declined_at = models.DateTimeField(null=True, blank=True)
+    decline_reason = models.CharField(max_length=300, blank=True)
+
+    class Meta:
+        ordering = ['-delivered_at', '-id']
+        constraints = [models.UniqueConstraint(fields=['rfq', 'company'], name='rfq_delivered_once')]
