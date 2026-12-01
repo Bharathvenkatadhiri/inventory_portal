@@ -7,6 +7,13 @@ services:
       - "5432:5432"   # so you can psql/DB-browser into it from the host
 
   web:
+    build:
+      context: .
+      args:
+        REQUIREMENTS: requirements-dev.txt   # pytest and linters in the dev image
+    # The bind-mounted source belongs to your host user; dev runs as root so it can write
+    # migrations and media there. Production images run as the unprivileged user.
+    user: root
     command: python manage.py runserver 0.0.0.0:8000
     volumes:
       - .:/app        # live code reload — edits on the host show up immediately
@@ -14,5 +21,10 @@ services:
       - "8000:8000"
 
   worker:
+    build:
+      context: .
+      args:
+        REQUIREMENTS: requirements-dev.txt
+    user: root
     volumes:
       - .:/app        # same code as web; restart the worker to pick up task changes

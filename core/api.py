@@ -58,7 +58,19 @@ def batch_error(request, exc):
 
 @api.get("/health", auth=None, tags=["platform"])
 def health(request):
+    """Liveness: the process answers. Touches nothing else, so a slow database
+    doesn't get healthy web containers restarted."""
     return {"status": "ok"}
+
+
+@api.get("/health/ready", auth=None, tags=["platform"])
+def ready(request):
+    """Readiness (core.health): database up and migrated, cache, job broker. 200, else 503."""
+    from core.health import readiness
+
+    healthy, checks = readiness()
+    return api.create_response(request, {'status': 'ok' if healthy else 'unavailable', 'checks': checks},
+                               status=200 if healthy else 503)
 
 
 api.add_router("/", "organizations.api.router")

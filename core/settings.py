@@ -57,6 +57,8 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    # Answers /healthz and /readyz before host checks and the HTTPS redirect (probes come by IP over HTTP).
+    "core.health.HealthCheckMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -383,3 +385,44 @@ CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 # Don't let a request hang on a broker that's down: give up quickly and
 # send inline (core.tasks.queue_template_email).
 CELERY_BROKER_TRANSPORT_OPTIONS = {"max_retries": 1, "interval_start": 0, "interval_step": 0.2, "interval_max": 0.5}
+
+# Scheduled jobs, run by Celery beat (exactly ONE beat process per deployment:
+# docker-compose.prod.yml's `beat` service). Each runs a management command
+# through core.tasks.run_scheduled, which skips a run while the last one is
+# still going. Without a broker nothing is scheduled: run the commands from
+# cron instead (docs/DEPLOYMENT.md).
+from celery.schedules import crontab  # noqa: E402
+
+CELERY_BEAT_SCHEDULE = {
+    # Expiry reminders, renewals, retries, grace periods, stale checkouts.
+    "process-subscriptions": {"task": "core.tasks.run_scheduled", "schedule": crontab(minute=5),
+                              "args": ["process_subscriptions"]},
+    # Daily RFQ digest for suppliers on basic alerts.
+    "send-rfq-digests": {"task": "core.tasks.run_scheduled", "schedule": crontab(hour=7, minute=0),
+                         "args": ["send_rfq_digests"]},
+    # Off-site logical backup of the database (core.management.commands.backup_database),
+    # when BACKUP_BUCKET is set.
+    "backup-database": {"task": "core.tasks.run_scheduled", "schedule": crontab(hour=2, minute=30),
+                        "args": ["backup_database"]},
+}
+
+# --- Error monitoring (Sentry) ------------------------------------------------
+# Set SENTRY_DSN to report unhandled errors from web requests and background
+# jobs. No personal data is sent (send_default_pii off); request bodies aren't
+# sent either.
+SENTRY_DSN = env("SENTRY_DSN", default="")
+SENTRY_ENVIRONMENT = env("SENTRY_ENVIRONMENT", default="development" if DEBUG else "production")
+SENTRY_TRACES_SAMPLE_RATE = env.float("SENTRY_TRACES_SAMPLE_RATE", default=0.0)
+if SENTRY_DSN:
+    from core.monitoring import init_sentry  # noqa: E402
+
+    init_sentry(SENTRY_DSN, SENTRY_ENVIRONMENT, SENTRY_TRACES_SAMPLE_RATE)
+
+# --- Database backups ------------------------------------------------------------
+# backup_database dumps the database (pg_dump, custom format) to this S3 bucket
+# under BACKUP_PREFIX, keeping BACKUP_KEEP_DAYS of them. A managed database's own
+# automated backups and point-in-time recovery stay the first line; this is the
+# off-site copy, and the only backup for the bundled Postgres of the test stack.
+BACKUP_BUCKET = env("BACKUP_BUCKET", default="")
+BACKUP_PREFIX = env("BACKUP_PREFIX", default="db-backups/")
+BACKUP_KEEP_DAYS = env.int("BACKUP_KEEP_DAYS", default=30)

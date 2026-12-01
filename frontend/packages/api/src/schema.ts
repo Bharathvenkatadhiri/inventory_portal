@@ -585,8 +585,32 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Health */
+        /**
+         * Health
+         * @description Liveness: the process answers. Touches nothing else, so a slow database
+         *     doesn't get healthy web containers restarted.
+         */
         get: operations["core_api_health"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/ready": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ready
+         * @description Readiness (core.health): database up and migrated, cache, job broker. 200, else 503.
+         */
+        get: operations["core_api_ready"];
         put?: never;
         post?: never;
         delete?: never;
@@ -9778,6 +9802,24 @@ export interface operations {
         };
     };
     core_api_health: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    core_api_ready: {
         parameters: {
             query?: never;
             header?: never;

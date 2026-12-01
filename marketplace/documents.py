@@ -228,8 +228,10 @@ def _issue(order, kind):
         return OrderDocument.objects.get(order=order, kind=kind)
     logger.info("%s %s issued for order #%s", document.get_kind_display(), document.number, order.billno)
     # Render once the surrounding transaction (e.g. the award) commits, so a
-    # rollback can't leave a PDF behind for a document that doesn't exist.
-    transaction.on_commit(lambda: ensure_pdf(document))
+    # rollback can't leave a PDF behind for a document that doesn't exist; on a
+    # worker, so the award doesn't wait for it (inline when there's no broker).
+    from core.tasks import queue_order_document
+    transaction.on_commit(lambda: queue_order_document(document.pk))
     return document
 
 

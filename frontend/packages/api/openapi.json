@@ -18795,6 +18795,7 @@
     },
     "/api/v1/health": {
       "get": {
+        "description": "Liveness: the process answers. Touches nothing else, so a slow database\ndoesn't get healthy web containers restarted.",
         "operationId": "core_api_health",
         "parameters": [],
         "responses": {
@@ -18803,6 +18804,22 @@
           }
         },
         "summary": "Health",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/api/v1/health/ready": {
+      "get": {
+        "description": "Readiness (core.health): database up and migrated, cache, job broker. 200, else 503.",
+        "operationId": "core_api_ready",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "summary": "Ready",
         "tags": [
           "platform"
         ]
