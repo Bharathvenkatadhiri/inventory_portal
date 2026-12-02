@@ -11,6 +11,7 @@ import { useItems, useWarehouses } from "../inventory/InventoryLayout";
 import { QuoteFields, quoteBody, type QuoteTerms } from "../sales/RfqsReceivedPage";
 import { ReasonModal, StatusBadge, todayIso } from "./PurchaseLayout";
 import { MessageButton } from "../../components/Messaging";
+import { useMarketplaceOptions } from "../settings/MarketplaceProfilePage";
 
 type Rfq = Schemas["RfqOut"];
 type Invite = Schemas["RfqInviteOut"];
@@ -72,6 +73,7 @@ export function RfqsPage() {
 export function RfqDetailPage() {
   const { rfqId } = useParams({ strict: false }) as { rfqId: string };
   const rfq = useRfq(rfqId);
+  const can = useCan();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [entering, setEntering] = useState<Invite | null>(null);
@@ -133,6 +135,10 @@ export function RfqDetailPage() {
       />
       <ErrorText error={act.error ?? award.error} />
       {r.cancel_reason ? <Notice tone="red">Cancelled: {r.cancel_reason}</Notice> : null}
+      {r.nda_required ? <Notice tone="amber">Suppliers accept your NDA before they see the drawings or quote.</Notice> : null}
+      {r.status === "sent" && can("marketplace.rfq") ? (
+        <p className="text-sm text-gray-600">Looking for more suppliers? <Link to="/partners/discover" search={{ rfq: r.id }} className="btn-link">Find manufacturers on the marketplace</Link> and ask them to quote.</p>
+      ) : null}
       {r.on_marketplace && r.status === "sent" ? (
         <Notice tone="navy">
           On the MakeSetu marketplace too: quotes from suppliers there show up below as they come in. Awarding to a marketplace supplier makes them a partner.
@@ -187,6 +193,8 @@ export function RfqDetailPage() {
               <tr key={line.id}>
                 <td className="table-cell text-sm">{quantity(line.quantity, line.unit)} {line.item_name} <span className="text-gray-500">{line.item_code}</span>
                   {line.description ? <p className="text-xs text-gray-500">{line.description}</p> : null}
+                  {line.technology_label || line.material_label ? <p className="text-xs text-gray-500">{[line.technology_label, line.material_label].filter(Boolean).join(" · ")}</p> : null}
+                  <LineDrawing rfq={r} line={line} onChange={refresh} />
                   {line.awarded_to ? <Badge tone="green">Awarded to {name(line.awarded_to)}</Badge> : null}</td>
                 {r.suppliers.map((s) => {
                   const o = offers.find((x) => x.invite_id === s.id);
@@ -226,6 +234,42 @@ export function RfqDetailPage() {
           send={async (reason) => { refresh(unwrap(await api.POST("/api/v1/rfqs/{rfq_id}/cancel", { ...path, body: { reason } }))); setCancelling(false); }} />
       ) : null}
     </div>
+  );
+}
+
+function LineDrawing({ rfq, line, onChange }: { rfq: Rfq; line: Rfq["lines"][number]["line"]; onChange: (r: Rfq) => void }) {
+  const path = { params: { path: { rfq_id: rfq.id, line_id: line.id } } };
+  const upload = useMutation({
+    mutationFn: async (file: File) => {
+      const form = new FormData();
+      form.append("file", file);
+      return unwrap(await api.POST("/api/v1/rfqs/{rfq_id}/lines/{line_id}/drawing", {
+        ...path, body: form as unknown as { file: string }, bodySerializer: (b) => b as unknown as FormData,
+      }));
+    },
+    onSuccess: onChange,
+  });
+  const remove = useMutation({
+    mutationFn: async () => unwrap(await api.DELETE("/api/v1/rfqs/{rfq_id}/lines/{line_id}/drawing", path)),
+    onSuccess: onChange,
+  });
+  if (!line.drawing_url && !rfq.actions.drawings) return null;
+  return (
+    <span className="mt-1 flex flex-wrap items-center gap-3 text-xs">
+      {line.drawing_url ? <a href={line.drawing_url} className="btn-link text-xs">Drawing</a> : null}
+      {rfq.actions.drawings ? (
+        <label className="btn-link cursor-pointer text-xs">
+          {upload.isPending ? "Uploading…" : line.drawing_url ? "Replace drawing" : "Attach drawing"}
+          <input type="file" className="sr-only" accept=".pdf,.png,.jpg,.jpeg,.step,.stp,.iges,.igs,.stl,.dxf,.dwg,.zip" onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) upload.mutate(file);
+            e.target.value = "";
+          }} />
+        </label>
+      ) : null}
+      {rfq.actions.drawings && line.drawing_url ? <button type="button" className="text-red-700 hover:underline" onClick={() => remove.mutate()}>Remove</button> : null}
+      {upload.error || remove.error ? <span className="text-red-700">{String((upload.error ?? remove.error) as Error)}</span> : null}
+    </span>
   );
 }
 
@@ -291,9 +335,14 @@ function AddSupplier({ rfq, onClose, onSaved }: { rfq: Rfq; onClose: () => void;
   );
 }
 
-type Line = { key: number; item_id: number | null; quantity: string; description: string };
+type Line = { key: number; id: number | null; item_id: number | null; quantity: string; description: string; technology: string; material: string };
 let nextKey = 1;
-const blankLine = (): Line => ({ key: nextKey++, item_id: null, quantity: "", description: "" });
+const blankLine = (): Line => ({ key: nextKey++, id: null, item_id: null, quantity: "", description: "", technology: "", material: "" });
+const AUDIENCES = [
+  { key: "partners", label: "My partners", hint: "Only the suppliers you choose below." },
+  { key: "both", label: "Partners and the marketplace", hint: "The suppliers you choose, and any company on MakeSetu that makes this." },
+  { key: "marketplace", label: "The marketplace", hint: "Any company on MakeSetu that makes this; no suppliers to choose." },
+] as const;
 
 /** New (/purchase/rfqs/new) or a draft (/purchase/rfqs/:id/edit). */
 export function RfqEditor() {
@@ -319,15 +368,26 @@ function RfqForm({ rfq }: { rfq: Rfq | null }) {
   const [requiredBy, setRequiredBy] = useState(rfq?.required_by ?? "");
   const [notes, setNotes] = useState(rfq?.notes ?? "");
   const [chosen, setChosen] = useState<number[]>(rfq ? rfq.suppliers.map((s) => s.supplier.id) : []);
-  const [lines, setLines] = useState<Line[]>(rfq ? rfq.lines.map(({ line }) => ({ key: nextKey++, item_id: line.item_id, quantity: String(Number(line.quantity)), description: line.description })) : [blankLine()]);
+  const [lines, setLines] = useState<Line[]>(rfq ? rfq.lines.map(({ line }) => ({
+    key: nextKey++, id: line.id, item_id: line.item_id, quantity: String(Number(line.quantity)), description: line.description,
+    technology: line.technology, material: line.material,
+  })) : [blankLine()]);
+  const can = useCan();
+  const options = useMarketplaceOptions();
+  const [audience, setAudience] = useState<string>(rfq?.audience ?? "partners");
+  const [ndaRequired, setNdaRequired] = useState(rfq?.nda_required ?? false);
+  const [ndaText, setNdaText] = useState(rfq?.nda_text ?? "");
+  const onMarketplace = audience !== "partners";
   const warehouseId = shipTo ?? stores.find((w) => w.is_default)?.id ?? stores[0]?.id ?? null;
   const setLine = (key: number, patch: Partial<Line>) => setLines(lines.map((l) => (l.key === key ? { ...l, ...patch } : l)));
   const save = useMutation({
     mutationFn: async () => {
       const body = {
         title, ship_to_id: warehouseId!, rfq_date: rfq?.rfq_date ?? todayIso(), respond_by: respondBy || null, required_by: requiredBy || null, notes,
-        supplier_ids: chosen,
-        lines: lines.filter((l) => l.item_id !== null).map((l) => ({ item_id: l.item_id!, quantity: l.quantity, description: l.description })),
+        supplier_ids: audience === "marketplace" ? [] : chosen, audience, nda_required: ndaRequired, nda_text: ndaRequired ? ndaText : "",
+        lines: lines.filter((l) => l.item_id !== null).map((l) => ({
+          id: l.id, item_id: l.item_id!, quantity: l.quantity, description: l.description, technology: l.technology, material: l.material,
+        })),
       };
       return rfq ? unwrap(await api.PUT("/api/v1/rfqs/{rfq_id}", { params: { path: { rfq_id: rfq.id } }, body }))
         : unwrap(await api.POST("/api/v1/rfqs", { body }));
@@ -339,7 +399,8 @@ function RfqForm({ rfq }: { rfq: Rfq | null }) {
     },
   });
   if (suppliers.isLoading || items.isLoading || warehouses.isLoading) return <Loading />;
-  const ready = title.trim() && warehouseId !== null && lines.some((l) => l.item_id !== null && Number(l.quantity) > 0);
+  const ready = title.trim() && warehouseId !== null && lines.some((l) => l.item_id !== null && Number(l.quantity) > 0)
+    && (!ndaRequired || ndaText.trim() !== "");
   return (
     <div className="space-y-6">
       <PageHeader title={rfq ? `Edit ${rfq.number}` : "New request for quotation"} description="Saved as a draft. Send it from the RFQ page; suppliers on MakeSetu get it straight away." />
@@ -373,6 +434,16 @@ function RfqForm({ rfq }: { rfq: Rfq | null }) {
                       {activeItems.map((i) => <option key={i.id} value={i.id}>{i.code} · {i.name}</option>)}
                     </select>
                     <input className="field-input mt-1 text-xs" placeholder="Specification, grade, drawing number…" aria-label={`Specification, line ${index + 1}`} value={l.description} maxLength={200} onChange={(e) => setLine(l.key, { description: e.target.value })} />
+                    <div className="mt-1 grid gap-1 sm:grid-cols-2">
+                      <select className="field-input text-xs" aria-label={`Process, line ${index + 1}`} value={l.technology} onChange={(e) => setLine(l.key, { technology: e.target.value })}>
+                        <option value="">Process (optional)</option>
+                        {options.processes.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
+                      </select>
+                      <select className="field-input text-xs" aria-label={`Material, line ${index + 1}`} value={l.material} onChange={(e) => setLine(l.key, { material: e.target.value })}>
+                        <option value="">Material (optional)</option>
+                        {options.materials.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
+                      </select>
+                    </div>
                   </td>
                   <td className="table-cell"><div className="flex items-center gap-1">
                     <input className="field-input" inputMode="decimal" aria-label={`Quantity, line ${index + 1}`} value={l.quantity} onChange={(e) => setLine(l.key, { quantity: e.target.value })} />
@@ -385,8 +456,39 @@ function RfqForm({ rfq }: { rfq: Rfq | null }) {
           </tbody>
         </table>
         <button type="button" className="btn-link mt-3" onClick={() => setLines([...lines, blankLine()])}>+ Add a line</button>
+        <p className="mt-2 text-xs text-gray-500">The process and material decide which manufacturers the RFQ is matched to on the marketplace. Attach drawings on the RFQ page once it's saved.</p>
       </Card>
-      <Card title="Suppliers to ask" description="Up to 10. Suppliers not on MakeSetu can be sent the PDF.">
+      <Card title="Who it goes to">
+        <fieldset className="grid gap-2 sm:grid-cols-3">
+          <legend className="sr-only">Who it goes to</legend>
+          {AUDIENCES.map((a) => {
+            const disabled = a.key !== "partners" && !can("marketplace.rfq");
+            return (
+              <label key={a.key} className={`rounded-lg border p-3 text-sm ${audience === a.key ? "border-accent-500 bg-accent-50" : "border-gray-200"} ${disabled ? "opacity-50" : "cursor-pointer"}`}>
+                <span className="flex items-center gap-2 font-semibold text-navy-900">
+                  <input type="radio" name="audience" value={a.key} checked={audience === a.key} disabled={disabled} onChange={() => setAudience(a.key)} />
+                  {a.label}
+                </span>
+                <span className="mt-1 block text-xs text-gray-500">{a.hint}</span>
+              </label>
+            );
+          })}
+        </fieldset>
+        {onMarketplace ? <p className="mt-2 text-xs text-gray-500">It goes on the marketplace when you send it, and counts toward your plan's RFQs on the marketplace this month.</p> : null}
+        {!can("marketplace.rfq") ? <p className="mt-2 text-xs text-gray-500">Your role can't put RFQs on the marketplace.</p> : null}
+        <div className="mt-4 space-y-2">
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" className="rounded border-gray-300 text-accent-500" checked={ndaRequired} onChange={(e) => setNdaRequired(e.target.checked)} />
+            Suppliers must accept an NDA before they see the drawings
+          </label>
+          {ndaRequired ? (
+            <Field label="NDA" hint="Shown to each supplier; they accept it before the drawings open and before they can quote.">
+              {(id) => <textarea id={id} className="field-input" rows={4} maxLength={5000} value={ndaText} onChange={(e) => setNdaText(e.target.value)} />}
+            </Field>
+          ) : null}
+        </div>
+      </Card>
+      {audience === "marketplace" ? null : <Card title="Suppliers to ask" description="Up to 10. Suppliers not on MakeSetu can be sent the PDF.">
         {(suppliers.data ?? []).length === 0 ? <Empty title="No suppliers yet">Add suppliers under Partners first.</Empty> : (
           <div className="grid gap-2 sm:grid-cols-2">
             {(suppliers.data ?? []).map((s) => (
@@ -398,7 +500,7 @@ function RfqForm({ rfq }: { rfq: Rfq | null }) {
             ))}
           </div>
         )}
-      </Card>
+      </Card>}
       <Card><Field label="Notes for suppliers" hint="Inspection, test certificates, packing…">{(id) => <textarea id={id} className="field-input" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} />}</Field></Card>
       <ErrorText error={save.error} />
       <div className="flex justify-end gap-3">

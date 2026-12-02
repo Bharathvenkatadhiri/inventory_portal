@@ -10,6 +10,12 @@ type Profile = Schemas["MarketplaceProfileOut"];
 type ProfileIn = Schemas["MarketplaceProfileIn"];
 
 const key = ["marketplace-profile"] as const;
+
+/** The processes and materials an RFQ line or a profile can name (and Discover filters on). */
+export function useMarketplaceOptions() {
+  const profile = useQuery({ queryKey: key, queryFn: async () => unwrap(await api.GET("/api/v1/organization/marketplace-profile")) });
+  return { processes: profile.data?.capability_options ?? [], materials: profile.data?.material_options ?? [], isLoading: profile.isLoading };
+}
 const PATH = "/api/v1/organization/marketplace-profile" as const;
 
 function toForm(p: Profile): ProfileIn {

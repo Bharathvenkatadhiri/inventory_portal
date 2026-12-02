@@ -11,10 +11,12 @@ from datetime import date
 from decimal import Decimal
 from typing import List, Optional
 
-from django.db.models import Q as Where
-from django.http import Http404
+import os
+
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
-from ninja import Router, Schema
+from ninja import File, Router, Schema
+from ninja.files import UploadedFile
 from ninja.errors import HttpError
 
 from organizations import access
@@ -392,9 +394,12 @@ def raise_purchase_order(request, quotation_id: int, payload: QuotePoIn):
 # --- Requests for quotation -----------------------------------------------------------------------
 
 class RfqLineIn(Schema):
+    id: Optional[int] = None  # an existing line, so its drawing stays with it
     item_id: int
     quantity: Decimal
     description: str = ''
+    technology: str = ''      # accounts.ManufacturingTech key
+    material: str = ''        # accounts.MaterialCapability key
 
 
 class RfqIn(Schema):
@@ -406,6 +411,9 @@ class RfqIn(Schema):
     notes: str = ''
     lines: List[RfqLineIn]
     supplier_ids: List[int] = []
+    audience: str = 'partners'  # partners, marketplace or both
+    nda_required: bool = False
+    nda_text: str = ''
 
 
 class RfqLineOut(Schema):
@@ -417,6 +425,11 @@ class RfqLineOut(Schema):
     quantity: Decimal
     unit: str
     awarded_to: Optional[int]  # the invite it was awarded to
+    technology: str
+    technology_label: str
+    material: str
+    material_label: str
+    drawing_url: str           # '' when none
 
 
 class RfqOfferOut(Schema):
@@ -459,6 +472,7 @@ class RfqActionsOut(Schema):
     enter_quotes: bool
     award: bool
     cancel: bool
+    drawings: bool  # attach or remove line drawings
 
 
 class RfqOut(Schema):
@@ -479,12 +493,23 @@ class RfqOut(Schema):
     created_by: str
     # On the marketplace too (POST /rfqs/{id}/publish).
     on_marketplace: bool
+    audience: str
+    audience_label: str
+    nda_required: bool
+    nda_text: str
     actions: RfqActionsOut
+
+
+def _line_extras(l, drawing_url):
+    return {'technology': l.technology, 'technology_label': market.TECHNOLOGIES.get(l.technology, ''),
+            'material': l.material, 'material_label': market.MATERIALS.get(l.material, ''),
+            'drawing_url': drawing_url if l.drawing else ''}
 
 
 def _rfq_line(l):
     return {'id': l.pk, 'item_id': l.item_id, 'item_code': l.item.code, 'item_name': l.item.name, 'description': l.description,
-            'quantity': l.quantity, 'unit': l.unit, 'awarded_to': l.awarded_to_id}
+            'quantity': l.quantity, 'unit': l.unit, 'awarded_to': l.awarded_to_id,
+            **_line_extras(l, f"/api/v1/rfqs/{l.rfq_id}/lines/{l.pk}/drawing")}
 
 
 def _rfq_out(rfq, membership):
@@ -510,7 +535,9 @@ def _rfq_out(rfq, membership):
         } for t in compare['suppliers']],
         'created_by': _name(rfq.created_by),
         'on_marketplace': bool(rfq.published_at),
-        'actions': {'edit': manage and rfq.status == S.DRAFT, 'send': manage and rfq.status == S.DRAFT,
+        'audience': rfq.audience, 'audience_label': rfq.get_audience_display(),
+        'nda_required': rfq.nda_required, 'nda_text': rfq.nda_text,
+        'actions': {'drawings': manage and rfq.status in (S.DRAFT, S.SENT),'edit': manage and rfq.status == S.DRAFT, 'send': manage and rfq.status == S.DRAFT,
                     'publish': (manage and _can(membership, 'marketplace.rfq') and rfq.status == S.SENT
                                 and not rfq.published_at),
                     'enter_quotes': manage and rfq.status == S.SENT,
@@ -702,6 +729,12 @@ class RfqReceivedLineOut(Schema):
     rate: Optional[Decimal]
     gst_rate: Optional[Decimal]
     awarded_to_you: Optional[bool]
+    technology: str
+    technology_label: str
+    material: str
+    material_label: str
+    has_drawing: bool
+    drawing_url: str  # '' until the NDA (if any) is accepted
 
 
 class RfqReceivedOut(Schema):
@@ -725,6 +758,10 @@ class RfqReceivedOut(Schema):
     remarks: str
     lines: List[RfqReceivedLineOut]
     can_quote: bool
+    via_marketplace: bool
+    nda_required: bool
+    nda_text: str
+    nda_accepted: bool
 
 
 
@@ -734,6 +771,8 @@ def _received_out(invite, membership):
     quotes = {q.line_id: q for q in invite.quote_lines.all()}
     address = rfq.ship_to.address
     awarded = rfq.status == Rfq.Status.AWARDED
+    nda_ok = not rfq.nda_required or market.nda_accepted(rfq, membership.company)
+    drawings_ok = nda_ok
     return {
         'invite_id': invite.pk, 'rfq_id': rfq.pk, 'rfq_number': rfq.number, 'title': rfq.title, 'buyer': _party(rfq.company),
         'rfq_date': rfq.rfq_date, 'respond_by': rfq.respond_by, 'required_by': rfq.required_by,
@@ -744,10 +783,15 @@ def _received_out(invite, membership):
         'lines': [{'rfq_line_id': l.pk, 'item_code': l.item.code, 'item_name': l.item.name, 'hsn_code': l.item.hsn_code,
                    'description': l.description, 'quantity': l.quantity, 'unit': l.unit,
                    'rate': quotes[l.pk].rate if l.pk in quotes else None, 'gst_rate': quotes[l.pk].gst_rate if l.pk in quotes else None,
-                   'awarded_to_you': (l.awarded_to_id == invite.pk) if awarded else None}
+                   'awarded_to_you': (l.awarded_to_id == invite.pk) if awarded else None,
+                   'has_drawing': bool(l.drawing),
+                   **_line_extras(l, f"/api/v1/sales/rfqs/{rfq.pk}/lines/{l.pk}/drawing" if drawings_ok else '')}
                   for l in rfq.lines.select_related('item')],
-        'can_quote': (rfq.status == Rfq.Status.SENT and _writes_allowed(membership)
-                      and _can(membership, 'quotation.create', rfq.company)),
+        'can_quote': (rfq.status == Rfq.Status.SENT and _writes_allowed(membership) and nda_ok
+                      and (_can(membership, 'marketplace.quote') if invite.via_marketplace
+                           else _can(membership, 'quotation.create', rfq.company))),
+        'via_marketplace': invite.via_marketplace, 'nda_required': rfq.nda_required,
+        'nda_text': rfq.nda_text if rfq.nda_required else '', 'nda_accepted': nda_ok and rfq.nda_required,
     }
 
 
@@ -780,6 +824,67 @@ def quote_on_rfq(request, invite_id: int, payload: RfqQuoteIn):
     membership = _writer(request)
     invite = _run(services.save_quote, membership, _invite_received(membership, invite_id), payload.dict(), True)
     return _received_out(_invite_received(membership, invite.pk), membership)
+
+
+@router.post('/sales/rfqs-received/{invite_id}/nda', response=RfqReceivedOut)
+def accept_rfq_nda(request, invite_id: int):
+    """We accept the buyer's NDA: the drawings open, and we can quote."""
+    membership = _writer(request)
+    if not _can(membership, 'quotation.create') and not _can(membership, 'marketplace.quote'):
+        raise HttpError(403, "Your role doesn't include quoting.")
+    invite = _invite_received(membership, invite_id)
+    try:
+        market.accept_nda(membership, invite.rfq)
+    except market.MarketplaceError as exc:
+        raise HttpError(400, str(exc))
+    return _received_out(_invite_received(membership, invite_id), membership)
+
+
+# --- drawings ---------------------------------------------------------------------------------
+
+
+def _line(rfq, line_id):
+    return get_object_or_404(rfq.lines.all(), pk=line_id)
+
+
+def _drawing_response(rfq, line):
+    if not line.drawing:
+        raise Http404
+    ext = os.path.splitext(line.drawing.name)[1].lower()
+    return FileResponse(line.drawing.open('rb'), as_attachment=True, filename=f"{rfq.number}-line-{line.position}{ext}")
+
+
+@router.post('/rfqs/{rfq_id}/lines/{line_id}/drawing', response=RfqOut)
+def upload_drawing(request, rfq_id: int, line_id: int, file: UploadedFile = File(...)):
+    """A line's drawing (PDF, image or CAD, up to 20 MB), while the RFQ is open."""
+    membership = _writer(request)
+    rfq = _rfq(membership, rfq_id)
+    _run(services.set_drawing, membership, rfq, _line(rfq, line_id), file)
+    return _rfq_out(_rfq(membership, rfq_id), membership)
+
+
+@router.delete('/rfqs/{rfq_id}/lines/{line_id}/drawing', response=RfqOut)
+def remove_drawing(request, rfq_id: int, line_id: int):
+    membership = _writer(request)
+    rfq = _rfq(membership, rfq_id)
+    _run(services.set_drawing, membership, rfq, _line(rfq, line_id), None)
+    return _rfq_out(_rfq(membership, rfq_id), membership)
+
+
+@router.get('/rfqs/{rfq_id}/lines/{line_id}/drawing')
+def download_drawing(request, rfq_id: int, line_id: int):
+    rfq = _rfq(_viewer(request, PURCHASE_ROLES), rfq_id)
+    return _drawing_response(rfq, _line(rfq, line_id))
+
+
+@router.get('/sales/rfqs/{rfq_id}/lines/{line_id}/drawing')
+def supplier_drawing(request, rfq_id: int, line_id: int):
+    """The drawing for a supplier: asked, or opened from Find work, with the NDA accepted."""
+    membership = _viewer(request, SALES_ROLES)
+    rfq = get_object_or_404(Rfq, pk=rfq_id)
+    if rfq.company_id == membership.company_id or not market.may_see_drawings(rfq, membership.company):
+        raise Http404
+    return _drawing_response(rfq, _line(rfq, line_id))
 
 
 @router.post('/sales/rfqs-received/{invite_id}/decline', response=RfqReceivedOut)

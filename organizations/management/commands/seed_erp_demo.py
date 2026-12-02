@@ -478,7 +478,7 @@ class Command(BaseCommand):
         from accounts.models import ManufacturingTech, MaterialCapability
         from organizations.models import MarketplaceProfile
         from quotations import marketplace as market
-        from quotations.models import RfqQuoteLine, RfqSupplier
+        from quotations.models import RfqDelivery, RfqQuoteLine, RfqSupplier
 
         sri = self.orgs['sri_lakshmi']
         vega = self._company(MARKETPLACE_GSTIN)
@@ -503,11 +503,12 @@ class Command(BaseCommand):
             'required_by': (now + timedelta(days=40)).date(),
             'notes': 'Second source for VB-50 castings, machined to drawing rev C, with radiography reports.',
             'lines': [{'item_id': Item.objects.get(company=sri, code='BO-CAST-VB50').pk, 'quantity': Decimal('300'),
-                       'description': 'Drawing VB-50 rev C'}],
-            'supplier_ids': [self.orgs['kaveri'].pk],
+                       'description': 'Drawing VB-50 rev C', 'technology': 'cnc_turning', 'material': 'structural_steel'}],
+            'supplier_ids': [self.orgs['kaveri'].pk], 'audience': 'both',
         })
-        quotations.send_rfq(priya, rfq)
-        rfq = market.publish(priya, rfq)
+        rfq = quotations.send_rfq(priya, rfq)  # audience 'both': it goes on the marketplace as it's sent
+        # Vega found it in Sales → Find work (opening it counts toward its Free plan's month).
+        RfqDelivery.objects.create(rfq=rfq, company=vega, match_score=market.match_score(rfq, *market.profile_keys(vega)))
         # Vega's quote, made from Find work (it isn't a partner, so it isn't on the RFQ's supplier list).
         invite = RfqSupplier.objects.create(
             rfq=rfq, supplier=vega, via_marketplace=True, status=RfqSupplier.Status.QUOTED, entered_by_supplier=True,

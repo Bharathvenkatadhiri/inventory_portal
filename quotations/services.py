@@ -288,6 +288,18 @@ def save_rfq(membership, rfq, data):
     if len(rows) > MAX_LINES:
         raise QuotationError(f"An RFQ can have up to {MAX_LINES} lines.")
     items = {i.pk: i for i in Item.objects.filter(company=company, pk__in=[r.get('item_id') for r in rows])}
+    kept_drawings = dict(rfq.lines.exclude(drawing='').values_list('pk', 'drawing')) if rfq.pk else {}
+    audience = data.get('audience') or Rfq.Audience.PARTNERS
+    if audience not in Rfq.Audience.values:
+        raise QuotationError("Choose who the RFQ goes to.")
+    if audience != Rfq.Audience.PARTNERS:
+        _check(membership, 'marketplace.rfq')
+    nda_required = bool(data.get('nda_required'))
+    nda_text = (data.get('nda_text') or '').strip()
+    if nda_required and not nda_text:
+        raise QuotationError("Write the NDA suppliers must accept before they see the drawings.")
+    if len(nda_text) > 5000:
+        raise QuotationError("Keep the NDA under 5,000 characters.")
     lines = []
     for position, row in enumerate(rows, start=1):
         item = items.get(row.get('item_id'))
@@ -296,8 +308,15 @@ def save_rfq(membership, rfq, data):
         quantity = _decimal(row.get('quantity'), 'the quantity')
         if quantity <= 0:
             raise QuotationError(f"Line {position}: the quantity must be more than 0.")
+        technology, material = (row.get('technology') or '').strip(), (row.get('material') or '').strip()
+        if technology and technology not in market.TECHNOLOGIES:
+            raise QuotationError(f"Line {position}: choose the process from the list.")
+        if material and material not in market.MATERIALS:
+            raise QuotationError(f"Line {position}: choose the material from the list.")
+        # A line edited in place keeps the drawing already attached to it.
+        drawing = kept_drawings.get(row.get('id')) or ''
         lines.append(RfqLine(position=position, item=item, description=(row.get('description') or '').strip()[:200],
-                             quantity=quantity, unit=item.unit))
+                             quantity=quantity, unit=item.unit, technology=technology, material=material, drawing=drawing))
 
     supplier_ids = list(dict.fromkeys(data.get('supplier_ids') or []))
     if len(supplier_ids) > MAX_SUPPLIERS:
@@ -312,6 +331,7 @@ def save_rfq(membership, rfq, data):
     rfq.company, rfq.title, rfq.ship_to, rfq.rfq_date = company, title, warehouse, rfq_date
     rfq.respond_by, rfq.required_by = data.get('respond_by'), data.get('required_by')
     rfq.notes = (data.get('notes') or '').strip()
+    rfq.audience, rfq.nda_required, rfq.nda_text = audience, nda_required, nda_text if nda_required else ''
     if rfq.pk is None:
         rfq.number = next_number(company, 'erp_rfq', 'RFQ', rfq_date)
         rfq.created_by = membership.user
@@ -327,13 +347,40 @@ def save_rfq(membership, rfq, data):
 
 
 @transaction.atomic
+def set_drawing(membership, rfq, line, upload):
+    """Attaches (or with None, removes) a line's drawing while the RFQ is open."""
+    from django.core.exceptions import ValidationError
+    from core.validators import DOCUMENT_EXTENSIONS, validate_upload
+
+    rfq = _locked_rfq(rfq, Rfq.Status.DRAFT, Rfq.Status.SENT)
+    _check(membership, 'po.create')
+    line = RfqLine.objects.get(pk=line.pk, rfq=rfq)
+    if upload is not None:
+        try:
+            validate_upload(upload, DOCUMENT_EXTENSIONS, max_bytes=market.DRAWING_MAX_BYTES)
+        except ValidationError as exc:
+            raise QuotationError(' '.join(exc.messages))
+    if line.drawing:
+        line.drawing.delete(save=False)
+    if upload is not None:
+        line.drawing.save(market.drawing_name(upload.name), upload, save=False)
+    line.save(update_fields=['drawing'])
+    return line
+
+
+@transaction.atomic
 def send_rfq(membership, rfq):
     rfq = _locked_rfq(rfq, Rfq.Status.DRAFT)
     _check(membership, 'po.create')
-    if not rfq.suppliers.exists():
-        raise QuotationError("Choose at least one supplier to ask.")
+    if rfq.audience == Rfq.Audience.PARTNERS and not rfq.suppliers.exists():
+        raise QuotationError("Choose at least one supplier to ask, or put the RFQ on the marketplace.")
     rfq.status, rfq.sent_at = Rfq.Status.SENT, timezone.now()
     rfq.save(update_fields=['status', 'sent_at'])
+    if rfq.audience != Rfq.Audience.PARTNERS:
+        try:
+            market.publish(membership, rfq)
+        except market.MarketplaceError as exc:
+            raise QuotationError(str(exc))
     for invite in rfq.suppliers.select_related('supplier'):
         _tell_supplier_asked(rfq, invite.supplier)
     return rfq
@@ -356,12 +403,21 @@ def add_supplier(membership, rfq, supplier_id):
     supplier = Company.objects.filter(pk=supplier_id).exclude(pk=rfq.company_id).first()
     if supplier is None:
         raise QuotationError("Choose a supplier.")
-    _check(membership, 'po.create', counterparty=supplier)
+    # A partner is asked as a partner; a company found in Discover that isn't one is asked
+    # through the marketplace (it becomes a partner if it wins).
+    via_marketplace = not access.check(membership, 'po.create', counterparty=supplier)
+    if via_marketplace:
+        if not market.discoverable(supplier):
+            _check(membership, 'po.create', counterparty=supplier)  # the partnership error
+        _check(membership, 'po.create')
+        _check(membership, 'marketplace.rfq')
+    else:
+        _check(membership, 'po.create', counterparty=supplier)
     if rfq.suppliers.filter(supplier=supplier).exists():
         raise QuotationError(f"{supplier.name or supplier.legal_name} has already been asked.")
     if rfq.suppliers.count() >= MAX_SUPPLIERS:
         raise QuotationError(f"Ask up to {MAX_SUPPLIERS} suppliers.")
-    invite = RfqSupplier.objects.create(rfq=rfq, supplier=supplier)
+    invite = RfqSupplier.objects.create(rfq=rfq, supplier=supplier, via_marketplace=via_marketplace)
     if rfq.status == Rfq.Status.SENT:
         _tell_supplier_asked(rfq, supplier)
     return invite
@@ -372,7 +428,12 @@ def _can_quote(membership, invite, by_supplier):
     if by_supplier:
         if invite.supplier_id != membership.company_id:
             raise QuotationError("This RFQ wasn't sent to you.")
-        _check(membership, 'quotation.create', counterparty=rfq.company)
+        if invite.via_marketplace:
+            _check(membership, 'marketplace.quote')
+            if rfq.nda_required and not market.nda_accepted(rfq, membership.company):
+                raise QuotationError("Accept the buyer's NDA first.")
+        else:
+            _check(membership, 'quotation.create', counterparty=rfq.company)
     else:
         if rfq.company_id != membership.company_id:
             raise QuotationError("This isn't your RFQ.")
@@ -407,6 +468,11 @@ def save_quote(membership, invite, data, by_supplier=False):
     valid_until = data.get('valid_until')
     if valid_until and valid_until < timezone.localdate():
         raise QuotationError("The quote's validity has already run out.")
+    if by_supplier and invite.via_marketplace and invite.quoted_at is None:
+        from plans import erp, usage
+        allowed = usage.check(invite.supplier, erp.QUOTES_SENT)
+        if not allowed:
+            raise QuotationError(allowed.reason)
     invite.quote_lines.all().delete()
     RfqQuoteLine.objects.bulk_create(quotes)
     invite.their_reference = (data.get('their_reference') or '').strip()[:60]

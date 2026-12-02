@@ -1,5 +1,6 @@
 import { api, unwrap, type Schemas } from "@makesetu/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { Badge, Card, Empty, ErrorText, Field, Loading, Modal, PageHeader } from "../components/ui";
@@ -73,7 +74,10 @@ export function PartnersPage() {
       <PageHeader
         title="Partners"
         description="Your customers and suppliers. On MakeSetu, a purchase order you raise to a connected supplier is the same record they see as an incoming order."
-        actions={manage ? <button type="button" className="btn-primary" onClick={() => setAdding(true)}>Add a partner</button> : null}
+        actions={<>
+          {can("marketplace.rfq") ? <Link to="/partners/discover" className="btn-secondary">Discover suppliers</Link> : null}
+          {manage ? <button type="button" className="btn-primary" onClick={() => setAdding(true)}>Add a partner</button> : null}
+        </>}
       />
 
       <div className="mb-4 flex flex-wrap gap-2" role="tablist" aria-label="Show">

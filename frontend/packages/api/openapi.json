@@ -2137,6 +2137,34 @@
         "title": "BucketOut",
         "type": "object"
       },
+      "BuyerOut": {
+        "properties": {
+          "city": {
+            "title": "City",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "city",
+          "state"
+        ],
+        "title": "BuyerOut",
+        "type": "object"
+      },
       "CertificationOut": {
         "properties": {
           "document_url": {
@@ -2562,6 +2590,34 @@
           "batches"
         ],
         "title": "ConsumptionOut",
+        "type": "object"
+      },
+      "ContactOut": {
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "phone": {
+            "title": "Phone",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "role",
+          "phone",
+          "email"
+        ],
+        "title": "ContactOut",
         "type": "object"
       },
       "ConvertedOut": {
@@ -3017,6 +3073,17 @@
         "title": "CustomerOut",
         "type": "object"
       },
+      "DeclineIn": {
+        "properties": {
+          "reason": {
+            "default": "",
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "title": "DeclineIn",
+        "type": "object"
+      },
       "DeductionOut": {
         "properties": {
           "base": {
@@ -3274,6 +3341,255 @@
           "recorded_by"
         ],
         "title": "DepositOut",
+        "type": "object"
+      },
+      "DiscoverDetailOut": {
+        "properties": {
+          "about": {
+            "title": "About",
+            "type": "string"
+          },
+          "annual_turnover": {
+            "title": "Annual Turnover",
+            "type": "string"
+          },
+          "capacity": {
+            "title": "Capacity",
+            "type": "string"
+          },
+          "certification_details": {
+            "items": {
+              "$ref": "#/components/schemas/CertificationOut"
+            },
+            "title": "Certification Details",
+            "type": "array"
+          },
+          "certifications": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Certifications",
+            "type": "array"
+          },
+          "city": {
+            "title": "City",
+            "type": "string"
+          },
+          "company_id": {
+            "title": "Company Id",
+            "type": "integer"
+          },
+          "contact": {
+            "$ref": "#/components/schemas/ContactOut"
+          },
+          "employees": {
+            "title": "Employees",
+            "type": "string"
+          },
+          "gstin": {
+            "title": "Gstin",
+            "type": "string"
+          },
+          "materials": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Materials",
+            "type": "array"
+          },
+          "minimum_order_quantity": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum Order Quantity"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "partner_status": {
+            "title": "Partner Status",
+            "type": "string"
+          },
+          "photo_url": {
+            "title": "Photo Url",
+            "type": "string"
+          },
+          "photos": {
+            "items": {
+              "$ref": "#/components/schemas/PhotoOut"
+            },
+            "title": "Photos",
+            "type": "array"
+          },
+          "processes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Processes",
+            "type": "array"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "typical_lead_time_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Typical Lead Time Days"
+          },
+          "website": {
+            "title": "Website",
+            "type": "string"
+          },
+          "year_founded": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year Founded"
+          }
+        },
+        "required": [
+          "company_id",
+          "name",
+          "gstin",
+          "city",
+          "state",
+          "about",
+          "processes",
+          "materials",
+          "certifications",
+          "employees",
+          "typical_lead_time_days",
+          "minimum_order_quantity",
+          "photo_url",
+          "partner_status",
+          "website",
+          "year_founded",
+          "annual_turnover",
+          "capacity",
+          "photos",
+          "certification_details",
+          "contact"
+        ],
+        "title": "DiscoverDetailOut",
+        "type": "object"
+      },
+      "DiscoverRowOut": {
+        "properties": {
+          "about": {
+            "title": "About",
+            "type": "string"
+          },
+          "certifications": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Certifications",
+            "type": "array"
+          },
+          "city": {
+            "title": "City",
+            "type": "string"
+          },
+          "company_id": {
+            "title": "Company Id",
+            "type": "integer"
+          },
+          "employees": {
+            "title": "Employees",
+            "type": "string"
+          },
+          "gstin": {
+            "title": "Gstin",
+            "type": "string"
+          },
+          "materials": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Materials",
+            "type": "array"
+          },
+          "minimum_order_quantity": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum Order Quantity"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "partner_status": {
+            "title": "Partner Status",
+            "type": "string"
+          },
+          "photo_url": {
+            "title": "Photo Url",
+            "type": "string"
+          },
+          "processes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Processes",
+            "type": "array"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "typical_lead_time_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Typical Lead Time Days"
+          }
+        },
+        "required": [
+          "company_id",
+          "name",
+          "gstin",
+          "city",
+          "state",
+          "about",
+          "processes",
+          "materials",
+          "certifications",
+          "employees",
+          "typical_lead_time_days",
+          "minimum_order_quantity",
+          "photo_url",
+          "partner_status"
+        ],
+        "title": "DiscoverRowOut",
         "type": "object"
       },
       "DispatchIn": {
@@ -4525,6 +4841,336 @@
           "short"
         ],
         "title": "ExplodeRowOut",
+        "type": "object"
+      },
+      "FindWorkDetailOut": {
+        "properties": {
+          "buyer": {
+            "$ref": "#/components/schemas/BuyerOut"
+          },
+          "declined": {
+            "title": "Declined",
+            "type": "boolean"
+          },
+          "deliver_to": {
+            "title": "Deliver To",
+            "type": "string"
+          },
+          "detail_lines": {
+            "items": {
+              "$ref": "#/components/schemas/FindWorkLineOut"
+            },
+            "title": "Detail Lines",
+            "type": "array"
+          },
+          "invite_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invite Id"
+          },
+          "invite_status": {
+            "title": "Invite Status",
+            "type": "string"
+          },
+          "lines": {
+            "title": "Lines",
+            "type": "integer"
+          },
+          "match_score": {
+            "title": "Match Score",
+            "type": "integer"
+          },
+          "materials": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Materials",
+            "type": "array"
+          },
+          "nda_accepted": {
+            "title": "Nda Accepted",
+            "type": "boolean"
+          },
+          "nda_required": {
+            "title": "Nda Required",
+            "type": "boolean"
+          },
+          "nda_text": {
+            "title": "Nda Text",
+            "type": "string"
+          },
+          "notes": {
+            "title": "Notes",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          },
+          "opened": {
+            "title": "Opened",
+            "type": "boolean"
+          },
+          "processes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Processes",
+            "type": "array"
+          },
+          "required_by": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Required By"
+          },
+          "respond_by": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Respond By"
+          },
+          "rfq_id": {
+            "title": "Rfq Id",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rfq_id",
+          "number",
+          "title",
+          "buyer",
+          "respond_by",
+          "required_by",
+          "lines",
+          "processes",
+          "materials",
+          "match_score",
+          "opened",
+          "declined",
+          "nda_required",
+          "invite_id",
+          "invite_status",
+          "notes",
+          "deliver_to",
+          "nda_text",
+          "nda_accepted",
+          "detail_lines"
+        ],
+        "title": "FindWorkDetailOut",
+        "type": "object"
+      },
+      "FindWorkLineOut": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "drawing_url": {
+            "title": "Drawing Url",
+            "type": "string"
+          },
+          "has_drawing": {
+            "title": "Has Drawing",
+            "type": "boolean"
+          },
+          "item_name": {
+            "title": "Item Name",
+            "type": "string"
+          },
+          "material_label": {
+            "title": "Material Label",
+            "type": "string"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "technology_label": {
+            "title": "Technology Label",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_name",
+          "description",
+          "quantity",
+          "unit",
+          "technology_label",
+          "material_label",
+          "has_drawing",
+          "drawing_url"
+        ],
+        "title": "FindWorkLineOut",
+        "type": "object"
+      },
+      "FindWorkOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FindWorkRowOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "opened_this_month": {
+            "$ref": "#/components/schemas/LimitOut"
+          },
+          "profile_ready": {
+            "title": "Profile Ready",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "opened_this_month",
+          "profile_ready",
+          "items"
+        ],
+        "title": "FindWorkOut",
+        "type": "object"
+      },
+      "FindWorkRowOut": {
+        "properties": {
+          "buyer": {
+            "$ref": "#/components/schemas/BuyerOut"
+          },
+          "declined": {
+            "title": "Declined",
+            "type": "boolean"
+          },
+          "invite_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invite Id"
+          },
+          "invite_status": {
+            "title": "Invite Status",
+            "type": "string"
+          },
+          "lines": {
+            "title": "Lines",
+            "type": "integer"
+          },
+          "match_score": {
+            "title": "Match Score",
+            "type": "integer"
+          },
+          "materials": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Materials",
+            "type": "array"
+          },
+          "nda_required": {
+            "title": "Nda Required",
+            "type": "boolean"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          },
+          "opened": {
+            "title": "Opened",
+            "type": "boolean"
+          },
+          "processes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Processes",
+            "type": "array"
+          },
+          "required_by": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Required By"
+          },
+          "respond_by": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Respond By"
+          },
+          "rfq_id": {
+            "title": "Rfq Id",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rfq_id",
+          "number",
+          "title",
+          "buyer",
+          "respond_by",
+          "required_by",
+          "lines",
+          "processes",
+          "materials",
+          "match_score",
+          "opened",
+          "declined",
+          "nda_required",
+          "invite_id",
+          "invite_status"
+        ],
+        "title": "FindWorkRowOut",
         "type": "object"
       },
       "GstPortalPendingOut": {
@@ -7715,6 +8361,44 @@
           "challan_line_id"
         ],
         "title": "JobWorkReceiveLineIn",
+        "type": "object"
+      },
+      "JoinOut": {
+        "properties": {
+          "invite_id": {
+            "title": "Invite Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "invite_id"
+        ],
+        "title": "JoinOut",
+        "type": "object"
+      },
+      "LimitOut": {
+        "properties": {
+          "limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit"
+          },
+          "used": {
+            "title": "Used",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "used",
+          "limit"
+        ],
+        "title": "LimitOut",
         "type": "object"
       },
       "LotOut": {
@@ -14098,6 +14782,10 @@
             "title": "Cancel",
             "type": "boolean"
           },
+          "drawings": {
+            "title": "Drawings",
+            "type": "boolean"
+          },
           "edit": {
             "title": "Edit",
             "type": "boolean"
@@ -14121,7 +14809,8 @@
           "publish",
           "enter_quotes",
           "award",
-          "cancel"
+          "cancel",
+          "drawings"
         ],
         "title": "RfqActionsOut",
         "type": "object"
@@ -14224,12 +14913,27 @@
       },
       "RfqIn": {
         "properties": {
+          "audience": {
+            "default": "partners",
+            "title": "Audience",
+            "type": "string"
+          },
           "lines": {
             "items": {
               "$ref": "#/components/schemas/RfqLineIn"
             },
             "title": "Lines",
             "type": "array"
+          },
+          "nda_required": {
+            "default": false,
+            "title": "Nda Required",
+            "type": "boolean"
+          },
+          "nda_text": {
+            "default": "",
+            "title": "Nda Text",
+            "type": "string"
           },
           "notes": {
             "default": "",
@@ -14439,9 +15143,25 @@
             "title": "Description",
             "type": "string"
           },
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
           "item_id": {
             "title": "Item Id",
             "type": "integer"
+          },
+          "material": {
+            "default": "",
+            "title": "Material",
+            "type": "string"
           },
           "quantity": {
             "anyOf": [
@@ -14453,6 +15173,11 @@
               }
             ],
             "title": "Quantity"
+          },
+          "technology": {
+            "default": "",
+            "title": "Technology",
+            "type": "string"
           }
         },
         "required": [
@@ -14479,6 +15204,10 @@
             "title": "Description",
             "type": "string"
           },
+          "drawing_url": {
+            "title": "Drawing Url",
+            "type": "string"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -14495,6 +15224,14 @@
             "title": "Item Name",
             "type": "string"
           },
+          "material": {
+            "title": "Material",
+            "type": "string"
+          },
+          "material_label": {
+            "title": "Material Label",
+            "type": "string"
+          },
           "quantity": {
             "anyOf": [
               {
@@ -14505,6 +15242,14 @@
               }
             ],
             "title": "Quantity"
+          },
+          "technology": {
+            "title": "Technology",
+            "type": "string"
+          },
+          "technology_label": {
+            "title": "Technology Label",
+            "type": "string"
           },
           "unit": {
             "title": "Unit",
@@ -14519,7 +15264,12 @@
           "description",
           "quantity",
           "unit",
-          "awarded_to"
+          "awarded_to",
+          "technology",
+          "technology_label",
+          "material",
+          "material_label",
+          "drawing_url"
         ],
         "title": "RfqLineOut",
         "type": "object"
@@ -14645,6 +15395,14 @@
           "actions": {
             "$ref": "#/components/schemas/RfqActionsOut"
           },
+          "audience": {
+            "title": "Audience",
+            "type": "string"
+          },
+          "audience_label": {
+            "title": "Audience Label",
+            "type": "string"
+          },
           "cancel_reason": {
             "title": "Cancel Reason",
             "type": "string"
@@ -14663,6 +15421,14 @@
             },
             "title": "Lines",
             "type": "array"
+          },
+          "nda_required": {
+            "title": "Nda Required",
+            "type": "boolean"
+          },
+          "nda_text": {
+            "title": "Nda Text",
+            "type": "string"
           },
           "notes": {
             "title": "Notes",
@@ -14750,6 +15516,10 @@
           "suppliers",
           "created_by",
           "on_marketplace",
+          "audience",
+          "audience_label",
+          "nda_required",
+          "nda_text",
           "actions"
         ],
         "title": "RfqOut",
@@ -14873,6 +15643,10 @@
             "title": "Description",
             "type": "string"
           },
+          "drawing_url": {
+            "title": "Drawing Url",
+            "type": "string"
+          },
           "gst_rate": {
             "anyOf": [
               {
@@ -14887,6 +15661,10 @@
             ],
             "title": "Gst Rate"
           },
+          "has_drawing": {
+            "title": "Has Drawing",
+            "type": "boolean"
+          },
           "hsn_code": {
             "title": "Hsn Code",
             "type": "string"
@@ -14897,6 +15675,14 @@
           },
           "item_name": {
             "title": "Item Name",
+            "type": "string"
+          },
+          "material": {
+            "title": "Material",
+            "type": "string"
+          },
+          "material_label": {
+            "title": "Material Label",
             "type": "string"
           },
           "quantity": {
@@ -14928,6 +15714,14 @@
             "title": "Rfq Line Id",
             "type": "integer"
           },
+          "technology": {
+            "title": "Technology",
+            "type": "string"
+          },
+          "technology_label": {
+            "title": "Technology Label",
+            "type": "string"
+          },
           "unit": {
             "title": "Unit",
             "type": "string"
@@ -14943,7 +15737,13 @@
           "unit",
           "rate",
           "gst_rate",
-          "awarded_to_you"
+          "awarded_to_you",
+          "technology",
+          "technology_label",
+          "material",
+          "material_label",
+          "has_drawing",
+          "drawing_url"
         ],
         "title": "RfqReceivedLineOut",
         "type": "object"
@@ -14982,6 +15782,18 @@
             },
             "title": "Lines",
             "type": "array"
+          },
+          "nda_accepted": {
+            "title": "Nda Accepted",
+            "type": "boolean"
+          },
+          "nda_required": {
+            "title": "Nda Required",
+            "type": "boolean"
+          },
+          "nda_text": {
+            "title": "Nda Text",
+            "type": "string"
           },
           "notes": {
             "title": "Notes",
@@ -15070,6 +15882,10 @@
               }
             ],
             "title": "Valid Until"
+          },
+          "via_marketplace": {
+            "title": "Via Marketplace",
+            "type": "boolean"
           }
         },
         "required": [
@@ -15092,7 +15908,11 @@
           "payment_terms_days",
           "remarks",
           "lines",
-          "can_quote"
+          "can_quote",
+          "via_marketplace",
+          "nda_required",
+          "nda_text",
+          "nda_accepted"
         ],
         "title": "RfqReceivedOut",
         "type": "object"
@@ -21211,6 +22031,116 @@
         ]
       }
     },
+    "/api/v1/marketplace/suppliers": {
+      "get": {
+        "description": "Companies on the marketplace that sell, filtered by what they do and where.",
+        "operationId": "organizations_marketplace_api_discover_suppliers",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "process",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Process",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "material",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Material",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "State",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DiscoverRowOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Discover Suppliers",
+        "tags": [
+          "marketplace"
+        ]
+      }
+    },
+    "/api/v1/marketplace/suppliers/{company_id}": {
+      "get": {
+        "operationId": "organizations_marketplace_api_discover_supplier",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "schema": {
+              "title": "Company Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscoverDetailOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Discover Supplier",
+        "tags": [
+          "marketplace"
+        ]
+      }
+    },
     "/api/v1/me": {
       "get": {
         "operationId": "organizations_app_api_get_me",
@@ -25858,6 +26788,155 @@
         ]
       }
     },
+    "/api/v1/rfqs/{rfq_id}/lines/{line_id}/drawing": {
+      "delete": {
+        "operationId": "quotations_api_remove_drawing",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfq_id",
+            "required": true,
+            "schema": {
+              "title": "Rfq Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "line_id",
+            "required": true,
+            "schema": {
+              "title": "Line Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RfqOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Remove Drawing",
+        "tags": [
+          "quotations"
+        ]
+      },
+      "get": {
+        "operationId": "quotations_api_download_drawing",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfq_id",
+            "required": true,
+            "schema": {
+              "title": "Rfq Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "line_id",
+            "required": true,
+            "schema": {
+              "title": "Line Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Download Drawing",
+        "tags": [
+          "quotations"
+        ]
+      },
+      "post": {
+        "description": "A line's drawing (PDF, image or CAD, up to 20 MB), while the RFQ is open.",
+        "operationId": "quotations_api_upload_drawing",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfq_id",
+            "required": true,
+            "schema": {
+              "title": "Rfq Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "line_id",
+            "required": true,
+            "schema": {
+              "title": "Line Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "format": "binary",
+                    "title": "File",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "file"
+                ],
+                "title": "FileParams",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RfqOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Upload Drawing",
+        "tags": [
+          "quotations"
+        ]
+      }
+    },
     "/api/v1/rfqs/{rfq_id}/pdf": {
       "get": {
         "description": "The RFQ to send to a supplier who isn't on MakeSetu.",
@@ -27206,6 +28285,225 @@
         ]
       }
     },
+    "/api/v1/sales/find-work": {
+      "get": {
+        "description": "Open marketplace RFQs: best match first, ones we passed on last.",
+        "operationId": "quotations_find_work_api_find_work",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FindWorkOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Find Work",
+        "tags": [
+          "find work"
+        ]
+      }
+    },
+    "/api/v1/sales/find-work/{rfq_id}": {
+      "get": {
+        "description": "An RFQ already opened (or joined).",
+        "operationId": "quotations_find_work_api_find_work_rfq",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfq_id",
+            "required": true,
+            "schema": {
+              "title": "Rfq Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FindWorkDetailOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Find Work Rfq",
+        "tags": [
+          "find work"
+        ]
+      }
+    },
+    "/api/v1/sales/find-work/{rfq_id}/decline": {
+      "post": {
+        "operationId": "quotations_find_work_api_decline_find_work_rfq",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfq_id",
+            "required": true,
+            "schema": {
+              "title": "Rfq Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeclineIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Decline Find Work Rfq",
+        "tags": [
+          "find work"
+        ]
+      }
+    },
+    "/api/v1/sales/find-work/{rfq_id}/join": {
+      "post": {
+        "description": "We'll quote: the RFQ joins our RFQs received, where the quote is entered.",
+        "operationId": "quotations_find_work_api_join_find_work_rfq",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfq_id",
+            "required": true,
+            "schema": {
+              "title": "Rfq Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JoinOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Join Find Work Rfq",
+        "tags": [
+          "find work"
+        ]
+      }
+    },
+    "/api/v1/sales/find-work/{rfq_id}/nda": {
+      "post": {
+        "operationId": "quotations_find_work_api_accept_find_work_nda",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfq_id",
+            "required": true,
+            "schema": {
+              "title": "Rfq Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FindWorkDetailOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Accept Find Work Nda",
+        "tags": [
+          "find work"
+        ]
+      }
+    },
+    "/api/v1/sales/find-work/{rfq_id}/open": {
+      "post": {
+        "description": "See the RFQ's lines and drawings. The first time counts against the month's matched RFQs.",
+        "operationId": "quotations_find_work_api_open_find_work_rfq",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfq_id",
+            "required": true,
+            "schema": {
+              "title": "Rfq Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FindWorkDetailOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Open Find Work Rfq",
+        "tags": [
+          "find work"
+        ]
+      }
+    },
     "/api/v1/sales/orders-received": {
       "get": {
         "description": "Purchase orders customers on MakeSetu have issued to this organization:\nthe same rows they see under Purchase, nothing copied.",
@@ -27441,6 +28739,44 @@
         ]
       }
     },
+    "/api/v1/sales/rfqs-received/{invite_id}/nda": {
+      "post": {
+        "description": "We accept the buyer's NDA: the drawings open, and we can quote.",
+        "operationId": "quotations_api_accept_rfq_nda",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "invite_id",
+            "required": true,
+            "schema": {
+              "title": "Invite Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RfqReceivedOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Accept Rfq Nda",
+        "tags": [
+          "quotations"
+        ]
+      }
+    },
     "/api/v1/sales/rfqs-received/{invite_id}/quote": {
       "post": {
         "description": "Our quote to the customer, against their RFQ.",
@@ -27484,6 +28820,46 @@
           }
         ],
         "summary": "Quote On Rfq",
+        "tags": [
+          "quotations"
+        ]
+      }
+    },
+    "/api/v1/sales/rfqs/{rfq_id}/lines/{line_id}/drawing": {
+      "get": {
+        "description": "The drawing for a supplier: asked, or opened from Find work, with the NDA accepted.",
+        "operationId": "quotations_api_supplier_drawing",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfq_id",
+            "required": true,
+            "schema": {
+              "title": "Rfq Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "line_id",
+            "required": true,
+            "schema": {
+              "title": "Line Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Supplier Drawing",
         "tags": [
           "quotations"
         ]

@@ -1190,6 +1190,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/marketplace/suppliers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Discover Suppliers
+         * @description Companies on the marketplace that sell, filtered by what they do and where.
+         */
+        get: operations["organizations_marketplace_api_discover_suppliers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/marketplace/suppliers/{company_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Discover Supplier */
+        get: operations["organizations_marketplace_api_discover_supplier"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -2809,6 +2846,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/rfqs/{rfq_id}/lines/{line_id}/drawing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Drawing */
+        get: operations["quotations_api_download_drawing"];
+        put?: never;
+        /**
+         * Upload Drawing
+         * @description A line's drawing (PDF, image or CAD, up to 20 MB), while the RFQ is open.
+         */
+        post: operations["quotations_api_upload_drawing"];
+        /** Remove Drawing */
+        delete: operations["quotations_api_remove_drawing"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/rfqs/{rfq_id}/pdf": {
         parameters: {
             query?: never;
@@ -3267,6 +3326,120 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sales/find-work": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find Work
+         * @description Open marketplace RFQs: best match first, ones we passed on last.
+         */
+        get: operations["quotations_find_work_api_find_work"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/find-work/{rfq_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find Work Rfq
+         * @description An RFQ already opened (or joined).
+         */
+        get: operations["quotations_find_work_api_find_work_rfq"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/find-work/{rfq_id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline Find Work Rfq */
+        post: operations["quotations_find_work_api_decline_find_work_rfq"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/find-work/{rfq_id}/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Join Find Work Rfq
+         * @description We'll quote: the RFQ joins our RFQs received, where the quote is entered.
+         */
+        post: operations["quotations_find_work_api_join_find_work_rfq"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/find-work/{rfq_id}/nda": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept Find Work Nda */
+        post: operations["quotations_find_work_api_accept_find_work_nda"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/find-work/{rfq_id}/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open Find Work Rfq
+         * @description See the RFQ's lines and drawings. The first time counts against the month's matched RFQs.
+         */
+        post: operations["quotations_find_work_api_open_find_work_rfq"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sales/orders-received": {
         parameters: {
             query?: never;
@@ -3376,6 +3549,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sales/rfqs-received/{invite_id}/nda": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept Rfq Nda
+         * @description We accept the buyer's NDA: the drawings open, and we can quote.
+         */
+        post: operations["quotations_api_accept_rfq_nda"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sales/rfqs-received/{invite_id}/quote": {
         parameters: {
             query?: never;
@@ -3390,6 +3583,26 @@ export interface paths {
          * @description Our quote to the customer, against their RFQ.
          */
         post: operations["quotations_api_quote_on_rfq"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/rfqs/{rfq_id}/lines/{line_id}/drawing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Supplier Drawing
+         * @description The drawing for a supplier: asked, or opened from Find work, with the NDA accepted.
+         */
+        get: operations["quotations_api_supplier_drawing"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4442,6 +4655,17 @@ export interface components {
             /** Label */
             label: string;
         };
+        /** BuyerOut */
+        BuyerOut: {
+            /** City */
+            city: string;
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** State */
+            state: string;
+        };
         /** CertificationOut */
         CertificationOut: {
             /** Document Url */
@@ -4580,6 +4804,17 @@ export interface components {
             /** Unit */
             unit: string;
         };
+        /** ContactOut */
+        ContactOut: {
+            /** Email */
+            email: string;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone: string;
+            /** Role */
+            role: string;
+        };
         /** ConvertedOut */
         ConvertedOut: {
             /** Sales Order Id */
@@ -4688,6 +4923,14 @@ export interface components {
             /** State */
             state: string;
         };
+        /** DeclineIn */
+        DeclineIn: {
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+        };
         /** DeductionOut */
         DeductionOut: {
             /** Base */
@@ -4779,6 +5022,81 @@ export interface components {
             section: string;
             /** Section Label */
             section_label: string;
+        };
+        /** DiscoverDetailOut */
+        DiscoverDetailOut: {
+            /** About */
+            about: string;
+            /** Annual Turnover */
+            annual_turnover: string;
+            /** Capacity */
+            capacity: string;
+            /** Certification Details */
+            certification_details: components["schemas"]["CertificationOut"][];
+            /** Certifications */
+            certifications: string[];
+            /** City */
+            city: string;
+            /** Company Id */
+            company_id: number;
+            contact: components["schemas"]["ContactOut"];
+            /** Employees */
+            employees: string;
+            /** Gstin */
+            gstin: string;
+            /** Materials */
+            materials: string[];
+            /** Minimum Order Quantity */
+            minimum_order_quantity: number | null;
+            /** Name */
+            name: string;
+            /** Partner Status */
+            partner_status: string;
+            /** Photo Url */
+            photo_url: string;
+            /** Photos */
+            photos: components["schemas"]["PhotoOut"][];
+            /** Processes */
+            processes: string[];
+            /** State */
+            state: string;
+            /** Typical Lead Time Days */
+            typical_lead_time_days: number | null;
+            /** Website */
+            website: string;
+            /** Year Founded */
+            year_founded: number | null;
+        };
+        /** DiscoverRowOut */
+        DiscoverRowOut: {
+            /** About */
+            about: string;
+            /** Certifications */
+            certifications: string[];
+            /** City */
+            city: string;
+            /** Company Id */
+            company_id: number;
+            /** Employees */
+            employees: string;
+            /** Gstin */
+            gstin: string;
+            /** Materials */
+            materials: string[];
+            /** Minimum Order Quantity */
+            minimum_order_quantity: number | null;
+            /** Name */
+            name: string;
+            /** Partner Status */
+            partner_status: string;
+            /** Photo Url */
+            photo_url: string;
+            /** Processes */
+            processes: string[];
+            /** State */
+            state: string;
+            /** Typical Lead Time Days */
+            typical_lead_time_days: number | null;
         };
         /** DispatchIn */
         DispatchIn: {
@@ -5217,6 +5535,107 @@ export interface components {
             short: number | string | null;
             /** Unit */
             unit: string;
+        };
+        /** FindWorkDetailOut */
+        FindWorkDetailOut: {
+            buyer: components["schemas"]["BuyerOut"];
+            /** Declined */
+            declined: boolean;
+            /** Deliver To */
+            deliver_to: string;
+            /** Detail Lines */
+            detail_lines: components["schemas"]["FindWorkLineOut"][];
+            /** Invite Id */
+            invite_id: number | null;
+            /** Invite Status */
+            invite_status: string;
+            /** Lines */
+            lines: number;
+            /** Match Score */
+            match_score: number;
+            /** Materials */
+            materials: string[];
+            /** Nda Accepted */
+            nda_accepted: boolean;
+            /** Nda Required */
+            nda_required: boolean;
+            /** Nda Text */
+            nda_text: string;
+            /** Notes */
+            notes: string;
+            /** Number */
+            number: string;
+            /** Opened */
+            opened: boolean;
+            /** Processes */
+            processes: string[];
+            /** Required By */
+            required_by: string | null;
+            /** Respond By */
+            respond_by: string | null;
+            /** Rfq Id */
+            rfq_id: number;
+            /** Title */
+            title: string;
+        };
+        /** FindWorkLineOut */
+        FindWorkLineOut: {
+            /** Description */
+            description: string;
+            /** Drawing Url */
+            drawing_url: string;
+            /** Has Drawing */
+            has_drawing: boolean;
+            /** Item Name */
+            item_name: string;
+            /** Material Label */
+            material_label: string;
+            /** Quantity */
+            quantity: number | string;
+            /** Technology Label */
+            technology_label: string;
+            /** Unit */
+            unit: string;
+        };
+        /** FindWorkOut */
+        FindWorkOut: {
+            /** Items */
+            items: components["schemas"]["FindWorkRowOut"][];
+            opened_this_month: components["schemas"]["LimitOut"];
+            /** Profile Ready */
+            profile_ready: boolean;
+        };
+        /** FindWorkRowOut */
+        FindWorkRowOut: {
+            buyer: components["schemas"]["BuyerOut"];
+            /** Declined */
+            declined: boolean;
+            /** Invite Id */
+            invite_id: number | null;
+            /** Invite Status */
+            invite_status: string;
+            /** Lines */
+            lines: number;
+            /** Match Score */
+            match_score: number;
+            /** Materials */
+            materials: string[];
+            /** Nda Required */
+            nda_required: boolean;
+            /** Number */
+            number: string;
+            /** Opened */
+            opened: boolean;
+            /** Processes */
+            processes: string[];
+            /** Required By */
+            required_by: string | null;
+            /** Respond By */
+            respond_by: string | null;
+            /** Rfq Id */
+            rfq_id: number;
+            /** Title */
+            title: string;
         };
         /** GstPortalPendingOut */
         GstPortalPendingOut: {
@@ -6237,6 +6656,18 @@ export interface components {
              * @default 0
              */
             waste_quantity: number | string;
+        };
+        /** JoinOut */
+        JoinOut: {
+            /** Invite Id */
+            invite_id: number;
+        };
+        /** LimitOut */
+        LimitOut: {
+            /** Limit */
+            limit: number | null;
+            /** Used */
+            used: number;
         };
         /** LotOut */
         LotOut: {
@@ -8311,6 +8742,8 @@ export interface components {
             award: boolean;
             /** Cancel */
             cancel: boolean;
+            /** Drawings */
+            drawings: boolean;
             /** Edit */
             edit: boolean;
             /** Enter Quotes */
@@ -8356,8 +8789,23 @@ export interface components {
         };
         /** RfqIn */
         RfqIn: {
+            /**
+             * Audience
+             * @default partners
+             */
+            audience: string;
             /** Lines */
             lines: components["schemas"]["RfqLineIn"][];
+            /**
+             * Nda Required
+             * @default false
+             */
+            nda_required: boolean;
+            /**
+             * Nda Text
+             * @default
+             */
+            nda_text: string;
             /**
              * Notes
              * @default
@@ -8422,10 +8870,22 @@ export interface components {
              * @default
              */
             description: string;
+            /** Id */
+            id?: number | null;
             /** Item Id */
             item_id: number;
+            /**
+             * Material
+             * @default
+             */
+            material: string;
             /** Quantity */
             quantity: number | string;
+            /**
+             * Technology
+             * @default
+             */
+            technology: string;
         };
         /** RfqLineOut */
         RfqLineOut: {
@@ -8433,6 +8893,8 @@ export interface components {
             awarded_to: number | null;
             /** Description */
             description: string;
+            /** Drawing Url */
+            drawing_url: string;
             /** Id */
             id: number;
             /** Item Code */
@@ -8441,8 +8903,16 @@ export interface components {
             item_id: number;
             /** Item Name */
             item_name: string;
+            /** Material */
+            material: string;
+            /** Material Label */
+            material_label: string;
             /** Quantity */
             quantity: number | string;
+            /** Technology */
+            technology: string;
+            /** Technology Label */
+            technology_label: string;
             /** Unit */
             unit: string;
         };
@@ -8486,6 +8956,10 @@ export interface components {
         /** RfqOut */
         RfqOut: {
             actions: components["schemas"]["RfqActionsOut"];
+            /** Audience */
+            audience: string;
+            /** Audience Label */
+            audience_label: string;
             /** Cancel Reason */
             cancel_reason: string;
             /** Created By */
@@ -8494,6 +8968,10 @@ export interface components {
             id: number;
             /** Lines */
             lines: components["schemas"]["RfqCompareLineOut"][];
+            /** Nda Required */
+            nda_required: boolean;
+            /** Nda Text */
+            nda_text: string;
             /** Notes */
             notes: string;
             /** Number */
@@ -8558,20 +9036,32 @@ export interface components {
             awarded_to_you: boolean | null;
             /** Description */
             description: string;
+            /** Drawing Url */
+            drawing_url: string;
             /** Gst Rate */
             gst_rate: number | string | null;
+            /** Has Drawing */
+            has_drawing: boolean;
             /** Hsn Code */
             hsn_code: string;
             /** Item Code */
             item_code: string;
             /** Item Name */
             item_name: string;
+            /** Material */
+            material: string;
+            /** Material Label */
+            material_label: string;
             /** Quantity */
             quantity: number | string;
             /** Rate */
             rate: number | string | null;
             /** Rfq Line Id */
             rfq_line_id: number;
+            /** Technology */
+            technology: string;
+            /** Technology Label */
+            technology_label: string;
             /** Unit */
             unit: string;
         };
@@ -8588,6 +9078,12 @@ export interface components {
             invite_id: number;
             /** Lines */
             lines: components["schemas"]["RfqReceivedLineOut"][];
+            /** Nda Accepted */
+            nda_accepted: boolean;
+            /** Nda Required */
+            nda_required: boolean;
+            /** Nda Text */
+            nda_text: string;
             /** Notes */
             notes: string;
             /** Payment Terms Days */
@@ -8619,6 +9115,8 @@ export interface components {
             title: string;
             /** Valid Until */
             valid_until: string | null;
+            /** Via Marketplace */
+            via_marketplace: boolean;
         };
         /** RoleIn */
         RoleIn: {
@@ -11257,6 +11755,53 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MaintenanceJobOut"];
+                };
+            };
+        };
+    };
+    organizations_marketplace_api_discover_suppliers: {
+        parameters: {
+            query?: {
+                q?: string;
+                process?: string;
+                material?: string;
+                state?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscoverRowOut"][];
+                };
+            };
+        };
+    };
+    organizations_marketplace_api_discover_supplier: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscoverDetailOut"];
                 };
             };
         };
@@ -14011,6 +14556,83 @@ export interface operations {
             };
         };
     };
+    quotations_api_download_drawing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfq_id: number;
+                line_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    quotations_api_upload_drawing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfq_id: number;
+                line_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * File
+                     * Format: binary
+                     */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfqOut"];
+                };
+            };
+        };
+    };
+    quotations_api_remove_drawing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfq_id: number;
+                line_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfqOut"];
+                };
+            };
+        };
+    };
     quotations_api_rfq_pdf: {
         parameters: {
             query?: never;
@@ -14798,6 +15420,138 @@ export interface operations {
             };
         };
     };
+    quotations_find_work_api_find_work: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FindWorkOut"];
+                };
+            };
+        };
+    };
+    quotations_find_work_api_find_work_rfq: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfq_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FindWorkDetailOut"];
+                };
+            };
+        };
+    };
+    quotations_find_work_api_decline_find_work_rfq: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfq_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeclineIn"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    quotations_find_work_api_join_find_work_rfq: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfq_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JoinOut"];
+                };
+            };
+        };
+    };
+    quotations_find_work_api_accept_find_work_nda: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfq_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FindWorkDetailOut"];
+                };
+            };
+        };
+    };
+    quotations_find_work_api_open_find_work_rfq: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfq_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FindWorkDetailOut"];
+                };
+            };
+        };
+    };
     sales_api_list_orders_received: {
         parameters: {
             query?: never;
@@ -14936,6 +15690,28 @@ export interface operations {
             };
         };
     };
+    quotations_api_accept_rfq_nda: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invite_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfqReceivedOut"];
+                };
+            };
+        };
+    };
     quotations_api_quote_on_rfq: {
         parameters: {
             query?: never;
@@ -14959,6 +15735,27 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RfqReceivedOut"];
                 };
+            };
+        };
+    };
+    quotations_api_supplier_drawing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfq_id: number;
+                line_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -243,3 +243,114 @@ def remove_marketplace_certification(request, certification_id: int):
         certification.document.delete(save=False)
     certification.delete()
     return _out(profile, membership)
+
+
+# --- Discover (Partners → Discover): buyers find suppliers on the marketplace ---------------------
+
+DISCOVER_LIMIT = 100
+
+
+class DiscoverRowOut(Schema):
+    company_id: int
+    name: str
+    gstin: str
+    city: str
+    state: str
+    about: str
+    processes: List[str]
+    materials: List[str]
+    certifications: List[str]
+    employees: str
+    typical_lead_time_days: Optional[int]
+    minimum_order_quantity: Optional[int]
+    photo_url: str
+    # Our relationship with them as their buyer: '' (none), invited, active, declined or blocked.
+    partner_status: str
+
+
+class ContactOut(Schema):
+    name: str
+    role: str
+    phone: str
+    email: str
+
+
+class DiscoverDetailOut(DiscoverRowOut):
+    website: str
+    year_founded: Optional[int]
+    annual_turnover: str
+    capacity: str
+    photos: List[PhotoOut]
+    certification_details: List[CertificationOut]
+    contact: ContactOut
+
+
+def _discoverable(membership):
+    return (MarketplaceProfile.objects.filter(listed=True, company__selling_enabled=True,
+                                              company__memberships__is_active=True)
+            .exclude(company=membership.company).select_related('company').distinct())
+
+
+def _discover_row(profile, statuses):
+    company = profile.company
+    tech, mat = dict(ManufacturingTech.TECH_CHOICES), dict(MaterialCapability.MATERIAL_CHOICES)
+    photo = profile.photos.first()
+    today = timezone.localdate()
+    about = profile.about.strip()
+    return {
+        'company_id': company.pk, 'name': company.name or company.legal_name, 'gstin': company.gstin,
+        'city': company.city or '', 'state': company.state or '',
+        'about': about if len(about) <= 240 else about[:237].rsplit(' ', 1)[0] + '…',
+        'processes': [tech[c.technology_type] for c in profile.capabilities.all() if c.technology_type in tech],
+        'materials': [mat[m.material_type] for m in profile.materials.all() if m.material_type in mat],
+        'certifications': [c.name for c in profile.certifications.all() if not (c.valid_until and c.valid_until < today)],
+        'employees': profile.employees, 'typical_lead_time_days': profile.typical_lead_time_days,
+        'minimum_order_quantity': profile.minimum_order_quantity,
+        'photo_url': _url(photo.image) if photo else '', 'partner_status': statuses.get(company.pk, ''),
+    }
+
+
+def _statuses(membership, company_ids):
+    from .models import BusinessRelationship
+    return dict(BusinessRelationship.objects.filter(buyer=membership.company, supplier_id__in=company_ids)
+                .values_list('supplier_id', 'status'))
+
+
+@router.get('/marketplace/suppliers', response=List[DiscoverRowOut])
+def discover_suppliers(request, q: str = '', process: str = '', material: str = '', state: str = ''):
+    """Companies on the marketplace that sell, filtered by what they do and where."""
+    from django.db.models import Q
+
+    membership = membership_for(request, 'marketplace.rfq')
+    profiles = _discoverable(membership)
+    q = q.strip()
+    if q:
+        profiles = profiles.filter(Q(company__name__icontains=q) | Q(company__legal_name__icontains=q)
+                                   | Q(about__icontains=q) | Q(capacity__icontains=q) | Q(company__city__icontains=q))
+    if process:
+        profiles = profiles.filter(capabilities__technology_type=process)
+    if material:
+        profiles = profiles.filter(materials__material_type=material)
+    if state.strip():
+        profiles = profiles.filter(company__state__icontains=state.strip())
+    profiles = list(profiles.prefetch_related('capabilities', 'materials', 'certifications', 'photos')
+                    .order_by('company__name')[:DISCOVER_LIMIT])
+    statuses = _statuses(membership, [p.company_id for p in profiles])
+    return [_discover_row(p, statuses) for p in profiles]
+
+
+@router.get('/marketplace/suppliers/{company_id}', response=DiscoverDetailOut)
+def discover_supplier(request, company_id: int):
+    membership = membership_for(request, 'marketplace.rfq')
+    profile = get_object_or_404(_discoverable(membership), company_id=company_id)
+    today = timezone.localdate()
+    return {
+        **_discover_row(profile, _statuses(membership, [company_id])),
+        'website': profile.website, 'year_founded': profile.year_founded, 'annual_turnover': profile.annual_turnover,
+        'capacity': profile.capacity,
+        'photos': [{'id': p.pk, 'url': _url(p.image), 'caption': p.caption} for p in profile.photos.all()],
+        'certification_details': [{'id': c.pk, 'name': c.name, 'valid_until': c.valid_until, 'document_url': _url(c.document),
+                                   'expired': bool(c.valid_until and c.valid_until < today)} for c in profile.certifications.all()],
+        'contact': {'name': profile.contact_name, 'role': profile.contact_role, 'phone': profile.contact_phone,
+                    'email': profile.contact_email},
+    }

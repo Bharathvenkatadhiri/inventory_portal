@@ -2,7 +2,10 @@ import { api, unwrap } from "@makesetu/api";
 import { useQuery } from "@tanstack/react-query";
 import { Link, Outlet } from "@tanstack/react-router";
 
+import { useCan } from "../../lib/session";
+
 const TABS = [
+  { to: "/sales/find-work", label: "Find work", needs: "marketplace.quote" },
   { to: "/sales/rfqs-received", label: "RFQs received" },
   { to: "/sales/quotations", label: "Quotations" },
   { to: "/sales/orders-received", label: "Orders received" },
@@ -13,10 +16,11 @@ const TABS = [
 ] as const;
 
 export function SalesLayout() {
+  const can = useCan();
   return (
     <div>
       <nav className="mb-6 flex gap-1 overflow-x-auto border-b border-gray-200" aria-label="Sales">
-        {TABS.map((tab) => (
+        {TABS.filter((tab) => !("needs" in tab) || can(tab.needs)).map((tab) => (
           <Link
             key={tab.to}
             to={tab.to}

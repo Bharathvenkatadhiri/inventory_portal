@@ -26,7 +26,8 @@ export function RfqsReceivedPage() {
             <Card key={r.invite_id}>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p className="font-semibold text-navy-900">{r.title} <span className="text-sm font-normal text-gray-500">{r.rfq_number}</span></p>
+                  <p className="font-semibold text-navy-900">{r.title} <span className="text-sm font-normal text-gray-500">{r.rfq_number}</span>
+                    {r.via_marketplace ? <> <Badge tone="navy">Via marketplace</Badge></> : null}</p>
                   <p className="text-sm text-gray-500">
                     {r.buyer.name} · {day(r.rfq_date)}{r.respond_by ? ` · quote by ${day(r.respond_by)}` : ""}{r.required_by ? ` · needed by ${day(r.required_by)}` : ""}{r.deliver_to ? ` · to ${r.deliver_to}` : ""}
                   </p>
@@ -38,6 +39,7 @@ export function RfqsReceivedPage() {
                   {r.can_quote && r.status !== "declined" ? <button type="button" className="btn-secondary" onClick={() => setDeclining(r)}>Won't quote</button> : null}
                 </div>
               </div>
+              {r.nda_required && !r.nda_accepted ? <NdaBanner received={r} /> : null}
               <table className="mt-3 w-full">
                 <thead className="border-b border-gray-100">
                   <tr><th scope="col" className="table-head">Item</th><th scope="col" className="table-head text-right">Quantity</th><th scope="col" className="table-head text-right">Your rate</th></tr>
@@ -47,6 +49,8 @@ export function RfqsReceivedPage() {
                     <tr key={l.rfq_line_id}>
                       <td className="table-cell text-sm">{l.item_name} <span className="text-gray-500">{l.item_code}{l.hsn_code ? ` · HSN ${l.hsn_code}` : ""}</span>
                         {l.description ? <p className="text-xs text-gray-500">{l.description}</p> : null}
+                        {l.technology_label || l.material_label ? <p className="text-xs text-gray-500">{[l.technology_label, l.material_label].filter(Boolean).join(" · ")}</p> : null}
+                        {l.drawing_url ? <a href={l.drawing_url} className="btn-link text-xs">Drawing</a> : l.has_drawing ? <p className="text-xs text-gray-500">Drawing: accept the NDA to open it</p> : null}
                         {l.awarded_to_you === true ? <Badge tone="green">Awarded to you</Badge> : l.awarded_to_you === false ? <Badge>Not awarded</Badge> : null}</td>
                       <td className="table-cell text-right text-sm">{quantity(l.quantity, l.unit)}</td>
                       <td className="table-cell text-right text-sm">{l.rate != null ? `${rupees(l.rate)} + ${Number(l.gst_rate)}% GST` : "—"}</td>
@@ -121,7 +125,23 @@ export function quoteBody(lineIds: number[], rows: Record<number, QuoteRow>, ter
   };
 }
 
-function QuoteModal({ received: r, onClose }: { received: Received; onClose: () => void }) {
+function NdaBanner({ received: r }: { received: Received }) {
+  const queryClient = useQueryClient();
+  const accept = useMutation({
+    mutationFn: async () => unwrap(await api.POST("/api/v1/sales/rfqs-received/{invite_id}/nda", { params: { path: { invite_id: r.invite_id } } })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["rfqs-received"] }),
+  });
+  return (
+    <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+      <p className="font-semibold">{r.buyer.name} asks you to accept an NDA before you see the drawings or quote.</p>
+      <p className="mt-1 max-h-40 overflow-y-auto whitespace-pre-line">{r.nda_text}</p>
+      <button type="button" className="btn-primary mt-2" disabled={accept.isPending} onClick={() => accept.mutate()}>Accept the NDA</button>
+      <ErrorText error={accept.error} />
+    </div>
+  );
+}
+
+export function QuoteModal({ received: r, onClose }: { received: Received; onClose: () => void }) {
   const queryClient = useQueryClient();
   const [rows, setRows] = useState<Record<number, QuoteRow>>(Object.fromEntries(r.lines.map((l) => [l.rfq_line_id, {
     rate: l.rate != null ? String(Number(l.rate)) : "", gst_rate: l.gst_rate != null ? String(Number(l.gst_rate)) : "",
@@ -134,7 +154,7 @@ function QuoteModal({ received: r, onClose }: { received: Received; onClose: () 
     mutationFn: async () => unwrap(await api.POST("/api/v1/sales/rfqs-received/{invite_id}/quote", {
       params: { path: { invite_id: r.invite_id } }, body: quoteBody(r.lines.map((l) => l.rfq_line_id), rows, terms),
     })),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["rfqs-received"] }); onClose(); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["rfqs-received"] }); queryClient.invalidateQueries({ queryKey: ["find-work"] }); onClose(); },
   });
   return (
     <Modal wide title={`Quote to ${r.buyer.name} · ${r.rfq_number}`} onClose={onClose} footer={
