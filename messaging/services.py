@@ -25,6 +25,11 @@ BUYER_ROLES = ('po.create', 'po.approve', 'grn.post', 'purchase_bill.create', 'p
                'payment.record', 'ledger.view')
 SUPPLIER_ROLES = ('so.create', 'so.approve', 'quotation.create', 'invoice.create', 'dispatch.post',
                   'payment.record', 'ledger.view')
+# Who a new message is announced to (the bell): the people who buy or sell, not
+# everyone who may read the conversation (accounts staff can open it, but
+# aren't told about every message).
+BUYER_NOTIFY = ('po.create', 'po.approve')
+SUPPLIER_NOTIFY = ('so.create', 'so.approve', 'quotation.create')
 MAX_BODY = 5000
 ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024
 
@@ -156,7 +161,7 @@ def post(membership, thread, body, attachment=None):
     thread.save(update_fields=['last_message_at'])
     mark_read(membership.user, thread)
     other = thread.supplier if mine == BUYER else thread.buyer
-    notify(other, SUPPLIER_ROLES if mine == BUYER else BUYER_ROLES, 'message',
+    notify(other, SUPPLIER_NOTIFY if mine == BUYER else BUYER_NOTIFY, 'message',
            f"Message from {name(membership.company)}", body[:200] or f"Sent a file: {message.attachment_name}",
            f"/messages/{thread.pk}", merge=True)
     return message

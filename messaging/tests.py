@@ -169,6 +169,14 @@ class NotificationTests(MessagingTestCase):
         self.login(keeper.user)
         self.assertEqual(self.bell()['items'], [])
 
+    def test_accounts_staff_can_read_but_arent_told_about_each_message(self):
+        thread = self.ok(self.start(rfq_id=self.rfq['id'], supplier_id=self.supplier.pk))
+        accounts = add_member(self.supplier, 'accounts@kaveri.example', 'accounts')
+        self.ok(self.say(thread['id'], 'Hello'))
+        self.login(accounts.user)
+        self.assertEqual([n['kind'] for n in self.bell()['items']], [])
+        self.assertEqual(self.ok(self.api('get', f"/messages/threads/{thread['id']}"))['messages'][0]['body'], 'Hello')
+
 
 @STORAGE
 class MarketplaceProfileTests(MessagingTestCase):

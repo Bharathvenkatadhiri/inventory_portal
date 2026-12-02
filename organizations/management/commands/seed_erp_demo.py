@@ -14,7 +14,7 @@ Every demo user's email ends in @demo.makesetu.test and their password is
 PASSWORD below. Only runs with DEBUG on (or --force), since it creates
 accounts with a published password.
 """
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 
 from django.conf import settings
@@ -414,6 +414,8 @@ class Command(BaseCommand):
         self._quotations(users, now)
         self._marketplace_rfq(users, now)
         self._jobs(users, now)
+        self._marketplace_profiles()
+        self._conversations(users, now)
 
     def _quotations(self, users, now):
         """Sri Lakshmi quotes Tejas twice (one accepted and turned into a sales
@@ -513,6 +515,80 @@ class Command(BaseCommand):
             remarks='Castings machined to VB-50 rev C; radiography by an NABL lab.', quoted_at=now - timedelta(hours=6))
         line = rfq.lines.select_related('item').get()
         RfqQuoteLine.objects.create(invite=invite, line=line, rate=Decimal('935'), gst_rate=line.item.gst_rate)
+
+    # org: (about, founded, people, turnover, capacity, MOQ, lead days, processes, materials, contact, phone)
+    MARKETPLACE_PROFILES = {
+        'sri_lakshmi': ('Precision gears, shafts and pump housings for pumps, valves and textile machinery. '
+                        'CNC turning and milling with in-house heat treatment and CMM inspection.', 1998, '51-200',
+                        '25-50 crore', 'Three shifts; 18 CNC machines; about 40,000 machined parts a month', 100, 21,
+                        ['cnc_turning', 'milling', '5_axis_milling', 'cmm_inspection'], ['structural_steel', 'stainless_steel',
+                        'case_hardening'], ('Divya Natarajan', 'Sales'), '9840011223'),
+        'kaveri': ('Grey and SG iron castings, 2 to 80 kg, machined to drawing, with radiography by an NABL lab.', 2006,
+                   '201-500', '50-100 crore', 'Two induction furnaces; 600 tonnes of castings a month', 200, 28,
+                   ['turning', 'cnc_turning'], ['structural_steel'], ('Sneha Kulkarni', 'Sales Manager'), '9822045671'),
+        'malabar': ('Control panels and automation for small factories: wiring, PLC programming and commissioning.', 2014,
+                    '11-50', '5-10 crore', 'About 30 panels a month', 1, 30, ['sheet_metal'], ['aluminium', 'copper'],
+                    ('Joseph Mathew', 'Owner'), '9847012345'),
+    }
+
+    def _marketplace_profiles(self):
+        """How the organizations that sell appear on the marketplace (Vega's is made with it)."""
+        from accounts.models import ManufacturingTech, MaterialCapability
+        from organizations.models import MarketplaceCertification, MarketplaceProfile
+
+        for key, (about, founded, people, turnover, capacity, moq, lead, processes, materials, (contact, role), phone) \
+                in self.MARKETPLACE_PROFILES.items():
+            company = self.orgs[key]
+            profile = MarketplaceProfile.objects.create(
+                company=company, about=about, year_founded=founded, employees=people, annual_turnover=turnover,
+                capacity=capacity, minimum_order_quantity=moq, typical_lead_time_days=lead, contact_name=contact,
+                contact_role=role, contact_phone=phone, contact_email=demo_email(f"sales.{key.replace('_', '')}"))
+            profile.capabilities.set([ManufacturingTech.objects.get_or_create(technology_type=k)[0] for k in processes])
+            profile.materials.set([MaterialCapability.objects.get_or_create(material_type=k)[0] for k in materials])
+        sri = self.orgs['sri_lakshmi'].marketplace_profile
+        MarketplaceCertification.objects.create(profile=sri, name='ISO 9001:2015', valid_until=date(2028, 3, 31))
+        MarketplaceCertification.objects.create(profile=self.orgs['kaveri'].marketplace_profile, name='IATF 16949:2016',
+                                                valid_until=date(2027, 8, 15))
+
+    def _conversations(self, users, now):
+        """Messages about the castings order, the first castings RFQ and the RFQ on the
+        marketplace, written through messaging.services so the bell fills the same way."""
+        from messaging import services as messaging
+        from messaging.models import Message, Thread
+
+        def member(key, local):
+            return Membership.objects.select_related('company', 'role', 'user').get(company=self.orgs[key], user=users[key][local])
+
+        sri = self.orgs['sri_lakshmi']
+        priya, sneha = member('sri_lakshmi', 'priya'), member('kaveri', 'sneha')
+        harish = Membership.objects.select_related('company', 'role', 'user').get(company=self.orgs['vega'])
+
+        def talk(thread, lines):
+            """(who, hours ago, text) in order; the last one stays unread for the other side."""
+            for who, _hours, text in lines:
+                messaging.post(who, thread, text)
+            for message, (_who, hours, _text) in zip(thread.messages.order_by('id'), lines):
+                Message.objects.filter(pk=message.pk).update(created_at=now - timedelta(hours=hours))
+            Thread.objects.filter(pk=thread.pk).update(last_message_at=now - timedelta(hours=lines[-1][1]))
+
+        castings = PurchaseOrder.objects.get(company=sri, supplier=self.orgs['kaveri'], supplier_reference='KC/Q/2627/088')
+        talk(messaging.thread_for_order(priya, castings), [
+            (priya, 50, f"Hi Sneha, we've received 250 of the 400 castings on {castings.number}. When can we expect the balance 150?"),
+            (sneha, 47, "Hi Priya, the next heat is poured on Thursday. We can dispatch the 150 by next Tuesday, with the test certificates."),
+            (priya, 46, "Tuesday works. Please send the radiography reports for the new heat along with the lot."),
+            (sneha, 20, "Noted. Dispatch planned for Tuesday morning; I'll share the vehicle number once it's loaded."),
+        ])
+        january = Rfq.objects.get(company=sri, title='Valve body castings and M10 bolts, January')
+        talk(messaging.thread_for_rfq(priya, january, self.orgs['kaveri']), [
+            (priya, 30, f"Thanks for the castings quote on {january.number}. Could you quote for the M10 bolts as well?"),
+            (sneha, 26, "We don't make fasteners ourselves, sorry. Our quote is for the castings only."),
+        ])
+        second_source = Rfq.objects.get(company=sri, published_at__isnull=False)
+        talk(messaging.thread_for_rfq(harish, second_source, self.orgs['vega']), [
+            (harish, 9, "Hello, we saw your castings RFQ on the marketplace. Is a sample lot of 20 acceptable before the full 300?"),
+            (priya, 7, "Yes, 20 samples first is fine. Please include the radiography report for the sample lot."),
+            (harish, 5, "Understood. Our quote assumes the sample lot ships within 2 weeks of the order."),
+        ])
 
     def _jobs(self, users, now):
         """Job costing. Sri Lakshmi runs the Tejas gear shaft order as a job
@@ -832,6 +908,8 @@ class Command(BaseCommand):
         out(f"\nOff-network supplier (claim it by registering its GSTIN): {self.orgs['rudra'].name}  {UNCLAIMED_GSTIN}")
         out(f"Marketplace supplier, Free plan (quoted on Sri Lakshmi's published RFQ): {self.orgs['vega'].name}  {MARKETPLACE_GSTIN}"
             f"  ({demo_email('vega.sales')})")
+        out("Conversations (Messages): Sri Lakshmi with Kaveri about the castings order and the January RFQ, "
+            "and with Vega about the RFQ on the marketplace.")
         used = {g for g, *_ in ORGANIZATIONS.values()} | {UNCLAIMED_GSTIN, MARKETPLACE_GSTIN}
         out("\nSample GSTINs still free for registering a new company:")
         for gstin, (legal_name, _trade, _c, _street, city, _pin) in SAMPLE_COMPANIES.items():

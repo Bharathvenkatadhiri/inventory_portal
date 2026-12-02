@@ -88,6 +88,17 @@ class SeedERPDemoTests(TestCase):
         self.assertEqual(vega.supplier.erp_plan, 'free')
         self.assertTrue(vega.supplier.marketplace_profile.capabilities.exists())
         self.assertEqual(Rfq.objects.filter(company=sri).count(), 2)
+        # Marketplace profiles, conversations and the bell.
+        from messaging.models import Message, Notification, Thread
+        from organizations.models import MarketplaceProfile
+        self.assertEqual(MarketplaceProfile.objects.filter(company__gstin__in=[g for g, *_ in seed.ORGANIZATIONS.values()]).count(), 3)
+        self.assertEqual(Thread.objects.filter(buyer=sri).count(), 3)
+        self.assertEqual(Message.objects.filter(thread__buyer=sri).count(), 9)
+        priya = User.objects.get(email=seed.demo_email('priya'))
+        kinds = set(Notification.objects.filter(user=priya, read_at__isnull=True).values_list('kind', flat=True))
+        self.assertTrue({'message', 'quote_received'} <= kinds, kinds)
+        vega_thread = Thread.objects.get(rfq=rfq, supplier=vega.supplier)
+        self.assertEqual(vega_thread.messages.order_by('id').first().company, vega.supplier)
         self.assertIn("Marketplace supplier, Free plan", output)
         self.assertIn("Sample GSTINs still free", output)
         self.assertIn("27AAGCN2468V1ZG", output)
