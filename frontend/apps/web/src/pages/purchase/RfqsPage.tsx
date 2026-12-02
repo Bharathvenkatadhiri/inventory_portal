@@ -10,6 +10,7 @@ import { useCan, useWritable } from "../../lib/session";
 import { useItems, useWarehouses } from "../inventory/InventoryLayout";
 import { QuoteFields, quoteBody, type QuoteTerms } from "../sales/RfqsReceivedPage";
 import { ReasonModal, StatusBadge, todayIso } from "./PurchaseLayout";
+import { MessageButton } from "../../components/Messaging";
 
 type Rfq = Schemas["RfqOut"];
 type Invite = Schemas["RfqInviteOut"];
@@ -162,7 +163,10 @@ export function RfqDetailPage() {
                 <td className="table-cell text-right text-sm">{s.lines_quoted ? rupees(s.total) : "—"}</td>
                 <td className="table-cell text-sm">{s.delivery_days != null ? `${s.delivery_days} d` : "—"} · {s.payment_terms_days != null ? `${s.payment_terms_days} d credit` : "—"}
                   {s.valid_until ? <p className="text-xs text-gray-500">valid to {day(s.valid_until)}</p> : null}</td>
-                <td className="table-cell text-right">{r.actions.enter_quotes ? <button type="button" className="btn-link" onClick={() => setEntering(s)}>{s.lines_quoted ? "Change quote" : "Enter quote"}</button> : null}</td>
+                <td className="table-cell text-right"><span className="inline-flex items-center gap-3">
+                  {r.status !== "draft" ? <MessageButton rfqId={r.id} supplierId={s.supplier.id} className="btn-link" /> : null}
+                  {r.actions.enter_quotes ? <button type="button" className="btn-link" onClick={() => setEntering(s)}>{s.lines_quoted ? "Change quote" : "Enter quote"}</button> : null}
+                </span></td>
               </tr>
             ))}
           </tbody>

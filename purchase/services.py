@@ -215,10 +215,15 @@ def _locked_order(order, *statuses):
 
 
 def _issue(order, user):
+    from messaging.services import notify
+
     now = timezone.now()
     order.status = Order.Status.ISSUED
     order.approved_by, order.approved_at, order.issued_at = user, now, now
     order.rejection_reason = ''
+    customer = order.company.name or order.company.legal_name
+    notify(order.supplier, ('so.create', 'so.approve'), 'order_received', f"Purchase order {order.number} from {customer}",
+           '', '/sales/orders-received')
 
 
 @transaction.atomic

@@ -53,6 +53,8 @@ import { SettingsLayout } from "./pages/settings/SettingsLayout";
 import { AuditPage } from "./pages/settings/AuditPage";
 import { ApprovalRulesPage, ApprovalsInboxPage } from "./components/Approvals";
 import { TeamsPage } from "./pages/settings/TeamsPage";
+import { MarketplaceProfilePage } from "./pages/settings/MarketplaceProfilePage";
+import { MessagesPage } from "./pages/MessagesPage";
 
 function NotFound() {
   return (
@@ -178,6 +180,9 @@ const billingRoute = createRoute({ getParentRoute: () => settingsRoute, path: "b
 const auditRoute = createRoute({ getParentRoute: () => settingsRoute, path: "audit", component: AuditPage });
 const approvalRulesRoute = createRoute({ getParentRoute: () => settingsRoute, path: "approvals", component: ApprovalRulesPage });
 const approvalsRoute = createRoute({ getParentRoute: () => rootRoute, path: "approvals", component: ApprovalsInboxPage });
+const marketplaceProfileRoute = createRoute({ getParentRoute: () => settingsRoute, path: "marketplace", component: MarketplaceProfilePage });
+const messagesRoute = createRoute({ getParentRoute: () => rootRoute, path: "messages", component: MessagesPage });
+const messageThreadRoute = createRoute({ getParentRoute: () => rootRoute, path: "messages/$threadId", component: MessagesPage });
 
 const routeTree = rootRoute.addChildren([
   homeRoute,
@@ -189,8 +194,10 @@ const routeTree = rootRoute.addChildren([
   salesRoute.addChildren([salesIndexRoute, ordersReceivedRoute, salesOrdersRoute, newSalesOrderRoute, salesOrderRoute, editSalesOrderRoute, dispatchesRoute, invoicesRoute, salesNotesRoute, quotationsRoute, newQuotationRoute, quotationRoute, editQuotationRoute, rfqsReceivedRoute]),
   inventoryRoute.addChildren([inventoryIndexRoute, itemsRoute, warehousesRoute, stockRoute, batchesRoute]),
   profileRoute,
-  settingsRoute.addChildren([settingsIndexRoute, companyRoute, peopleRoute, rolesRoute, teamsRoute, billingRoute, auditRoute, approvalRulesRoute]),
+  settingsRoute.addChildren([settingsIndexRoute, companyRoute, marketplaceProfileRoute, peopleRoute, rolesRoute, teamsRoute, billingRoute, auditRoute, approvalRulesRoute]),
   approvalsRoute,
+  messagesRoute,
+  messageThreadRoute,
 ]);
 
 // Every app path is under /app (Django serves the page there, organizations.views.app_shell).

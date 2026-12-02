@@ -146,6 +146,7 @@ def accept(membership, purchase_order, data):
     po.supplier_response = PO.SupplierResponse.ACCEPTED
     po.supplier_responded_at, po.supplier_responded_by = timezone.now(), membership.user
     po.save(update_fields=['supplier_response', 'supplier_responded_at', 'supplier_responded_by', 'updated_at'])
+    _tell_buyer(po, 'accepted')
     return order
 
 
@@ -159,7 +160,15 @@ def decline(membership, purchase_order, reason):
     po.supplier_responded_at, po.supplier_responded_by = timezone.now(), membership.user
     po.decline_reason = reason[:300]
     po.save(update_fields=['supplier_response', 'supplier_responded_at', 'supplier_responded_by', 'decline_reason', 'updated_at'])
+    _tell_buyer(po, 'declined')
     return po
+
+
+def _tell_buyer(po, what):
+    from messaging.services import notify
+    supplier = po.supplier.name or po.supplier.legal_name
+    notify(po.company, ('po.create', 'po.approve'), f"order_{what}", f"{supplier} {what} purchase order {po.number}",
+           po.decline_reason if what == 'declined' else '', f"/purchase/orders/{po.pk}")
 
 
 # --- Sales orders -------------------------------------------------------------------------

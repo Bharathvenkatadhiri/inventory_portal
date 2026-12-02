@@ -1225,6 +1225,85 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/messages/threads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Threads
+         * @description Every conversation this person can see, newest first.
+         */
+        get: operations["messaging_api_list_threads"];
+        put?: never;
+        /**
+         * Start Thread
+         * @description The conversation about an RFQ (with one supplier) or a purchase order,
+         *     started if there isn't one yet. Nothing is sent until a message is.
+         */
+        post: operations["messaging_api_start_thread"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/messages/threads/{thread_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Thread
+         * @description The conversation, oldest message first; opening it marks it read.
+         */
+        get: operations["messaging_api_get_thread"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/messages/threads/{thread_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send Message */
+        post: operations["messaging_api_send_message"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/messages/threads/{thread_id}/messages/{message_id}/attachment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Attachment */
+        get: operations["messaging_api_download_attachment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/mrp": {
         parameters: {
             query?: never;
@@ -1430,6 +1509,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Notifications
+         * @description The bell: newest first, with how many are unread (the app polls this).
+         */
+        get: operations["messaging_api_list_notifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark Notifications Read */
+        post: operations["messaging_api_mark_notifications_read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organization": {
         parameters: {
             query?: never;
@@ -1554,6 +1670,92 @@ export interface paths {
         post: operations["organizations_app_api_upload_branding"];
         /** Remove Branding */
         delete: operations["organizations_app_api_remove_branding"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organization/marketplace-profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Marketplace Profile */
+        get: operations["organizations_marketplace_api_get_marketplace_profile"];
+        /** Update Marketplace Profile */
+        put: operations["organizations_marketplace_api_update_marketplace_profile"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organization/marketplace-profile/certifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Marketplace Certification */
+        post: operations["organizations_marketplace_api_add_marketplace_certification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organization/marketplace-profile/certifications/{certification_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Marketplace Certification */
+        delete: operations["organizations_marketplace_api_remove_marketplace_certification"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organization/marketplace-profile/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Marketplace Photo */
+        post: operations["organizations_marketplace_api_add_marketplace_photo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organization/marketplace-profile/photos/{photo_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Marketplace Photo */
+        delete: operations["organizations_marketplace_api_remove_marketplace_photo"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3492,6 +3694,17 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AboutOut */
+        AboutOut: {
+            /** Id */
+            id: number;
+            /** Kind */
+            kind: string;
+            /** Link */
+            link: string;
+            /** Number */
+            number: string;
+        };
         /** AcceptIn */
         AcceptIn: {
             /** Dispatch From Id */
@@ -4229,6 +4442,19 @@ export interface components {
             /** Label */
             label: string;
         };
+        /** CertificationOut */
+        CertificationOut: {
+            /** Document Url */
+            document_url: string;
+            /** Expired */
+            expired: boolean;
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Valid Until */
+            valid_until: string | null;
+        };
         /** CheckOut */
         CheckOut: {
             /** Level */
@@ -4437,6 +4663,13 @@ export interface components {
             standard_unit_cost: number | string;
             /** Yield Percent */
             yield_percent: number | string | null;
+        };
+        /** CounterpartyOut */
+        CounterpartyOut: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
         };
         /** CustomerOut */
         CustomerOut: {
@@ -6224,6 +6457,158 @@ export interface components {
             /** State */
             state: string;
         };
+        /** MarketplaceProfileIn */
+        MarketplaceProfileIn: {
+            /**
+             * About
+             * @default
+             */
+            about: string;
+            /**
+             * Annual Turnover
+             * @default
+             */
+            annual_turnover: string;
+            /**
+             * Capabilities
+             * @default []
+             */
+            capabilities: string[];
+            /**
+             * Capacity
+             * @default
+             */
+            capacity: string;
+            /**
+             * Contact Email
+             * @default
+             */
+            contact_email: string;
+            /**
+             * Contact Name
+             * @default
+             */
+            contact_name: string;
+            /**
+             * Contact Phone
+             * @default
+             */
+            contact_phone: string;
+            /**
+             * Contact Role
+             * @default
+             */
+            contact_role: string;
+            /**
+             * Employees
+             * @default
+             */
+            employees: string;
+            /**
+             * Listed
+             * @default true
+             */
+            listed: boolean;
+            /**
+             * Materials
+             * @default []
+             */
+            materials: string[];
+            /** Minimum Order Quantity */
+            minimum_order_quantity?: number | null;
+            /** Typical Lead Time Days */
+            typical_lead_time_days?: number | null;
+            /**
+             * Website
+             * @default
+             */
+            website: string;
+            /** Year Founded */
+            year_founded?: number | null;
+        };
+        /** MarketplaceProfileOut */
+        MarketplaceProfileOut: {
+            /**
+             * About
+             * @default
+             */
+            about: string;
+            /**
+             * Annual Turnover
+             * @default
+             */
+            annual_turnover: string;
+            /** Can Edit */
+            can_edit: boolean;
+            /**
+             * Capabilities
+             * @default []
+             */
+            capabilities: string[];
+            /** Capability Options */
+            capability_options: components["schemas"]["OptionOut"][];
+            /**
+             * Capacity
+             * @default
+             */
+            capacity: string;
+            /** Certifications */
+            certifications: components["schemas"]["CertificationOut"][];
+            /**
+             * Contact Email
+             * @default
+             */
+            contact_email: string;
+            /**
+             * Contact Name
+             * @default
+             */
+            contact_name: string;
+            /**
+             * Contact Phone
+             * @default
+             */
+            contact_phone: string;
+            /**
+             * Contact Role
+             * @default
+             */
+            contact_role: string;
+            /** Employee Bands */
+            employee_bands: string[];
+            /**
+             * Employees
+             * @default
+             */
+            employees: string;
+            /**
+             * Listed
+             * @default true
+             */
+            listed: boolean;
+            /** Material Options */
+            material_options: components["schemas"]["OptionOut"][];
+            /**
+             * Materials
+             * @default []
+             */
+            materials: string[];
+            /** Minimum Order Quantity */
+            minimum_order_quantity?: number | null;
+            /** Missing */
+            missing: string[];
+            /** Photos */
+            photos: components["schemas"]["PhotoOut"][];
+            /** Typical Lead Time Days */
+            typical_lead_time_days?: number | null;
+            /**
+             * Website
+             * @default
+             */
+            website: string;
+            /** Year Founded */
+            year_founded?: number | null;
+        };
         /** MarketplaceUsageOut */
         MarketplaceUsageOut: {
             /** Key */
@@ -6314,6 +6699,28 @@ export interface components {
             role_name: string;
             /** Role Type */
             role_type: string;
+        };
+        /** MessageOut */
+        MessageOut: {
+            /** Attachment Name */
+            attachment_name: string;
+            /** Attachment Url */
+            attachment_url: string;
+            /** Body */
+            body: string;
+            /** Company Name */
+            company_name: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: number;
+            /** Mine */
+            mine: boolean;
+            /** Sender Name */
+            sender_name: string;
         };
         /** MonthOut */
         MonthOut: {
@@ -6705,6 +7112,48 @@ export interface components {
             lines: components["schemas"]["RoomLineOut"][];
             party: components["schemas"]["PartyOut"];
         };
+        /** NotificationOut */
+        NotificationOut: {
+            /** Body */
+            body: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: number;
+            /** Kind */
+            kind: string;
+            /** Link */
+            link: string;
+            /** Read */
+            read: boolean;
+            /** Title */
+            title: string;
+        };
+        /** NotificationsOut */
+        NotificationsOut: {
+            /** Items */
+            items: components["schemas"]["NotificationOut"][];
+            /** Unread */
+            unread: number;
+            /** Unread Messages */
+            unread_messages: number;
+        };
+        /** NotificationsReadIn */
+        NotificationsReadIn: {
+            /**
+             * All
+             * @default false
+             */
+            all: boolean;
+            /**
+             * Ids
+             * @default []
+             */
+            ids: number[];
+        };
         /** OpenDocumentOut */
         OpenDocumentOut: {
             /** Available */
@@ -6817,6 +7266,13 @@ export interface components {
             warehouse_id: number;
             /** Warehouse Name */
             warehouse_name: string;
+        };
+        /** OptionOut */
+        OptionOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
         };
         /** OrderActionsOut */
         OrderActionsOut: {
@@ -7342,6 +7798,15 @@ export interface components {
             id: number;
             /** Name */
             name: string;
+        };
+        /** PhotoOut */
+        PhotoOut: {
+            /** Caption */
+            caption: string;
+            /** Id */
+            id: number;
+            /** Url */
+            url: string;
         };
         /** PlanChoiceOut */
         PlanChoiceOut: {
@@ -8138,6 +8603,8 @@ export interface components {
              * Format: date
              */
             rfq_date: string;
+            /** Rfq Id */
+            rfq_id: number;
             /** Rfq Number */
             rfq_number: string;
             /** Rfq Status */
@@ -8687,6 +9154,55 @@ export interface components {
             udyam_number?: string | null;
             /** Vendor Code */
             vendor_code?: string | null;
+        };
+        /** ThreadDetailOut */
+        ThreadDetailOut: {
+            about: components["schemas"]["AboutOut"];
+            /** Closed */
+            closed: boolean;
+            counterparty: components["schemas"]["CounterpartyOut"];
+            /** Id */
+            id: number;
+            /** Last Message At */
+            last_message_at: string | null;
+            /** Messages */
+            messages: components["schemas"]["MessageOut"][];
+            /** Preview */
+            preview: string;
+            /** Side */
+            side: string;
+            /** Subject */
+            subject: string;
+            /** Unread */
+            unread: number;
+        };
+        /** ThreadOut */
+        ThreadOut: {
+            about: components["schemas"]["AboutOut"];
+            /** Closed */
+            closed: boolean;
+            counterparty: components["schemas"]["CounterpartyOut"];
+            /** Id */
+            id: number;
+            /** Last Message At */
+            last_message_at: string | null;
+            /** Preview */
+            preview: string;
+            /** Side */
+            side: string;
+            /** Subject */
+            subject: string;
+            /** Unread */
+            unread: number;
+        };
+        /** ThreadStartIn */
+        ThreadStartIn: {
+            /** Purchase Order Id */
+            purchase_order_id?: number | null;
+            /** Rfq Id */
+            rfq_id?: number | null;
+            /** Supplier Id */
+            supplier_id?: number | null;
         };
         /** TotalsOut */
         TotalsOut: {
@@ -10813,6 +11329,127 @@ export interface operations {
             };
         };
     };
+    messaging_api_list_threads: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadOut"][];
+                };
+            };
+        };
+    };
+    messaging_api_start_thread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ThreadStartIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadDetailOut"];
+                };
+            };
+        };
+    };
+    messaging_api_get_thread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadDetailOut"];
+                };
+            };
+        };
+    };
+    messaging_api_send_message: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Body
+                     * @default
+                     */
+                    body?: string;
+                    /** File */
+                    file?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadDetailOut"];
+                };
+            };
+        };
+    };
+    messaging_api_download_attachment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: number;
+                message_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     mrp_api_mrp_plan: {
         parameters: {
             query?: {
@@ -11160,6 +11797,48 @@ export interface operations {
             };
         };
     };
+    messaging_api_list_notifications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationsOut"];
+                };
+            };
+        };
+    };
+    messaging_api_mark_notifications_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationsReadIn"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     organizations_app_api_get_organization: {
         parameters: {
             query?: never;
@@ -11478,6 +12157,160 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BrandingOut"];
+                };
+            };
+        };
+    };
+    organizations_marketplace_api_get_marketplace_profile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketplaceProfileOut"];
+                };
+            };
+        };
+    };
+    organizations_marketplace_api_update_marketplace_profile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarketplaceProfileIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketplaceProfileOut"];
+                };
+            };
+        };
+    };
+    organizations_marketplace_api_add_marketplace_certification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** File */
+                    file?: string | null;
+                    /** Name */
+                    name: string;
+                    /** Valid Until */
+                    valid_until?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketplaceProfileOut"];
+                };
+            };
+        };
+    };
+    organizations_marketplace_api_remove_marketplace_certification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                certification_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketplaceProfileOut"];
+                };
+            };
+        };
+    };
+    organizations_marketplace_api_add_marketplace_photo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Caption
+                     * @default
+                     */
+                    caption?: string;
+                    /**
+                     * File
+                     * Format: binary
+                     */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketplaceProfileOut"];
+                };
+            };
+        };
+    };
+    organizations_marketplace_api_remove_marketplace_photo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                photo_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketplaceProfileOut"];
                 };
             };
         };

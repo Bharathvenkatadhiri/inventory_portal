@@ -37,7 +37,12 @@ class Thread(models.Model):
 
 
 def attachment_path(instance, filename):
-    return f"messages/{instance.thread_id}/{filename}"
+    """A random name, so the file's storage address can't be guessed: it's
+    only ever downloaded through the API, which checks the person can see
+    the conversation (the original name is kept in attachment_name)."""
+    import os
+    import uuid
+    return f"messages/{uuid.uuid4().hex}{os.path.splitext(filename)[1].lower()[:10]}"
 
 
 class Message(models.Model):

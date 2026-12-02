@@ -93,5 +93,5 @@ if settings.DEBUG:
     # Message attachments are deliberately not served here: they must go
     # through a view that checks the viewer is part of the conversation.
     urlpatterns += [
-        path(f"{settings.MEDIA_URL.lstrip('/')}message_attachments/<path:path>", _not_public),
+        path(f"{settings.MEDIA_URL.lstrip('/')}messages/<path:path>", _not_public),
     ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

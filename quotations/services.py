@@ -334,7 +334,19 @@ def send_rfq(membership, rfq):
         raise QuotationError("Choose at least one supplier to ask.")
     rfq.status, rfq.sent_at = Rfq.Status.SENT, timezone.now()
     rfq.save(update_fields=['status', 'sent_at'])
+    for invite in rfq.suppliers.select_related('supplier'):
+        _tell_supplier_asked(rfq, invite.supplier)
     return rfq
+
+
+def _company_name(company):
+    return company.name or company.legal_name
+
+
+def _tell_supplier_asked(rfq, supplier):
+    from messaging.services import notify
+    notify(supplier, ('quotation.create',), 'rfq_received', f"RFQ from {_company_name(rfq.company)}: {rfq.number}",
+           rfq.title, '/sales/rfqs-received')
 
 
 @transaction.atomic
@@ -349,7 +361,10 @@ def add_supplier(membership, rfq, supplier_id):
         raise QuotationError(f"{supplier.name or supplier.legal_name} has already been asked.")
     if rfq.suppliers.count() >= MAX_SUPPLIERS:
         raise QuotationError(f"Ask up to {MAX_SUPPLIERS} suppliers.")
-    return RfqSupplier.objects.create(rfq=rfq, supplier=supplier)
+    invite = RfqSupplier.objects.create(rfq=rfq, supplier=supplier)
+    if rfq.status == Rfq.Status.SENT:
+        _tell_supplier_asked(rfq, supplier)
+    return invite
 
 
 def _can_quote(membership, invite, by_supplier):
@@ -400,6 +415,11 @@ def save_quote(membership, invite, data, by_supplier=False):
     invite.remarks = (data.get('remarks') or '').strip()[:300]
     invite.status, invite.quoted_at, invite.entered_by_supplier = RfqSupplier.Status.QUOTED, timezone.now(), by_supplier
     invite.save()
+    if by_supplier:
+        from messaging.services import notify
+        notify(invite.rfq.company, ('po.create',), 'quote_received',
+               f"Quote from {_company_name(invite.supplier)} on {invite.rfq.number}", invite.rfq.title,
+               f"/purchase/rfqs/{invite.rfq_id}")
     return invite
 
 
@@ -495,6 +515,10 @@ def award(membership, rfq, data):
         orders.append(order)
     rfq.status, rfq.awarded_at = Rfq.Status.AWARDED, timezone.now()
     rfq.save(update_fields=['status', 'awarded_at'])
+    from messaging.services import notify
+    for invite in winners:
+        notify(invite.supplier, ('quotation.create',), 'awarded', f"{_company_name(rfq.company)} chose your quote on {rfq.number}",
+               "Their purchase order follows once it's issued.", '/sales/rfqs-received')
     return orders
 
 

@@ -706,6 +706,7 @@ class RfqReceivedLineOut(Schema):
 
 class RfqReceivedOut(Schema):
     invite_id: int
+    rfq_id: int
     rfq_number: str
     title: str
     buyer: PartyOut
@@ -734,7 +735,7 @@ def _received_out(invite, membership):
     address = rfq.ship_to.address
     awarded = rfq.status == Rfq.Status.AWARDED
     return {
-        'invite_id': invite.pk, 'rfq_number': rfq.number, 'title': rfq.title, 'buyer': _party(rfq.company),
+        'invite_id': invite.pk, 'rfq_id': rfq.pk, 'rfq_number': rfq.number, 'title': rfq.title, 'buyer': _party(rfq.company),
         'rfq_date': rfq.rfq_date, 'respond_by': rfq.respond_by, 'required_by': rfq.required_by,
         'deliver_to': ', '.join(p for p in (address.city, address.state) if p) if address else (rfq.company.city or ''),
         'notes': rfq.notes, 'rfq_status': rfq.status, 'status': invite.status, 'status_label': invite.get_status_display(),

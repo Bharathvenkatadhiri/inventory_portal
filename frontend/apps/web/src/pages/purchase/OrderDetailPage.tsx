@@ -10,6 +10,7 @@ import { useWarehouses } from "../inventory/InventoryLayout";
 import { BatchesIn, batchesIn, useLineBatches, useTracking } from "../inventory/batches";
 import { orderKey, StatusBadge, todayIso, TotalsTable, useOrder } from "./PurchaseLayout";
 import { ApprovalChain } from "../../components/Approvals";
+import { MessageButton } from "../../components/Messaging";
 
 type Order = Schemas["OrderOut"];
 type Action = "submit" | "approve" | "cancel" | "close";
@@ -63,6 +64,7 @@ export function OrderDetailPage() {
         actions={
           <div className="flex flex-wrap gap-2">
             <PdfButton url={`/api/v1/purchase-orders/${o.id}/pdf`} label={o.status === "draft" || o.status === "pending_approval" ? "Preview PDF" : "PDF"} />
+            {o.status !== "draft" && o.status !== "pending_approval" ? <MessageButton purchaseOrderId={o.id} label="Message supplier" /> : null}
             {a.edit ? <Link to="/purchase/orders/$orderId/edit" params={{ orderId }} className="btn-secondary">Edit</Link> : null}
             {a.edit ? <button type="button" className="btn-secondary" onClick={() => { if (window.confirm("Delete this draft?")) remove.mutate(); }}>Delete</button> : null}
             {a.submit ? <button type="button" className="btn-primary" disabled={act.isPending} onClick={() => act.mutate("submit")}>{o.submit_needs_approval ? "Send for approval" : "Issue to supplier"}</button> : null}

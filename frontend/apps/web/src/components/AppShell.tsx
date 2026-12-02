@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { day } from "../lib/format";
 import { useMe, useSwitchOrganization, type Active, type Me } from "../lib/session";
+import { MessagesLink, NotificationBell } from "./Messaging";
 import { ErrorText, Loading, Notice } from "./ui";
 
 const PURCHASE_ROLES = ["po.create", "po.approve", "grn.post", "purchase_bill.create", "purchase_bill.approve", "payment.record", "ledger.view"];
@@ -108,7 +109,9 @@ export function AppShell() {
             </svg>
           </button>
           <CompanySwitcher me={me} active={me.active} />
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-1">
+            <MessagesLink />
+            <NotificationBell />
             <UserMenu me={me} />
           </div>
         </header>

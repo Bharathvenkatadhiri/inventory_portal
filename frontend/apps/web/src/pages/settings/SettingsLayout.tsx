@@ -4,6 +4,7 @@ import { useCan } from "../../lib/session";
 
 const TABS = [
   { to: "/settings/company", label: "Company" },
+  { to: "/settings/marketplace", label: "Marketplace profile" },
   { to: "/settings/people", label: "People" },
   { to: "/settings/roles", label: "Roles" },
   { to: "/settings/teams", label: "Teams" },

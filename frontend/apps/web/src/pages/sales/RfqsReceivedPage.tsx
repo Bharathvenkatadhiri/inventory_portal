@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Badge, Card, Empty, ErrorText, Field, Loading, Modal, PageHeader } from "../../components/ui";
 import { day, quantity, rupees } from "../../lib/format";
 import { ReasonModal, StatusBadge } from "../purchase/PurchaseLayout";
+import { MessageButton } from "../../components/Messaging";
 
 type Received = Schemas["RfqReceivedOut"];
 
@@ -32,6 +33,7 @@ export function RfqsReceivedPage() {
                 </div>
                 <div className="flex items-center gap-2">
                   <StatusBadge status={r.status === "awarded" || r.status === "quoted" ? "accepted" : r.status === "invited" ? "awaiting" : "declined"} label={r.status_label} />
+                  <MessageButton rfqId={r.rfq_id} label={`Message ${r.buyer.name}`} />
                   {r.can_quote ? <button type="button" className="btn-primary" onClick={() => setQuoting(r)}>{r.status === "quoted" ? "Change quote" : "Quote"}</button> : null}
                   {r.can_quote && r.status !== "declined" ? <button type="button" className="btn-secondary" onClick={() => setDeclining(r)}>Won't quote</button> : null}
                 </div>
