@@ -11,6 +11,7 @@ import { BatchesIn, batchesIn, useLineBatches, useTracking } from "../inventory/
 import { orderKey, StatusBadge, todayIso, TotalsTable, useOrder } from "./PurchaseLayout";
 import { ApprovalChain } from "../../components/Approvals";
 import { MessageButton } from "../../components/Messaging";
+import { SupplierProgressCard } from "../../components/OrderProgress";
 
 type Order = Schemas["OrderOut"];
 type Action = "submit" | "approve" | "cancel" | "close";
@@ -96,6 +97,8 @@ export function OrderDetailPage() {
         </dl>
         {o.notes ? <p className="mt-4 whitespace-pre-line text-sm text-gray-700">{o.notes}</p> : null}
       </Card>
+
+      {o.status !== "draft" && o.status !== "pending_approval" ? <SupplierProgressCard poId={o.id} /> : null}
 
       <Card title="Items" className="overflow-x-auto">
         <table className="w-full min-w-[760px]">

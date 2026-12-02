@@ -140,6 +140,19 @@ export function MarketplaceProfilePage() {
         </div>
       ) : null}
 
+      <Card title="Ratings from buyers" description="Buyers rate you on each order once the goods arrive; the average shows in Discover.">
+        {data.ratings ? (
+          <div className="space-y-2 text-sm">
+            <p className="text-base font-bold text-navy-900">{data.rating?.toFixed(1)} ★ <span className="text-sm font-normal text-gray-500">from {data.ratings} {data.ratings === 1 ? "order" : "orders"}</span></p>
+            <ul className="divide-y divide-gray-100">
+              {data.recent_ratings.map((r, i) => (
+                <li key={i} className="py-1.5"><span className="text-amber-500">{"★".repeat(r.stars)}</span><span className="text-gray-300">{"★".repeat(5 - r.stars)}</span>
+                  {" "}{r.buyer} · {r.order_number} · {day(r.created_at)}{r.comment ? <span className="block text-gray-600">{r.comment}</span> : null}</li>
+              ))}
+            </ul>
+          </div>
+        ) : <p className="text-sm text-gray-500">No ratings yet.</p>}
+      </Card>
       <Photos profile={data} edit={edit} onChange={done} />
       <Certifications profile={data} edit={edit} onChange={done} />
     </div>

@@ -12,6 +12,7 @@ import { ReasonModal, StatusBadge, todayIso, TotalsTable } from "../purchase/Pur
 import { salesOrderKey, useSalesOrder } from "./SalesLayout";
 import { EwayBillPanel } from "../../components/GstPortal";
 import { ApprovalChain } from "../../components/Approvals";
+import { OrderProgressCard, TrackingEditor } from "../../components/OrderProgress";
 
 type Order = Schemas["SalesOrderOut"];
 type Action = "submit" | "approve" | "close";
@@ -97,6 +98,8 @@ export function SalesOrderDetailPage() {
         {o.notes ? <p className="mt-4 whitespace-pre-line text-sm text-gray-700">{o.notes}</p> : null}
       </Card>
 
+      {o.status !== "draft" && o.status !== "cancelled" ? <OrderProgressCard orderId={o.id} hasCustomerPo={o.from_purchase_order} /> : null}
+
       <Card title="Items" className="overflow-x-auto">
         <table className="w-full min-w-[760px]">
           <thead className="border-b border-gray-100">
@@ -139,6 +142,7 @@ export function SalesOrderDetailPage() {
                 <li key={d.id} className="flex items-center justify-between gap-3 py-2 text-sm">
                   <div><span className="font-semibold">{d.number}</span><p className="text-xs text-gray-500">{day(d.date)} · {d.detail}</p></div>
                   <span className="flex items-center gap-3">
+                    <TrackingEditor dispatchId={d.id} courier="" trackingNumber="" onSaved={() => { void order.refetch(); }} />
                     <button type="button" className="btn-link" onClick={() => setEwbFor({ id: d.id, number: d.number })}>E-way bill</button>
                     <PdfButton url={`/api/v1/dispatches/${d.id}/pdf`} label="Challan" className="btn-link" />
                   </span>
@@ -197,12 +201,14 @@ function DispatchModal({ order, onClose, onDone }: { order: Order; onClose: () =
   const [sent, setSent] = useState(todayIso());
   const [vehicle, setVehicle] = useState("");
   const [transporter, setTransporter] = useState("");
+  const [courier, setCourier] = useState("");
+  const [trackingNumber, setTrackingNumber] = useState("");
   const tracking = useTracking();
   const lineBatches = useLineBatches<number>();
   const post = useMutation({
     mutationFn: async () => unwrap(await api.POST("/api/v1/sales-orders/{order_id}/dispatches", {
       params: { path: { order_id: order.id } },
-      body: { warehouse_id: warehouseId, dispatch_date: sent, vehicle_number: vehicle, transporter, notes: "",
+      body: { warehouse_id: warehouseId, dispatch_date: sent, vehicle_number: vehicle, transporter, courier, tracking_number: trackingNumber, notes: "",
               lines: open.map((x) => ({ order_line_id: x.line.id, quantity: quantities[x.line.id] || "0",
                                         batches: picksIn(lineBatches.picks(x.line.id)) })) },
     })),
@@ -226,6 +232,8 @@ function DispatchModal({ order, onClose, onDone }: { order: Order; onClose: () =
         <Field label="Dispatched on">{(id) => <input id={id} type="date" className="field-input" value={sent} max={todayIso()} onChange={(e) => setSent(e.target.value)} />}</Field>
         <Field label="Vehicle number">{(id) => <input id={id} className="field-input uppercase" value={vehicle} onChange={(e) => setVehicle(e.target.value)} maxLength={20} />}</Field>
         <Field label="Transporter">{(id) => <input id={id} className="field-input" value={transporter} onChange={(e) => setTransporter(e.target.value)} maxLength={100} />}</Field>
+        <Field label="Courier (optional)" hint="Your customer sees it on their order, to track it.">{(id) => <input id={id} className="field-input" value={courier} onChange={(e) => setCourier(e.target.value)} maxLength={60} />}</Field>
+        <Field label="Tracking number (optional)">{(id) => <input id={id} className="field-input" value={trackingNumber} onChange={(e) => setTrackingNumber(e.target.value)} maxLength={60} />}</Field>
       </div>
       <table className="w-full">
         <thead className="border-b border-gray-100">

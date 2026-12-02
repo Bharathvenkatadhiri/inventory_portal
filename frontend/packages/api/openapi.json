@@ -3471,6 +3471,21 @@
             "title": "Processes",
             "type": "array"
           },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
+          },
+          "ratings": {
+            "title": "Ratings",
+            "type": "integer"
+          },
           "state": {
             "title": "State",
             "type": "string"
@@ -3517,6 +3532,8 @@
           "minimum_order_quantity",
           "photo_url",
           "partner_status",
+          "rating",
+          "ratings",
           "website",
           "year_founded",
           "annual_turnover",
@@ -3594,6 +3611,21 @@
             "title": "Processes",
             "type": "array"
           },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
+          },
+          "ratings": {
+            "title": "Ratings",
+            "type": "integer"
+          },
           "state": {
             "title": "State",
             "type": "string"
@@ -3624,13 +3656,20 @@
           "typical_lead_time_days",
           "minimum_order_quantity",
           "photo_url",
-          "partner_status"
+          "partner_status",
+          "rating",
+          "ratings"
         ],
         "title": "DiscoverRowOut",
         "type": "object"
       },
       "DispatchIn": {
         "properties": {
+          "courier": {
+            "default": "",
+            "title": "Courier",
+            "type": "string"
+          },
           "dispatch_date": {
             "anyOf": [
               {
@@ -3653,6 +3692,11 @@
           "notes": {
             "default": "",
             "title": "Notes",
+            "type": "string"
+          },
+          "tracking_number": {
+            "default": "",
+            "title": "Tracking Number",
             "type": "string"
           },
           "transporter": {
@@ -3761,6 +3805,10 @@
       },
       "DispatchOut": {
         "properties": {
+          "courier": {
+            "title": "Courier",
+            "type": "string"
+          },
           "customer": {
             "$ref": "#/components/schemas/PartyOut"
           },
@@ -3800,6 +3848,10 @@
             "title": "Order Number",
             "type": "string"
           },
+          "tracking_number": {
+            "title": "Tracking Number",
+            "type": "string"
+          },
           "transporter": {
             "title": "Transporter",
             "type": "string"
@@ -3823,6 +3875,8 @@
           "dispatch_date",
           "vehicle_number",
           "transporter",
+          "courier",
+          "tracking_number",
           "notes",
           "dispatched_by",
           "lines"
@@ -9494,6 +9548,28 @@
             "title": "Photos",
             "type": "array"
           },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
+          },
+          "ratings": {
+            "title": "Ratings",
+            "type": "integer"
+          },
+          "recent_ratings": {
+            "items": {
+              "$ref": "#/components/schemas/RatingRowOut"
+            },
+            "title": "Recent Ratings",
+            "type": "array"
+          },
           "typical_lead_time_days": {
             "anyOf": [
               {
@@ -9529,7 +9605,10 @@
           "material_options",
           "employee_bands",
           "can_edit",
-          "missing"
+          "missing",
+          "rating",
+          "ratings",
+          "recent_ratings"
         ],
         "title": "MarketplaceProfileOut",
         "type": "object"
@@ -13654,6 +13733,73 @@
         "title": "PlanOut",
         "type": "object"
       },
+      "ProgressOut": {
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "can_post": {
+            "title": "Can Post",
+            "type": "boolean"
+          },
+          "can_rate": {
+            "default": false,
+            "title": "Can Rate",
+            "type": "boolean"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RatingOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "shipments": {
+            "items": {
+              "$ref": "#/components/schemas/ShipmentOut"
+            },
+            "title": "Shipments",
+            "type": "array"
+          },
+          "stage": {
+            "title": "Stage",
+            "type": "string"
+          },
+          "stage_label": {
+            "title": "Stage Label",
+            "type": "string"
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/StageOut"
+            },
+            "title": "Stages",
+            "type": "array"
+          },
+          "updates": {
+            "items": {
+              "$ref": "#/components/schemas/UpdateOut"
+            },
+            "title": "Updates",
+            "type": "array"
+          }
+        },
+        "required": [
+          "available",
+          "stage",
+          "stage_label",
+          "stages",
+          "updates",
+          "shipments",
+          "can_post"
+        ],
+        "title": "ProgressOut",
+        "type": "object"
+      },
       "QuotationIn": {
         "properties": {
           "customer_id": {
@@ -14303,6 +14449,82 @@
           "status_label"
         ],
         "title": "QuoteRevisionOut",
+        "type": "object"
+      },
+      "RatingIn": {
+        "properties": {
+          "comment": {
+            "default": "",
+            "title": "Comment",
+            "type": "string"
+          },
+          "stars": {
+            "title": "Stars",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "stars"
+        ],
+        "title": "RatingIn",
+        "type": "object"
+      },
+      "RatingOut": {
+        "properties": {
+          "comment": {
+            "title": "Comment",
+            "type": "string"
+          },
+          "rated_at": {
+            "format": "date-time",
+            "title": "Rated At",
+            "type": "string"
+          },
+          "stars": {
+            "title": "Stars",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "stars",
+          "comment",
+          "rated_at"
+        ],
+        "title": "RatingOut",
+        "type": "object"
+      },
+      "RatingRowOut": {
+        "properties": {
+          "buyer": {
+            "title": "Buyer",
+            "type": "string"
+          },
+          "comment": {
+            "title": "Comment",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date",
+            "title": "Created At",
+            "type": "string"
+          },
+          "order_number": {
+            "title": "Order Number",
+            "type": "string"
+          },
+          "stars": {
+            "title": "Stars",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "stars",
+          "comment",
+          "buyer",
+          "order_number",
+          "created_at"
+        ],
+        "title": "RatingRowOut",
         "type": "object"
       },
       "ReasonIn": {
@@ -17487,6 +17709,50 @@
         "title": "SectionOut",
         "type": "object"
       },
+      "ShipmentOut": {
+        "properties": {
+          "courier": {
+            "title": "Courier",
+            "type": "string"
+          },
+          "dispatch_date": {
+            "format": "date",
+            "title": "Dispatch Date",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          },
+          "tracking_number": {
+            "title": "Tracking Number",
+            "type": "string"
+          },
+          "transporter": {
+            "title": "Transporter",
+            "type": "string"
+          },
+          "vehicle_number": {
+            "title": "Vehicle Number",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "dispatch_date",
+          "vehicle_number",
+          "transporter",
+          "courier",
+          "tracking_number"
+        ],
+        "title": "ShipmentOut",
+        "type": "object"
+      },
       "SpareIn": {
         "properties": {
           "batches": {
@@ -17570,6 +17836,24 @@
           "rate"
         ],
         "title": "SpareUseOut",
+        "type": "object"
+      },
+      "StageOut": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label"
+        ],
+        "title": "StageOut",
         "type": "object"
       },
       "StandardCostOut": {
@@ -18413,6 +18697,66 @@
           "total"
         ],
         "title": "TotalsOut",
+        "type": "object"
+      },
+      "TrackingIn": {
+        "properties": {
+          "courier": {
+            "default": "",
+            "title": "Courier",
+            "type": "string"
+          },
+          "tracking_number": {
+            "default": "",
+            "title": "Tracking Number",
+            "type": "string"
+          }
+        },
+        "title": "TrackingIn",
+        "type": "object"
+      },
+      "UpdateOut": {
+        "properties": {
+          "by": {
+            "title": "By",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "photo_url": {
+            "title": "Photo Url",
+            "type": "string"
+          },
+          "stage": {
+            "title": "Stage",
+            "type": "string"
+          },
+          "stage_label": {
+            "title": "Stage Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "note",
+          "stage",
+          "stage_label",
+          "photo_url",
+          "by",
+          "created_at"
+        ],
+        "title": "UpdateOut",
         "type": "object"
       },
       "UserOut": {
@@ -20191,6 +20535,54 @@
         "summary": "Challan Pdf",
         "tags": [
           "printouts"
+        ]
+      }
+    },
+    "/api/v1/dispatches/{dispatch_id}/tracking": {
+      "post": {
+        "description": "The courier and consignment number, for the customer to track.",
+        "operationId": "sales_progress_api_set_tracking",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dispatch_id",
+            "required": true,
+            "schema": {
+              "title": "Dispatch Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrackingIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipmentOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Set Tracking",
+        "tags": [
+          "order progress"
         ]
       }
     },
@@ -26040,6 +26432,130 @@
         ]
       }
     },
+    "/api/v1/purchase-orders/{order_id}/progress": {
+      "get": {
+        "description": "The supplier's progress on our order, their shipments, and our rating of them.",
+        "operationId": "sales_progress_api_purchase_order_progress",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgressOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Purchase Order Progress",
+        "tags": [
+          "order progress"
+        ]
+      }
+    },
+    "/api/v1/purchase-orders/{order_id}/progress/{update_id}/photo": {
+      "get": {
+        "operationId": "sales_progress_api_purchase_order_progress_photo",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "update_id",
+            "required": true,
+            "schema": {
+              "title": "Update Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Purchase Order Progress Photo",
+        "tags": [
+          "order progress"
+        ]
+      }
+    },
+    "/api/v1/purchase-orders/{order_id}/rating": {
+      "post": {
+        "operationId": "sales_progress_api_rate_supplier",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RatingIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgressOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Rate Supplier",
+        "tags": [
+          "order progress"
+        ]
+      }
+    },
     "/api/v1/purchase-orders/{order_id}/receipts": {
       "post": {
         "operationId": "purchase_api_receive",
@@ -28763,6 +29279,153 @@
         "summary": "Dispatch",
         "tags": [
           "sales"
+        ]
+      }
+    },
+    "/api/v1/sales-orders/{order_id}/progress": {
+      "get": {
+        "operationId": "sales_progress_api_sales_order_progress",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgressOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Sales Order Progress",
+        "tags": [
+          "order progress"
+        ]
+      },
+      "post": {
+        "description": "A progress update the customer sees on their PO: a note, the stage reached, a photo.",
+        "operationId": "sales_progress_api_post_progress",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "note": {
+                    "default": "",
+                    "title": "Note",
+                    "type": "string"
+                  },
+                  "photo": {
+                    "anyOf": [
+                      {
+                        "format": "binary",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Photo"
+                  },
+                  "stage": {
+                    "default": "",
+                    "title": "Stage",
+                    "type": "string"
+                  }
+                },
+                "title": "MultiPartBodyParams",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgressOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Post Progress",
+        "tags": [
+          "order progress"
+        ]
+      }
+    },
+    "/api/v1/sales-orders/{order_id}/progress/{update_id}/photo": {
+      "get": {
+        "operationId": "sales_progress_api_sales_order_progress_photo",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "update_id",
+            "required": true,
+            "schema": {
+              "title": "Update Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Sales Order Progress Photo",
+        "tags": [
+          "order progress"
         ]
       }
     },

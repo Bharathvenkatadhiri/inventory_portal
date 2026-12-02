@@ -403,6 +403,7 @@ def post_dispatch(membership, order, data):
         company=company, order=order, number=next_number(company, 'erp_dc', 'DC', dispatch_date), warehouse=warehouse,
         dispatch_date=dispatch_date, vehicle_number=(data.get('vehicle_number') or '').strip().upper()[:20],
         transporter=(data.get('transporter') or '').strip()[:100], notes=(data.get('notes') or '').strip()[:300],
+        courier=(data.get('courier') or '').strip()[:60], tracking_number=(data.get('tracking_number') or '').strip()[:60],
         created_by=membership.user,
     )
     customer_name = order.customer.name or order.customer.legal_name
@@ -419,7 +420,23 @@ def post_dispatch(membership, order, data):
     complete = all(l.dispatched_quantity >= l.quantity for l in order_lines.values())
     order.status = Order.Status.DISPATCHED if complete else Order.Status.PARTIALLY_DISPATCHED
     order.save(update_fields=['status', 'updated_at'])
+    _dispatch_progress(order, dispatch, complete)
     return dispatch
+
+
+def _dispatch_progress(order, dispatch, complete):
+    """The customer sees the dispatch on their PO; sending it all moves the stage to Dispatched."""
+    from . import progress
+    from .models import OrderUpdate
+
+    shipped = f" by {dispatch.courier} {dispatch.tracking_number}".rstrip() if dispatch.tracking_number else ''
+    note = f"{dispatch.number} dispatched{shipped}" + ("" if complete else " (part of the order)")
+    if complete:
+        progress.advance(order, Order.Stage.DISPATCHED, note)
+    else:
+        OrderUpdate.objects.create(order=order, note=note)
+    supplier = order.company.name or order.company.legal_name
+    progress._tell_customer(order, f"{supplier} dispatched {dispatch.number}", note)
 
 
 # --- Invoices -------------------------------------------------------------------------------

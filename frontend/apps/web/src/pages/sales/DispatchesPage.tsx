@@ -38,7 +38,7 @@ export function DispatchesPage() {
                     <p className="text-xs text-gray-500">{d.customer.name}</p>
                   </td>
                   <td className="table-cell text-sm">{d.lines.map((l) => <p key={l.item_code}>{quantity(l.quantity, l.unit)} {l.item_name}</p>)}</td>
-                  <td className="table-cell text-sm">{d.warehouse}<p className="text-xs text-gray-500">{[d.vehicle_number, d.transporter].filter(Boolean).join(" · ") || "—"}</p></td>
+                  <td className="table-cell text-sm">{d.warehouse}<p className="text-xs text-gray-500">{[d.vehicle_number, d.transporter, d.tracking_number && `${d.courier} ${d.tracking_number}`.trim()].filter(Boolean).join(" · ") || "—"}</p></td>
                   <td className="table-cell text-right"><PdfButton url={`/api/v1/dispatches/${d.id}/pdf`} label="Challan" className="btn-link" /></td>
                 </tr>
               ))}

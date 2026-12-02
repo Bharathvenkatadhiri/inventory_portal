@@ -421,6 +421,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dispatches/{dispatch_id}/tracking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set Tracking
+         * @description The courier and consignment number, for the customer to track.
+         */
+        post: operations["sales_progress_api_set_tracking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dispatches/{document_id}/eway-bill": {
         parameters: {
             query?: never;
@@ -2433,6 +2453,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/purchase-orders/{order_id}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Purchase Order Progress
+         * @description The supplier's progress on our order, their shipments, and our rating of them.
+         */
+        get: operations["sales_progress_api_purchase_order_progress"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-orders/{order_id}/progress/{update_id}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Purchase Order Progress Photo */
+        get: operations["sales_progress_api_purchase_order_progress_photo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-orders/{order_id}/rating": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rate Supplier */
+        post: operations["sales_progress_api_rate_supplier"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/purchase-orders/{order_id}/receipts": {
         parameters: {
             query?: never;
@@ -3347,6 +3421,44 @@ export interface paths {
         put?: never;
         /** Dispatch */
         post: operations["sales_api_dispatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-orders/{order_id}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sales Order Progress */
+        get: operations["sales_progress_api_sales_order_progress"];
+        put?: never;
+        /**
+         * Post Progress
+         * @description A progress update the customer sees on their PO: a note, the stage reached, a photo.
+         */
+        post: operations["sales_progress_api_post_progress"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-orders/{order_id}/progress/{update_id}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sales Order Progress Photo */
+        get: operations["sales_progress_api_sales_order_progress_photo"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5172,6 +5284,10 @@ export interface components {
             photos: components["schemas"]["PhotoOut"][];
             /** Processes */
             processes: string[];
+            /** Rating */
+            rating: number | null;
+            /** Ratings */
+            ratings: number;
             /** State */
             state: string;
             /** Typical Lead Time Days */
@@ -5207,6 +5323,10 @@ export interface components {
             photo_url: string;
             /** Processes */
             processes: string[];
+            /** Rating */
+            rating: number | null;
+            /** Ratings */
+            ratings: number;
             /** State */
             state: string;
             /** Typical Lead Time Days */
@@ -5214,6 +5334,11 @@ export interface components {
         };
         /** DispatchIn */
         DispatchIn: {
+            /**
+             * Courier
+             * @default
+             */
+            courier: string;
             /** Dispatch Date */
             dispatch_date?: string | null;
             /** Lines */
@@ -5223,6 +5348,11 @@ export interface components {
              * @default
              */
             notes: string;
+            /**
+             * Tracking Number
+             * @default
+             */
+            tracking_number: string;
             /**
              * Transporter
              * @default
@@ -5263,6 +5393,8 @@ export interface components {
         };
         /** DispatchOut */
         DispatchOut: {
+            /** Courier */
+            courier: string;
             customer: components["schemas"]["PartyOut"];
             /**
              * Dispatch Date
@@ -5283,6 +5415,8 @@ export interface components {
             order_id: number;
             /** Order Number */
             order_number: string;
+            /** Tracking Number */
+            tracking_number: string;
             /** Transporter */
             transporter: string;
             /** Vehicle Number */
@@ -7160,6 +7294,12 @@ export interface components {
             missing: string[];
             /** Photos */
             photos: components["schemas"]["PhotoOut"][];
+            /** Rating */
+            rating: number | null;
+            /** Ratings */
+            ratings: number;
+            /** Recent Ratings */
+            recent_ratings: components["schemas"]["RatingRowOut"][];
             /** Typical Lead Time Days */
             typical_lead_time_days?: number | null;
             /**
@@ -8439,6 +8579,29 @@ export interface components {
             /** Warehouses */
             warehouses: number | null;
         };
+        /** ProgressOut */
+        ProgressOut: {
+            /** Available */
+            available: boolean;
+            /** Can Post */
+            can_post: boolean;
+            /**
+             * Can Rate
+             * @default false
+             */
+            can_rate: boolean;
+            rating?: components["schemas"]["RatingOut"] | null;
+            /** Shipments */
+            shipments: components["schemas"]["ShipmentOut"][];
+            /** Stage */
+            stage: string;
+            /** Stage Label */
+            stage_label: string;
+            /** Stages */
+            stages: components["schemas"]["StageOut"][];
+            /** Updates */
+            updates: components["schemas"]["UpdateOut"][];
+        };
         /** QuotationIn */
         QuotationIn: {
             /** Customer Id */
@@ -8669,6 +8832,44 @@ export interface components {
             status: string;
             /** Status Label */
             status_label: string;
+        };
+        /** RatingIn */
+        RatingIn: {
+            /**
+             * Comment
+             * @default
+             */
+            comment: string;
+            /** Stars */
+            stars: number;
+        };
+        /** RatingOut */
+        RatingOut: {
+            /** Comment */
+            comment: string;
+            /**
+             * Rated At
+             * Format: date-time
+             */
+            rated_at: string;
+            /** Stars */
+            stars: number;
+        };
+        /** RatingRowOut */
+        RatingRowOut: {
+            /** Buyer */
+            buyer: string;
+            /** Comment */
+            comment: string;
+            /**
+             * Created At
+             * Format: date
+             */
+            created_at: string;
+            /** Order Number */
+            order_number: string;
+            /** Stars */
+            stars: number;
         };
         /** ReasonIn */
         ReasonIn: {
@@ -9694,6 +9895,26 @@ export interface components {
             /** Taxable */
             taxable: number | string;
         };
+        /** ShipmentOut */
+        ShipmentOut: {
+            /** Courier */
+            courier: string;
+            /**
+             * Dispatch Date
+             * Format: date
+             */
+            dispatch_date: string;
+            /** Id */
+            id: number;
+            /** Number */
+            number: string;
+            /** Tracking Number */
+            tracking_number: string;
+            /** Transporter */
+            transporter: string;
+            /** Vehicle Number */
+            vehicle_number: string;
+        };
         /** SpareIn */
         SpareIn: {
             /**
@@ -9720,6 +9941,13 @@ export interface components {
             rate: number | string;
             /** Unit */
             unit: string;
+        };
+        /** StageOut */
+        StageOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
         };
         /** StandardCostOut */
         StandardCostOut: {
@@ -9938,6 +10166,39 @@ export interface components {
             taxable_value: number | string;
             /** Total */
             total: number | string;
+        };
+        /** TrackingIn */
+        TrackingIn: {
+            /**
+             * Courier
+             * @default
+             */
+            courier: string;
+            /**
+             * Tracking Number
+             * @default
+             */
+            tracking_number: string;
+        };
+        /** UpdateOut */
+        UpdateOut: {
+            /** By */
+            by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: number;
+            /** Note */
+            note: string;
+            /** Photo Url */
+            photo_url: string;
+            /** Stage */
+            stage: string;
+            /** Stage Label */
+            stage_label: string;
         };
         /** UserOut */
         UserOut: {
@@ -10721,6 +10982,32 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    sales_progress_api_set_tracking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dispatch_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrackingIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipmentOut"];
+                };
             };
         };
     };
@@ -14121,6 +14408,75 @@ export interface operations {
             };
         };
     };
+    sales_progress_api_purchase_order_progress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgressOut"];
+                };
+            };
+        };
+    };
+    sales_progress_api_purchase_order_progress_photo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+                update_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sales_progress_api_rate_supplier: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RatingIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgressOut"];
+                };
+            };
+        };
+    };
     purchase_api_receive: {
         parameters: {
             query?: never;
@@ -15670,6 +16026,88 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DispatchOut"];
                 };
+            };
+        };
+    };
+    sales_progress_api_sales_order_progress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgressOut"];
+                };
+            };
+        };
+    };
+    sales_progress_api_post_progress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Note
+                     * @default
+                     */
+                    note?: string;
+                    /** Photo */
+                    photo?: string | null;
+                    /**
+                     * Stage
+                     * @default
+                     */
+                    stage?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgressOut"];
+                };
+            };
+        };
+    };
+    sales_progress_api_sales_order_progress_photo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+                update_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

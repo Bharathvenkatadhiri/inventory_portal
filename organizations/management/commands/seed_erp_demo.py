@@ -416,6 +416,7 @@ class Command(BaseCommand):
         self._jobs(users, now)
         self._marketplace_profiles()
         self._conversations(users, now)
+        self._progress_and_ratings(users)
 
     def _quotations(self, users, now):
         """Sri Lakshmi quotes Tejas twice (one accepted and turned into a sales
@@ -552,6 +553,25 @@ class Command(BaseCommand):
         MarketplaceCertification.objects.create(profile=sri, name='ISO 9001:2015', valid_until=date(2028, 3, 31))
         MarketplaceCertification.objects.create(profile=self.orgs['kaveri'].marketplace_profile, name='IATF 16949:2016',
                                                 valid_until=date(2027, 8, 15))
+
+    def _progress_and_ratings(self, users):
+        """Kaveri's progress on Sri Lakshmi's castings order (as Sri Lakshmi sees it on the PO),
+        the courier on its challan, and Priya's rating of Kaveri."""
+        from sales import progress
+
+        def member(key, local):
+            return Membership.objects.select_related('company', 'role', 'user').get(company=self.orgs[key], user=users[key][local])
+
+        castings = PurchaseOrder.objects.get(company=self.orgs['sri_lakshmi'], supplier=self.orgs['kaveri'],
+                                             supplier_reference='KC/Q/2627/088')
+        order = castings.sales_order
+        sneha = member('kaveri', 'sneha')
+        progress.post_update(sneha, order, "Second heat poured on Thursday; the remaining 150 castings are in fettling.",
+                             SalesOrder.Stage.FINISHING)
+        challan = order.dispatches.order_by('pk').first()
+        progress.set_tracking(member('kaveri', 'nikhil'), challan, 'Gati', 'GATI-7781234')
+        progress.rate_supplier(member('sri_lakshmi', 'priya'), castings, 4,
+                               "Good castings with test certificates; the second lot is running a little late.")
 
     def _conversations(self, users, now):
         """Messages about the castings order, the first castings RFQ and the RFQ on the

@@ -269,7 +269,8 @@ def _supplier_documents(order):
             'id': d.pk, 'number': d.number, 'date': d.dispatch_date, 'status': 'posted', 'status_label': 'Dispatched',
             'detail': ', '.join(f"{l.quantity.normalize():f} {l.order_line.unit} {l.order_line.description or l.order_line.item.name}"
                                 for l in d.lines.select_related('order_line__item'))
-                      + (f" · {d.vehicle_number}" if d.vehicle_number else ''),
+                      + (f" · {d.vehicle_number}" if d.vehicle_number else '')
+                      + (f" · {d.courier} {d.tracking_number}".rstrip() if d.tracking_number else ''),
             'total': None,
         } for d in sales_order.dispatches.all()],
         'supplier_invoices': [{

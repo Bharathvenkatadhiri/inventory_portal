@@ -47,6 +47,14 @@ class CertificationOut(Schema):
     expired: bool
 
 
+class RatingRowOut(Schema):
+    stars: int
+    comment: str
+    buyer: str
+    order_number: str
+    created_at: date
+
+
 class MarketplaceProfileIn(Schema):
     listed: bool = True
     about: str = ''
@@ -74,6 +82,9 @@ class MarketplaceProfileOut(MarketplaceProfileIn):
     can_edit: bool
     # What a buyer would most miss, for the page to point out.
     missing: List[str]
+    rating: Optional[float]
+    ratings: int
+    recent_ratings: List[RatingRowOut]
 
 
 def _url(field):
@@ -119,7 +130,18 @@ def _out(profile, membership):
         'employee_bands': EMPLOYEE_BANDS,
         'can_edit': bool(access.check(membership, PERMISSION)),
         'missing': _missing(profile, capabilities),
+        **_own_ratings(profile.company),
     }
+
+
+def _own_ratings(company):
+    from purchase.models import SupplierRating
+    from sales.progress import rating_of
+    average, count = rating_of(company)
+    recent = SupplierRating.objects.filter(supplier=company).select_related('order__company').order_by('-created_at')[:10]
+    return {'rating': average, 'ratings': count, 'recent_ratings': [
+        {'stars': r.stars, 'comment': r.comment, 'buyer': r.order.company.name or r.order.company.legal_name,
+         'order_number': r.order.number, 'created_at': r.created_at.date()} for r in recent]}
 
 
 def _editor(request):
@@ -266,6 +288,8 @@ class DiscoverRowOut(Schema):
     photo_url: str
     # Our relationship with them as their buyer: '' (none), invited, active, declined or blocked.
     partner_status: str
+    rating: Optional[float]  # average stars from buyers' ratings on their orders
+    ratings: int
 
 
 class ContactOut(Schema):
@@ -307,7 +331,16 @@ def _discover_row(profile, statuses):
         'employees': profile.employees, 'typical_lead_time_days': profile.typical_lead_time_days,
         'minimum_order_quantity': profile.minimum_order_quantity,
         'photo_url': _url(photo.image) if photo else '', 'partner_status': statuses.get(company.pk, ''),
+        'rating': None, 'ratings': 0,
     }
+
+
+def _with_ratings(rows):
+    from sales.progress import ratings_of
+    found = ratings_of([r['company_id'] for r in rows])
+    for row in rows:
+        row['rating'], row['ratings'] = found.get(row['company_id'], (None, 0))
+    return rows
 
 
 def _statuses(membership, company_ids):
@@ -336,7 +369,7 @@ def discover_suppliers(request, q: str = '', process: str = '', material: str = 
     profiles = list(profiles.prefetch_related('capabilities', 'materials', 'certifications', 'photos')
                     .order_by('company__name')[:DISCOVER_LIMIT])
     statuses = _statuses(membership, [p.company_id for p in profiles])
-    return [_discover_row(p, statuses) for p in profiles]
+    return _with_ratings([_discover_row(p, statuses) for p in profiles])
 
 
 @router.get('/marketplace/suppliers/{company_id}', response=DiscoverDetailOut)
@@ -345,7 +378,7 @@ def discover_supplier(request, company_id: int):
     profile = get_object_or_404(_discoverable(membership), company_id=company_id)
     today = timezone.localdate()
     return {
-        **_discover_row(profile, _statuses(membership, [company_id])),
+        **_with_ratings([_discover_row(profile, _statuses(membership, [company_id]))])[0],
         'website': profile.website, 'year_founded': profile.year_founded, 'annual_turnover': profile.annual_turnover,
         'capacity': profile.capacity,
         'photos': [{'id': p.pk, 'url': _url(p.image), 'caption': p.caption} for p in profile.photos.all()],

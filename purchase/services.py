@@ -376,6 +376,10 @@ def post_receipt(membership, order, data):
     complete = all(l.received_quantity >= l.quantity for l in order_lines.values())
     order.status = Order.Status.RECEIVED if complete else Order.Status.PARTIALLY_RECEIVED
     order.save(update_fields=['status', 'updated_at'])
+    sales_order = getattr(order, 'sales_order', None)
+    if complete and sales_order is not None:
+        from sales import progress
+        progress.advance(sales_order, sales_order.Stage.DELIVERED, f"{order.company.name or order.company.legal_name} received it all ({receipt.number})")
     return receipt
 
 

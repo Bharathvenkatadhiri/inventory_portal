@@ -287,7 +287,8 @@ def _sales_out(order, membership):
         'approved_by': _name(order.approved_by), 'lines': lines,
         'dispatches': [{
             'id': d.pk, 'number': d.number, 'date': d.dispatch_date, 'status': 'posted', 'status_label': 'Posted',
-            'detail': f"From {d.warehouse.name}" + (f" · {d.vehicle_number}" if d.vehicle_number else ''), 'total': None,
+            'detail': f"From {d.warehouse.name}" + (f" · {d.vehicle_number}" if d.vehicle_number else '')
+                      + (f" · {d.courier} {d.tracking_number}".rstrip() if d.tracking_number else ''), 'total': None,
         } for d in order.dispatches.select_related('warehouse')],
         'invoices': [{
             'id': i.pk, 'number': i.number or 'Draft', 'date': i.invoice_date, 'status': i.status, 'status_label': i.get_status_display(),
@@ -410,6 +411,8 @@ class DispatchIn(Schema):
     dispatch_date: Optional[date] = None
     vehicle_number: str = ''
     transporter: str = ''
+    courier: str = ''           # for the customer to track the consignment
+    tracking_number: str = ''
     notes: str = ''
     lines: List[DispatchLineIn]
 
@@ -432,6 +435,8 @@ class DispatchOut(Schema):
     dispatch_date: date
     vehicle_number: str
     transporter: str
+    courier: str
+    tracking_number: str
     notes: str
     dispatched_by: str
     lines: List[DispatchLineOut]
@@ -442,7 +447,8 @@ def _dispatch_out(d):
     return {
         'id': d.pk, 'number': d.number, 'order_id': d.order_id, 'order_number': d.order.number, 'customer': _party(d.order.customer),
         'warehouse': d.warehouse.name, 'dispatch_date': d.dispatch_date, 'vehicle_number': d.vehicle_number,
-        'transporter': d.transporter, 'notes': d.notes, 'dispatched_by': _name(d.created_by),
+        'transporter': d.transporter, 'courier': d.courier, 'tracking_number': d.tracking_number,
+        'notes': d.notes, 'dispatched_by': _name(d.created_by),
         'lines': [{'item_code': l.order_line.item.code, 'item_name': l.order_line.item.name, 'quantity': l.quantity,
                    'unit': l.order_line.unit, 'batches': batch_rows(moved.get((d.number, l.order_line.item_id)))}
                   for l in d.lines.select_related('order_line__item')],

@@ -7,6 +7,7 @@ import { Badge, Card, Empty, ErrorText, Field, Loading, Modal, Notice, PageHeade
 import { day } from "../lib/format";
 import { useCan, useWritable } from "../lib/session";
 import { useMarketplaceOptions } from "./settings/MarketplaceProfilePage";
+import { RatingBadge } from "../components/OrderProgress";
 
 type Row = Schemas["DiscoverRowOut"];
 
@@ -73,6 +74,7 @@ function SupplierCard({ supplier: s, onOpen }: { supplier: Row; onOpen: () => vo
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <p className="font-semibold text-navy-900">{s.name}</p>
+            <RatingBadge rating={s.rating} count={s.ratings} />
             {s.partner_status ? <Badge tone={s.partner_status === "active" ? "green" : "gray"}>{PARTNER_LABEL[s.partner_status] ?? s.partner_status}</Badge> : null}
           </div>
           <p className="text-xs text-gray-500">{[s.city, s.state].filter(Boolean).join(", ")}{s.employees ? ` · ${s.employees} people` : ""}
@@ -115,6 +117,7 @@ function SupplierModal({ companyId, rfqId, onClose }: { companyId: number; rfqId
     <Modal wide title={d?.name ?? "Supplier"} onClose={onClose}>
       {detail.isLoading ? <Loading /> : detail.error ? <ErrorText error={detail.error} /> : d ? (
         <div className="space-y-4 text-sm">
+          {d.ratings ? <RatingBadge rating={d.rating} count={d.ratings} /> : <p className="text-xs text-gray-500">No ratings from buyers yet.</p>}
           <p className="text-gray-500">{[d.city, d.state].filter(Boolean).join(", ")} · GSTIN {d.gstin}{d.year_founded ? ` · since ${d.year_founded}` : ""}
             {d.employees ? ` · ${d.employees} people` : ""}{d.annual_turnover ? ` · ₹${d.annual_turnover}` : ""}</p>
           {d.about ? <p className="whitespace-pre-line text-gray-700">{d.about}</p> : null}
