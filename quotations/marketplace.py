@@ -75,7 +75,7 @@ def recommend(rfq):
     wanted_mat = {l.material for l in lines if l.material}
     if not (wanted_tech or wanted_mat):
         return 0
-    profiles = (MarketplaceProfile.objects.filter(company__selling_enabled=True)
+    profiles = (MarketplaceProfile.objects.filter(company__selling_enabled=True, listed=True)
                 .filter(Q(capabilities__technology_type__in=wanted_tech) | Q(materials__material_type__in=wanted_mat))
                 .exclude(company=rfq.company).exclude(company__rfqs_received__rfq=rfq)  # already asked
                 .select_related('company').distinct()[:RECOMMEND_LIMIT])
@@ -139,11 +139,24 @@ def discoverable(company):
     return bool(profile and profile.listed and company.selling_enabled and company.memberships.filter(is_active=True).exists())
 
 
+def blocked(a, b):
+    """Either company has blocked the other (as buyer or supplier)."""
+    from organizations.models import BusinessRelationship
+    return BusinessRelationship.objects.filter(
+        Q(buyer=a, supplier=b) | Q(buyer=b, supplier=a), status=BusinessRelationship.Status.BLOCKED).exists()
+
+
 def open_rfqs(company):
-    """Marketplace RFQs another company can still quote on."""
+    """Marketplace RFQs another company can still quote on (not from buyers it's blocked with)."""
+    from organizations.models import BusinessRelationship
+
     today = timezone.localdate()
+    blocked_with = (BusinessRelationship.objects.filter(status=BusinessRelationship.Status.BLOCKED)
+                    .filter(Q(buyer=company) | Q(supplier=company)))
+    others = {r.supplier_id if r.buyer_id == company.pk else r.buyer_id for r in blocked_with}
     return (Rfq.objects.filter(published_at__isnull=False, status=Rfq.Status.SENT)
-            .filter(Q(respond_by__isnull=True) | Q(respond_by__gte=today)).exclude(company=company))
+            .filter(Q(respond_by__isnull=True) | Q(respond_by__gte=today)).exclude(company=company)
+            .exclude(company_id__in=others))
 
 
 def sees(rfq, company):

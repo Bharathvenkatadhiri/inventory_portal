@@ -90,8 +90,10 @@ urlpatterns = [
 ]
 
 if settings.DEBUG:
-    # Message attachments are deliberately not served here: they must go
-    # through a view that checks the viewer is part of the conversation.
+    # Private uploads (drawings, quote documents, message attachments, progress
+    # photos) are deliberately not served here: they go through views that check
+    # the viewer may see them.
     urlpatterns += [
-        path(f"{settings.MEDIA_URL.lstrip('/')}messages/<path:path>", _not_public),
+        # Same as nginx/test.conf: private uploads only go out through the app's own checks.
+        re_path(rf"^{settings.MEDIA_URL.lstrip('/')}(rfq|messages|message_attachments|orders)/", _not_public),
     ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

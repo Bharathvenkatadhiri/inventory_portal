@@ -411,10 +411,15 @@ def add_supplier(membership, rfq, supplier_id):
     # through the marketplace (it becomes a partner if it wins).
     via_marketplace = not access.check(membership, 'po.create', counterparty=supplier)
     if via_marketplace:
-        if not market.discoverable(supplier):
+        if not market.discoverable(supplier) or market.blocked(rfq.company, supplier):
             _check(membership, 'po.create', counterparty=supplier)  # the partnership error
         _check(membership, 'po.create')
         _check(membership, 'marketplace.rfq')
+        # Only an RFQ that goes to the marketplace (and so counts toward the month's
+        # marketplace RFQs) can ask companies that aren't partners yet.
+        if rfq.audience == Rfq.Audience.PARTNERS and not rfq.published_at:
+            raise QuotationError(f"{supplier.name or supplier.legal_name} isn't a partner yet. Put the RFQ on the "
+                                 "marketplace first (or send it to partners and the marketplace), then ask them.")
     else:
         _check(membership, 'po.create', counterparty=supplier)
     if rfq.suppliers.filter(supplier=supplier).exists():

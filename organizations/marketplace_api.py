@@ -98,9 +98,21 @@ def _url(field):
 
 
 def _profile(company):
-    """The organization's profile, made the first time it's needed."""
+    """The organization's profile, made the first time it's changed (so a company
+    shows in Discover only once it has saved a profile)."""
     profile, _ = MarketplaceProfile.objects.get_or_create(company=company)
     return profile
+
+
+def _existing(company):
+    """The saved profile, or an unsaved blank one: reading never creates it."""
+    return MarketplaceProfile.objects.filter(company=company).first() or MarketplaceProfile(company=company)
+
+
+def _random_name(filename):
+    import os
+    import uuid
+    return f"{uuid.uuid4().hex}{os.path.splitext(filename)[1].lower()[:10]}"
 
 
 def _missing(profile, capabilities):
@@ -109,7 +121,7 @@ def _missing(profile, capabilities):
         gaps.append("A few lines about what you make")
     if not capabilities:
         gaps.append("Your processes, so matching RFQs reach you")
-    if not profile.photos.exists():
+    if not (profile.pk and profile.photos.exists()):
         gaps.append("Photos of your shop floor or parts")
     if not (profile.contact_phone or profile.contact_email):
         gaps.append("A contact phone or email")
@@ -117,7 +129,8 @@ def _missing(profile, capabilities):
 
 
 def _out(profile, membership):
-    capabilities = sorted(profile.capabilities.values_list('technology_type', flat=True))
+    saved = profile.pk is not None
+    capabilities = sorted(profile.capabilities.values_list('technology_type', flat=True)) if saved else []
     today = timezone.localdate()
     return {
         'public_page': profile.public_page,
@@ -126,10 +139,11 @@ def _out(profile, membership):
                                             'capacity', 'minimum_order_quantity', 'typical_lead_time_days', 'contact_name',
                                             'contact_role', 'contact_phone', 'contact_email')},
         'capabilities': capabilities,
-        'materials': sorted(profile.materials.values_list('material_type', flat=True)),
-        'photos': [{'id': p.pk, 'url': _url(p.image), 'caption': p.caption} for p in profile.photos.all()],
+        'materials': sorted(profile.materials.values_list('material_type', flat=True)) if saved else [],
+        'photos': [{'id': p.pk, 'url': _url(p.image), 'caption': p.caption} for p in profile.photos.all()] if saved else [],
         'certifications': [{'id': c.pk, 'name': c.name, 'valid_until': c.valid_until, 'document_url': _url(c.document),
-                            'expired': bool(c.valid_until and c.valid_until < today)} for c in profile.certifications.all()],
+                            'expired': bool(c.valid_until and c.valid_until < today)} for c in profile.certifications.all()]
+                           if saved else [],
         'capability_options': [{'key': k, 'label': v} for k, v in ManufacturingTech.TECH_CHOICES],
         'material_options': [{'key': k, 'label': v} for k, v in MaterialCapability.MATERIAL_CHOICES],
         'employee_bands': EMPLOYEE_BANDS,
@@ -156,7 +170,7 @@ def _editor(request):
 @router.get('/organization/marketplace-profile', response=MarketplaceProfileOut)
 def get_marketplace_profile(request):
     membership = membership_for(request)
-    return _out(_profile(membership.company), membership)
+    return _out(_existing(membership.company), membership)
 
 
 def _clean(data):
@@ -226,7 +240,7 @@ def add_marketplace_photo(request, file: UploadedFile = File(...), caption: str 
         raise HttpError(400, f"Up to {MAX_PHOTOS} photos; remove one first.")
     _check_upload(file, IMAGE_EXTENSIONS, max_bytes=PHOTO_MAX_BYTES, verify_image=True)
     photo = MarketplacePhoto(profile=profile, caption=caption.strip()[:150])
-    photo.image.save(f"{membership.company_id}{file.name[file.name.rfind('.'):].lower()}", file, save=False)
+    photo.image.save(_random_name(file.name), file, save=False)
     photo.save()
     return _out(profile, membership)
 
@@ -256,7 +270,7 @@ def add_marketplace_certification(request, name: str = Form(...), valid_until: O
     certification = MarketplaceCertification(profile=profile, name=name[:100], valid_until=valid_until)
     if file is not None:
         _check_upload(file, {'.pdf'} | IMAGE_EXTENSIONS)
-        certification.document.save(f"{membership.company_id}{file.name[file.name.rfind('.'):].lower()}", file, save=False)
+        certification.document.save(_random_name(file.name), file, save=False)
     certification.save()
     return _out(profile, membership)
 

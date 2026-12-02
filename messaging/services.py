@@ -88,6 +88,9 @@ def thread_for_rfq(membership, rfq, supplier):
     existing = Thread.objects.filter(rfq=rfq, supplier=supplier).first()
     if existing:
         return existing
+    from quotations import marketplace as market
+    if market.blocked(buyer, supplier):
+        raise MessagingError("You can't message this company.")
     asked = rfq.suppliers.filter(supplier=supplier).exists()
     # On the marketplace, a supplier who wasn't asked may ask the buyer about it; the buyer can't
     # start conversations with organizations it didn't ask (that would be unsolicited messages).

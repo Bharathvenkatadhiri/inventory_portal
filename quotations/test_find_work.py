@@ -189,7 +189,11 @@ class DiscoverTests(MarketplaceRfqCase):
         self.assertEqual((detail['processes'], detail['partner_status']), (['CNC turning'], ''))
 
     def test_ask_a_marketplace_company_to_quote(self):
+        # A partners-only RFQ can't ask companies that aren't partners: that would skip the monthly marketplace limit.
         self.rfq = self.ok(self.api('post', f"/rfqs/{self.rfq['id']}/send"))
+        self.assertIn("Put the RFQ on the marketplace first",
+                      self.refused(self.api('post', f"/rfqs/{self.rfq['id']}/suppliers", {'supplier_id': self.mahanadi.pk})))
+        self.rfq = self.ok(self.api('post', f"/rfqs/{self.rfq['id']}/publish"))
         rfq = self.ok(self.api('post', f"/rfqs/{self.rfq['id']}/suppliers", {'supplier_id': self.mahanadi.pk}))
         invite = RfqSupplier.objects.get(rfq_id=rfq['id'], supplier=self.mahanadi)
         self.assertTrue(invite.via_marketplace)
@@ -207,3 +211,36 @@ class DiscoverTests(MarketplaceRfqCase):
         operator = add_member(self.company, 'op@vaigai.example', 'machine_operator')
         self.login(operator.user)
         self.assertEqual(self.api('get', '/marketplace/suppliers').status_code, 403)
+
+
+class SecurityReviewTests(MarketplaceRfqCase):
+    """Fixes from the marketplace security review (December 2026)."""
+
+    def test_blocked_companies_dont_see_or_quote_on_each_others_rfqs(self):
+        rfq = self.marketplace_rfq()
+        BusinessRelationship.objects.create(buyer=self.company, supplier=self.mahanadi, initiated_by=self.company,
+                                            status='blocked', blocked_by=self.company)
+        self.login(self.mahanadi_admin.user)
+        self.assertNotIn(rfq['id'], [r['rfq_id'] for r in self.ok(self.api('get', '/sales/find-work'))['items']])
+        self.assertIn("isn't open", self.refused(self.api('post', f"/sales/find-work/{rfq['id']}/open")))
+        self.assertIn("can't message", self.refused(self.api('post', '/messages/threads', {'rfq_id': rfq['id']})))
+        # Godavari, not blocked, still can.
+        self.login(self.godavari_admin.user)
+        self.ok(self.api('post', f"/sales/find-work/{rfq['id']}/open"))
+
+    def test_reading_the_profile_doesnt_list_the_company(self):
+        newcomer, admin = make_organization("Krishna", "37KKKKK0000K1Z5", "admin@krishna.example")
+        self.login(admin.user)
+        profile = self.ok(self.api('get', '/organization/marketplace-profile'))
+        self.assertEqual((profile['capabilities'], profile['photos']), ([], []))
+        self.assertFalse(MarketplaceProfile.objects.filter(company=newcomer).exists())
+        self.login(self.admin.user)
+        self.assertNotIn('Krishna', [r['name'] for r in self.ok(self.api('get', '/marketplace/suppliers'))])
+
+    def test_profile_files_get_random_names(self):
+        from printouts.tests import png
+        from organizations.models import MarketplacePhoto
+        self.login(self.mahanadi_admin.user)
+        self.ok(self.client.post('/api/v1/organization/marketplace-profile/photos', {'file': SimpleUploadedFile('a.png', png(), 'image/png')}))
+        name = MarketplacePhoto.objects.get(profile__company=self.mahanadi).image.name
+        self.assertNotIn(f"/{self.mahanadi.pk}.", name)
