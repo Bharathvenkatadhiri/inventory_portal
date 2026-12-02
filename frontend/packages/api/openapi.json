@@ -283,6 +283,43 @@
         "title": "AddressOut",
         "type": "object"
       },
+      "AmendmentOut": {
+        "properties": {
+          "changes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "title": "Created By",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "number",
+          "reason",
+          "changes",
+          "created_at",
+          "created_by"
+        ],
+        "title": "AmendmentOut",
+        "type": "object"
+      },
       "ApprovalLevelIn": {
         "properties": {
           "role_id": {
@@ -4843,10 +4880,49 @@
         "title": "ExplodeRowOut",
         "type": "object"
       },
+      "FindWorkChangeOut": {
+        "properties": {
+          "changes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "number",
+          "reason",
+          "changes",
+          "created_at"
+        ],
+        "title": "FindWorkChangeOut",
+        "type": "object"
+      },
       "FindWorkDetailOut": {
         "properties": {
           "buyer": {
             "$ref": "#/components/schemas/BuyerOut"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/FindWorkChangeOut"
+            },
+            "title": "Changes",
+            "type": "array"
           },
           "declined": {
             "title": "Declined",
@@ -4973,6 +5049,7 @@
           "nda_required",
           "invite_id",
           "invite_status",
+          "changes",
           "notes",
           "deliver_to",
           "nda_text",
@@ -14774,6 +14851,10 @@
       },
       "RfqActionsOut": {
         "properties": {
+          "amend": {
+            "title": "Amend",
+            "type": "boolean"
+          },
           "award": {
             "title": "Award",
             "type": "boolean"
@@ -14810,7 +14891,8 @@
           "enter_quotes",
           "award",
           "cancel",
-          "drawings"
+          "drawings",
+          "amend"
         ],
         "title": "RfqActionsOut",
         "type": "object"
@@ -14826,6 +14908,100 @@
           "supplier_id"
         ],
         "title": "RfqAddSupplierIn",
+        "type": "object"
+      },
+      "RfqAmendIn": {
+        "properties": {
+          "lines": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/RfqAmendLineIn"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "required_by": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Required By"
+          },
+          "respond_by": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Respond By"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "RfqAmendIn",
+        "type": "object"
+      },
+      "RfqAmendLineIn": {
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "RfqAmendLineIn",
         "type": "object"
       },
       "RfqAwardIn": {
@@ -15056,9 +15232,41 @@
             "title": "Purchase Order Number",
             "type": "string"
           },
+          "quoted_before_change": {
+            "title": "Quoted Before Change",
+            "type": "boolean"
+          },
+          "rejection_reason": {
+            "title": "Rejection Reason",
+            "type": "string"
+          },
           "remarks": {
             "title": "Remarks",
             "type": "string"
+          },
+          "revised_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revised At"
+          },
+          "revision_note": {
+            "title": "Revision Note",
+            "type": "string"
+          },
+          "revision_requested": {
+            "title": "Revision Requested",
+            "type": "boolean"
+          },
+          "revisions": {
+            "title": "Revisions",
+            "type": "integer"
           },
           "status": {
             "title": "Status",
@@ -15131,7 +15339,13 @@
           "total",
           "purchase_order_id",
           "purchase_order_number",
-          "via_marketplace"
+          "via_marketplace",
+          "revision_requested",
+          "revision_note",
+          "revised_at",
+          "revisions",
+          "quoted_before_change",
+          "rejection_reason"
         ],
         "title": "RfqInviteOut",
         "type": "object"
@@ -15395,6 +15609,13 @@
           "actions": {
             "$ref": "#/components/schemas/RfqActionsOut"
           },
+          "amendments": {
+            "items": {
+              "$ref": "#/components/schemas/AmendmentOut"
+            },
+            "title": "Amendments",
+            "type": "array"
+          },
           "audience": {
             "title": "Audience",
             "type": "string"
@@ -15520,6 +15741,7 @@
           "audience_label",
           "nda_required",
           "nda_text",
+          "amendments",
           "actions"
         ],
         "title": "RfqOut",
@@ -15624,6 +15846,135 @@
           "rfq_line_id"
         ],
         "title": "RfqQuoteLineIn",
+        "type": "object"
+      },
+      "RfqQuoteRevisionLineOut": {
+        "properties": {
+          "gst_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Gst Rate"
+          },
+          "item_name": {
+            "title": "Item Name",
+            "type": "string"
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Rate"
+          },
+          "rfq_line_id": {
+            "title": "Rfq Line Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rfq_line_id",
+          "item_name",
+          "rate",
+          "gst_rate"
+        ],
+        "title": "RfqQuoteRevisionLineOut",
+        "type": "object"
+      },
+      "RfqQuoteRevisionOut": {
+        "properties": {
+          "changed_by": {
+            "title": "Changed By",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "delivery_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Days"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/RfqQuoteRevisionLineOut"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "payment_terms_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Terms Days"
+          },
+          "quoted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quoted At"
+          },
+          "remarks": {
+            "title": "Remarks",
+            "type": "string"
+          },
+          "their_reference": {
+            "title": "Their Reference",
+            "type": "string"
+          },
+          "valid_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid Until"
+          }
+        },
+        "required": [
+          "created_at",
+          "changed_by",
+          "quoted_at",
+          "their_reference",
+          "valid_until",
+          "delivery_days",
+          "payment_terms_days",
+          "remarks",
+          "lines"
+        ],
+        "title": "RfqQuoteRevisionOut",
         "type": "object"
       },
       "RfqReceivedLineOut": {
@@ -15750,6 +16101,13 @@
       },
       "RfqReceivedOut": {
         "properties": {
+          "amendments": {
+            "items": {
+              "$ref": "#/components/schemas/AmendmentOut"
+            },
+            "title": "Amendments",
+            "type": "array"
+          },
           "buyer": {
             "$ref": "#/components/schemas/PartyOut"
           },
@@ -15810,6 +16168,14 @@
             ],
             "title": "Payment Terms Days"
           },
+          "quoted_before_change": {
+            "title": "Quoted Before Change",
+            "type": "boolean"
+          },
+          "rejection_reason": {
+            "title": "Rejection Reason",
+            "type": "string"
+          },
           "remarks": {
             "title": "Remarks",
             "type": "string"
@@ -15837,6 +16203,18 @@
               }
             ],
             "title": "Respond By"
+          },
+          "revision_note": {
+            "title": "Revision Note",
+            "type": "string"
+          },
+          "revision_requested": {
+            "title": "Revision Requested",
+            "type": "boolean"
+          },
+          "revisions": {
+            "title": "Revisions",
+            "type": "integer"
           },
           "rfq_date": {
             "format": "date",
@@ -15912,7 +16290,13 @@
           "via_marketplace",
           "nda_required",
           "nda_text",
-          "nda_accepted"
+          "nda_accepted",
+          "revision_requested",
+          "revision_note",
+          "revisions",
+          "quoted_before_change",
+          "rejection_reason",
+          "amendments"
         ],
         "title": "RfqReceivedOut",
         "type": "object"
@@ -26693,6 +27077,54 @@
         ]
       }
     },
+    "/api/v1/rfqs/{rfq_id}/amend": {
+      "post": {
+        "description": "Changes a sent RFQ; every supplier asked (or who opened it on the marketplace) is told.\nOnly the fields sent are changed.",
+        "operationId": "quotations_api_amend_rfq",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfq_id",
+            "required": true,
+            "schema": {
+              "title": "Rfq Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RfqAmendIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RfqOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Amend Rfq",
+        "tags": [
+          "quotations"
+        ]
+      }
+    },
     "/api/v1/rfqs/{rfq_id}/award": {
       "post": {
         "description": "Awards the RFQ and raises a draft purchase order for each supplier chosen.",
@@ -27199,6 +27631,170 @@
           }
         ],
         "summary": "Enter Quote",
+        "tags": [
+          "quotations"
+        ]
+      }
+    },
+    "/api/v1/rfqs/{rfq_id}/suppliers/{invite_id}/reject": {
+      "post": {
+        "operationId": "quotations_api_reject_supplier_quote",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfq_id",
+            "required": true,
+            "schema": {
+              "title": "Rfq Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "invite_id",
+            "required": true,
+            "schema": {
+              "title": "Invite Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuoteReasonIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RfqOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Reject Supplier Quote",
+        "tags": [
+          "quotations"
+        ]
+      }
+    },
+    "/api/v1/rfqs/{rfq_id}/suppliers/{invite_id}/request-revision": {
+      "post": {
+        "description": "Asks the supplier to revise their quote; `reason` is what we'd like changed.",
+        "operationId": "quotations_api_ask_to_revise",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfq_id",
+            "required": true,
+            "schema": {
+              "title": "Rfq Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "invite_id",
+            "required": true,
+            "schema": {
+              "title": "Invite Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuoteReasonIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RfqOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Ask To Revise",
+        "tags": [
+          "quotations"
+        ]
+      }
+    },
+    "/api/v1/rfqs/{rfq_id}/suppliers/{invite_id}/revisions": {
+      "get": {
+        "description": "A supplier's earlier versions of their quote, newest first.",
+        "operationId": "quotations_api_quote_revisions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfq_id",
+            "required": true,
+            "schema": {
+              "title": "Rfq Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "invite_id",
+            "required": true,
+            "schema": {
+              "title": "Invite Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RfqQuoteRevisionOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Quote Revisions",
         "tags": [
           "quotations"
         ]
@@ -28820,6 +29416,48 @@
           }
         ],
         "summary": "Quote On Rfq",
+        "tags": [
+          "quotations"
+        ]
+      }
+    },
+    "/api/v1/sales/rfqs-received/{invite_id}/revisions": {
+      "get": {
+        "description": "Our earlier versions of the quote.",
+        "operationId": "quotations_api_our_quote_revisions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "invite_id",
+            "required": true,
+            "schema": {
+              "title": "Invite Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RfqQuoteRevisionOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Our Quote Revisions",
         "tags": [
           "quotations"
         ]

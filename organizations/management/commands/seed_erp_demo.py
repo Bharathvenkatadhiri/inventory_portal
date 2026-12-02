@@ -470,6 +470,8 @@ class Command(BaseCommand):
             'lines': [{'rfq_line_id': lines['BO-CAST-VB50'], 'rate': Decimal('995')},
                       {'rfq_line_id': lines['BO-BOLT-M10'], 'rate': Decimal('5.95')}],
         })
+        # Malabar's castings are dearer than Kaveri's: Priya asks it to sharpen the price.
+        quotations.request_revision(priya, rfq, invites[self.orgs['malabar'].pk], "Kaveri is at ₹960 on the castings; can you match it?")
 
     def _marketplace_rfq(self, users, now):
         """Sri Lakshmi puts a castings RFQ on the marketplace as well; Vega Sheet

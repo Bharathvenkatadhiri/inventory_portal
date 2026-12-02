@@ -12,6 +12,7 @@ import { QuoteFields, quoteBody, type QuoteTerms } from "../sales/RfqsReceivedPa
 import { ReasonModal, StatusBadge, todayIso } from "./PurchaseLayout";
 import { MessageButton } from "../../components/Messaging";
 import { useMarketplaceOptions } from "../settings/MarketplaceProfilePage";
+import { QuoteHistoryModal, RfqChanges } from "../../components/QuoteHistory";
 
 type Rfq = Schemas["RfqOut"];
 type Invite = Schemas["RfqInviteOut"];
@@ -79,6 +80,9 @@ export function RfqDetailPage() {
   const [entering, setEntering] = useState<Invite | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [asking, setAsking] = useState<{ invite: Invite; mode: "revise" | "reject" } | null>(null);
+  const [history, setHistory] = useState<Invite | null>(null);
+  const [amending, setAmending] = useState(false);
   const [awards, setAwards] = useState<Record<number, number | null>>({});
   const path = { params: { path: { rfq_id: Number(rfqId) } } };
   const refresh = (r?: Rfq) => {
@@ -128,6 +132,7 @@ export function RfqDetailPage() {
             {r.actions.edit ? <button type="button" className="btn-secondary" onClick={() => act.mutate("delete")}>Delete</button> : null}
             {r.actions.send ? <button type="button" className="btn-primary" onClick={() => act.mutate("send")}>Send to suppliers</button> : null}
             {r.actions.enter_quotes ? <button type="button" className="btn-secondary" onClick={() => setAdding(true)}>Ask another supplier</button> : null}
+            {r.actions.amend ? <button type="button" className="btn-secondary" onClick={() => setAmending(true)}>Change the RFQ</button> : null}
             {r.actions.publish ? <button type="button" className="btn-secondary" disabled={act.isPending} title="Suppliers who aren't your partners yet can quote too" onClick={() => act.mutate("publish")}>Put on the marketplace</button> : null}
             {r.actions.cancel ? <button type="button" className="btn-danger" onClick={() => setCancelling(true)}>Cancel RFQ</button> : null}
           </div>
@@ -162,7 +167,14 @@ export function RfqDetailPage() {
               <tr key={s.id}>
                 <td className="table-cell text-sm"><span className="font-semibold">{s.supplier.name}</span>{s.via_marketplace ? <> <Badge tone="navy">Via marketplace</Badge></> : null}
                   {s.their_reference && !s.via_marketplace ? <p className="text-xs text-gray-500">Their ref. {s.their_reference}{s.entered_by_supplier ? " · quoted on MakeSetu" : " · entered by us"}</p> : null}
-                  {s.remarks ? <p className="text-xs text-gray-500">{s.remarks}</p> : null}</td>
+                  {s.remarks ? <p className="text-xs text-gray-500">{s.remarks}</p> : null}
+                  <span className="mt-1 flex flex-wrap gap-1">
+                    {s.revision_requested ? <Badge tone="amber">Revision asked</Badge> : null}
+                    {s.revised_at ? <Badge tone="navy">Revised {day(s.revised_at.slice(0, 10))}</Badge> : null}
+                    {s.quoted_before_change ? <Badge tone="amber">Quoted before your last change</Badge> : null}
+                  </span>
+                  {s.revision_requested && s.revision_note ? <p className="text-xs text-amber-800">You asked: {s.revision_note}</p> : null}
+                  {s.rejection_reason ? <p className="text-xs text-red-700">Turned down: {s.rejection_reason}</p> : null}</td>
                 <td className="table-cell"><StatusBadge status={s.status === "invited" ? "awaiting" : s.status === "declined" || s.status === "not_awarded" ? "declined" : "accepted"} label={s.status_label} />
                   {s.purchase_order_id ? <p className="mt-1 text-xs"><Link to="/purchase/orders/$orderId" params={{ orderId: String(s.purchase_order_id) }} className="btn-link">{s.purchase_order_number}</Link></p> : null}</td>
                 <td className="table-cell text-right text-sm">{s.lines_quoted} of {r.lines.length}{s.complete ? "" : s.lines_quoted ? <p className="text-xs text-amber-700">part</p> : null}</td>
@@ -171,7 +183,10 @@ export function RfqDetailPage() {
                   {s.valid_until ? <p className="text-xs text-gray-500">valid to {day(s.valid_until)}</p> : null}</td>
                 <td className="table-cell text-right"><span className="inline-flex items-center gap-3">
                   {r.status !== "draft" ? <MessageButton rfqId={r.id} supplierId={s.supplier.id} className="btn-link" /> : null}
-                  {r.actions.enter_quotes ? <button type="button" className="btn-link" onClick={() => setEntering(s)}>{s.lines_quoted ? "Change quote" : "Enter quote"}</button> : null}
+                  {r.actions.enter_quotes && s.status !== "rejected" ? <button type="button" className="btn-link" onClick={() => setEntering(s)}>{s.lines_quoted ? "Change quote" : "Enter quote"}</button> : null}
+                  {r.actions.enter_quotes && s.status === "quoted" ? <button type="button" className="btn-link" onClick={() => setAsking({ invite: s, mode: "revise" })}>Ask to revise</button> : null}
+                  {r.actions.enter_quotes && s.status === "quoted" ? <button type="button" className="btn-link text-red-700" onClick={() => setAsking({ invite: s, mode: "reject" })}>Reject</button> : null}
+                  {s.revisions ? <button type="button" className="btn-link" onClick={() => setHistory(s)}>Earlier versions ({s.revisions})</button> : null}
                 </span></td>
               </tr>
             ))}
@@ -179,6 +194,7 @@ export function RfqDetailPage() {
         </table>
       </Card>
 
+      {r.amendments.length ? <Card title="Changes since it was sent"><RfqChanges changes={r.amendments} /></Card> : null}
       <Card title="Comparison" description={r.actions.award ? "The lowest rate on each line is picked; change any, then award. Lines with no supplier chosen aren't ordered." : undefined} className="overflow-x-auto">
         <table className="w-full min-w-[720px]">
           <thead className="border-b border-gray-100">
@@ -228,12 +244,89 @@ export function RfqDetailPage() {
       {r.notes ? <Card title="Notes for suppliers"><p className="whitespace-pre-line text-sm">{r.notes}</p></Card> : null}
 
       {entering ? <EnterQuote rfq={r} invite={entering} onClose={() => setEntering(null)} onSaved={refresh} /> : null}
+      {asking ? (
+        <ReasonModal
+          title={asking.mode === "revise" ? `Ask ${asking.invite.supplier.name} to revise` : `Reject ${asking.invite.supplier.name}'s quote`}
+          label={asking.mode === "revise" ? "What would you like changed? They'll see this." : "Why? They'll see this."}
+          button={asking.mode === "revise" ? "Ask to revise" : "Reject quote"}
+          onClose={() => setAsking(null)}
+          send={async (reason) => {
+            const route = asking.mode === "revise" ? "/api/v1/rfqs/{rfq_id}/suppliers/{invite_id}/request-revision" as const
+              : "/api/v1/rfqs/{rfq_id}/suppliers/{invite_id}/reject" as const;
+            refresh(unwrap(await api.POST(route, { params: { path: { rfq_id: r.id, invite_id: asking.invite.id } }, body: { reason } })));
+            setAsking(null);
+          }} />
+      ) : null}
+      {history ? <InviteHistory rfq={r} invite={history} onClose={() => setHistory(null)} /> : null}
+      {amending ? <AmendRfq rfq={r} onClose={() => setAmending(false)} onSaved={(x) => { refresh(x); setAmending(false); }} /> : null}
       {adding ? <AddSupplier rfq={r} onClose={() => setAdding(false)} onSaved={refresh} /> : null}
       {cancelling ? (
         <ReasonModal title="Cancel this RFQ" label="Why? Suppliers asked will see it." button="Cancel RFQ" onClose={() => setCancelling(false)}
           send={async (reason) => { refresh(unwrap(await api.POST("/api/v1/rfqs/{rfq_id}/cancel", { ...path, body: { reason } }))); setCancelling(false); }} />
       ) : null}
     </div>
+  );
+}
+
+function InviteHistory({ rfq, invite, onClose }: { rfq: Rfq; invite: Invite; onClose: () => void }) {
+  const revisions = useQuery({
+    queryKey: ["quote-revisions", invite.id],
+    queryFn: async () => unwrap(await api.GET("/api/v1/rfqs/{rfq_id}/suppliers/{invite_id}/revisions", { params: { path: { rfq_id: rfq.id, invite_id: invite.id } } })),
+  });
+  if (!revisions.data) return null;
+  return <QuoteHistoryModal title={`${invite.supplier.name}: earlier versions`} revisions={revisions.data} onClose={onClose} />;
+}
+
+function AmendRfq({ rfq, onClose, onSaved }: { rfq: Rfq; onClose: () => void; onSaved: (r: Rfq) => void }) {
+  const [reason, setReason] = useState("");
+  const [respondBy, setRespondBy] = useState(rfq.respond_by ?? "");
+  const [requiredBy, setRequiredBy] = useState(rfq.required_by ?? "");
+  const [notes, setNotes] = useState(rfq.notes);
+  const [rows, setRows] = useState(Object.fromEntries(rfq.lines.map(({ line }) => [line.id, { quantity: String(Number(line.quantity)), description: line.description }])));
+  const save = useMutation({
+    mutationFn: async () => unwrap(await api.POST("/api/v1/rfqs/{rfq_id}/amend", {
+      params: { path: { rfq_id: rfq.id } },
+      body: {
+        reason, respond_by: respondBy || null, required_by: requiredBy || null, notes,
+        lines: rfq.lines.map(({ line }) => ({ id: line.id, quantity: rows[line.id].quantity, description: rows[line.id].description })),
+      },
+    })),
+    onSuccess: onSaved,
+  });
+  return (
+    <Modal wide title={`Change ${rfq.number}`} onClose={onClose} footer={
+      <div className="flex justify-end gap-2">
+        <button type="button" className="btn-secondary" onClick={onClose}>Cancel</button>
+        <button type="button" className="btn-primary" disabled={!reason.trim() || save.isPending} onClick={() => save.mutate()}>Save and tell suppliers</button>
+      </div>
+    }>
+      <div className="space-y-4">
+        <p className="text-sm text-gray-600">Every supplier asked, and any who opened it on the marketplace, is told what changed. Quotes already in stay, marked as made before the change; ask them to revise if needed. To change a drawing, attach a new one on the line.</p>
+        <Field label="Why it changed">{(id) => <input id={id} className="field-input" maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Customer raised the order to 1,500" />}</Field>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Quotes by">{(id) => <input id={id} type="date" className="field-input" value={respondBy} onChange={(e) => setRespondBy(e.target.value)} />}</Field>
+          <Field label="Needed by">{(id) => <input id={id} type="date" className="field-input" value={requiredBy} onChange={(e) => setRequiredBy(e.target.value)} />}</Field>
+        </div>
+        <table className="w-full">
+          <thead className="border-b border-gray-100"><tr><th scope="col" className="table-head">Item and specification</th><th scope="col" className="table-head w-40">Quantity</th></tr></thead>
+          <tbody className="divide-y divide-gray-100">
+            {rfq.lines.map(({ line }) => (
+              <tr key={line.id}>
+                <td className="table-cell text-sm">{line.item_name}
+                  <input className="field-input mt-1 text-xs" aria-label={`Specification, ${line.item_name}`} maxLength={200} value={rows[line.id].description}
+                    onChange={(e) => setRows({ ...rows, [line.id]: { ...rows[line.id], description: e.target.value } })} /></td>
+                <td className="table-cell"><div className="flex items-center gap-1">
+                  <input className="field-input" inputMode="decimal" aria-label={`Quantity, ${line.item_name}`} value={rows[line.id].quantity}
+                    onChange={(e) => setRows({ ...rows, [line.id]: { ...rows[line.id], quantity: e.target.value } })} />
+                  <span className="text-xs text-gray-500">{line.unit}</span></div></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <Field label="Notes for suppliers">{(id) => <textarea id={id} className="field-input" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} />}</Field>
+        <ErrorText error={save.error} />
+      </div>
+    </Modal>
   );
 }
 

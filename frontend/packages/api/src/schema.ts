@@ -2809,6 +2809,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/rfqs/{rfq_id}/amend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Amend Rfq
+         * @description Changes a sent RFQ; every supplier asked (or who opened it on the marketplace) is told.
+         *     Only the fields sent are changed.
+         */
+        post: operations["quotations_api_amend_rfq"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/rfqs/{rfq_id}/award": {
         parameters: {
             query?: never;
@@ -2976,6 +2997,63 @@ export interface paths {
          * @description A supplier's quote, entered for them (from their email or letter).
          */
         post: operations["quotations_api_enter_quote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rfqs/{rfq_id}/suppliers/{invite_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject Supplier Quote */
+        post: operations["quotations_api_reject_supplier_quote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rfqs/{rfq_id}/suppliers/{invite_id}/request-revision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask To Revise
+         * @description Asks the supplier to revise their quote; `reason` is what we'd like changed.
+         */
+        post: operations["quotations_api_ask_to_revise"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rfqs/{rfq_id}/suppliers/{invite_id}/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Quote Revisions
+         * @description A supplier's earlier versions of their quote, newest first.
+         */
+        get: operations["quotations_api_quote_revisions"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3589,6 +3667,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sales/rfqs-received/{invite_id}/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Our Quote Revisions
+         * @description Our earlier versions of the quote.
+         */
+        get: operations["quotations_api_our_quote_revisions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sales/rfqs/{rfq_id}/lines/{line_id}/drawing": {
         parameters: {
             query?: never;
@@ -4044,6 +4142,22 @@ export interface components {
              * @default
              */
             state_code: string;
+        };
+        /** AmendmentOut */
+        AmendmentOut: {
+            /** Changes */
+            changes: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string;
+            /** Number */
+            number: number;
+            /** Reason */
+            reason: string;
         };
         /** ApprovalLevelIn */
         ApprovalLevelIn: {
@@ -5536,9 +5650,25 @@ export interface components {
             /** Unit */
             unit: string;
         };
+        /** FindWorkChangeOut */
+        FindWorkChangeOut: {
+            /** Changes */
+            changes: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Number */
+            number: number;
+            /** Reason */
+            reason: string;
+        };
         /** FindWorkDetailOut */
         FindWorkDetailOut: {
             buyer: components["schemas"]["BuyerOut"];
+            /** Changes */
+            changes: components["schemas"]["FindWorkChangeOut"][];
             /** Declined */
             declined: boolean;
             /** Deliver To */
@@ -8738,6 +8868,8 @@ export interface components {
         };
         /** RfqActionsOut */
         RfqActionsOut: {
+            /** Amend */
+            amend: boolean;
             /** Award */
             award: boolean;
             /** Cancel */
@@ -8757,6 +8889,31 @@ export interface components {
         RfqAddSupplierIn: {
             /** Supplier Id */
             supplier_id: number;
+        };
+        /** RfqAmendIn */
+        RfqAmendIn: {
+            /**
+             * Lines
+             * @default []
+             */
+            lines: components["schemas"]["RfqAmendLineIn"][];
+            /** Notes */
+            notes?: string | null;
+            /** Reason */
+            reason: string;
+            /** Required By */
+            required_by?: string | null;
+            /** Respond By */
+            respond_by?: string | null;
+        };
+        /** RfqAmendLineIn */
+        RfqAmendLineIn: {
+            /** Description */
+            description?: string | null;
+            /** Id */
+            id: number;
+            /** Quantity */
+            quantity?: number | string | null;
         };
         /** RfqAwardIn */
         RfqAwardIn: {
@@ -8845,8 +9002,20 @@ export interface components {
             purchase_order_id: number | null;
             /** Purchase Order Number */
             purchase_order_number: string;
+            /** Quoted Before Change */
+            quoted_before_change: boolean;
+            /** Rejection Reason */
+            rejection_reason: string;
             /** Remarks */
             remarks: string;
+            /** Revised At */
+            revised_at: string | null;
+            /** Revision Note */
+            revision_note: string;
+            /** Revision Requested */
+            revision_requested: boolean;
+            /** Revisions */
+            revisions: number;
             /** Status */
             status: string;
             /** Status Label */
@@ -8956,6 +9125,8 @@ export interface components {
         /** RfqOut */
         RfqOut: {
             actions: components["schemas"]["RfqActionsOut"];
+            /** Amendments */
+            amendments: components["schemas"]["AmendmentOut"][];
             /** Audience */
             audience: string;
             /** Audience Label */
@@ -9030,6 +9201,41 @@ export interface components {
             /** Rfq Line Id */
             rfq_line_id: number;
         };
+        /** RfqQuoteRevisionLineOut */
+        RfqQuoteRevisionLineOut: {
+            /** Gst Rate */
+            gst_rate: number | string;
+            /** Item Name */
+            item_name: string;
+            /** Rate */
+            rate: number | string;
+            /** Rfq Line Id */
+            rfq_line_id: number;
+        };
+        /** RfqQuoteRevisionOut */
+        RfqQuoteRevisionOut: {
+            /** Changed By */
+            changed_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Delivery Days */
+            delivery_days: number | null;
+            /** Lines */
+            lines: components["schemas"]["RfqQuoteRevisionLineOut"][];
+            /** Payment Terms Days */
+            payment_terms_days: number | null;
+            /** Quoted At */
+            quoted_at: string | null;
+            /** Remarks */
+            remarks: string;
+            /** Their Reference */
+            their_reference: string;
+            /** Valid Until */
+            valid_until: string | null;
+        };
         /** RfqReceivedLineOut */
         RfqReceivedLineOut: {
             /** Awarded To You */
@@ -9067,6 +9273,8 @@ export interface components {
         };
         /** RfqReceivedOut */
         RfqReceivedOut: {
+            /** Amendments */
+            amendments: components["schemas"]["AmendmentOut"][];
             buyer: components["schemas"]["PartyOut"];
             /** Can Quote */
             can_quote: boolean;
@@ -9088,12 +9296,22 @@ export interface components {
             notes: string;
             /** Payment Terms Days */
             payment_terms_days: number | null;
+            /** Quoted Before Change */
+            quoted_before_change: boolean;
+            /** Rejection Reason */
+            rejection_reason: string;
             /** Remarks */
             remarks: string;
             /** Required By */
             required_by: string | null;
             /** Respond By */
             respond_by: string | null;
+            /** Revision Note */
+            revision_note: string;
+            /** Revision Requested */
+            revision_requested: boolean;
+            /** Revisions */
+            revisions: number;
             /**
              * Rfq Date
              * Format: date
@@ -14504,6 +14722,32 @@ export interface operations {
             };
         };
     };
+    quotations_api_amend_rfq: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfq_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RfqAmendIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfqOut"];
+                };
+            };
+        };
+    };
     quotations_api_award_rfq: {
         parameters: {
             query?: never;
@@ -14773,6 +15017,83 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RfqOut"];
+                };
+            };
+        };
+    };
+    quotations_api_reject_supplier_quote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfq_id: number;
+                invite_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteReasonIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfqOut"];
+                };
+            };
+        };
+    };
+    quotations_api_ask_to_revise: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfq_id: number;
+                invite_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteReasonIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfqOut"];
+                };
+            };
+        };
+    };
+    quotations_api_quote_revisions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfq_id: number;
+                invite_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfqQuoteRevisionOut"][];
                 };
             };
         };
@@ -15734,6 +16055,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RfqReceivedOut"];
+                };
+            };
+        };
+    };
+    quotations_api_our_quote_revisions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invite_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfqQuoteRevisionOut"][];
                 };
             };
         };

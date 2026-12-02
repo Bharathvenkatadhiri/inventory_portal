@@ -6,6 +6,7 @@ import { Badge, Card, Empty, ErrorText, Field, Loading, Modal, PageHeader } from
 import { day, quantity, rupees } from "../../lib/format";
 import { ReasonModal, StatusBadge } from "../purchase/PurchaseLayout";
 import { MessageButton } from "../../components/Messaging";
+import { QuoteHistoryModal, RfqChanges } from "../../components/QuoteHistory";
 
 type Received = Schemas["RfqReceivedOut"];
 
@@ -14,6 +15,7 @@ export function RfqsReceivedPage() {
   const list = useQuery({ queryKey: ["rfqs-received"], queryFn: async () => unwrap(await api.GET("/api/v1/sales/rfqs-received")) });
   const [quoting, setQuoting] = useState<Received | null>(null);
   const [declining, setDeclining] = useState<Received | null>(null);
+  const [history, setHistory] = useState<Received | null>(null);
   const queryClient = useQueryClient();
   return (
     <div className="space-y-6">
@@ -40,6 +42,11 @@ export function RfqsReceivedPage() {
                 </div>
               </div>
               {r.nda_required && !r.nda_accepted ? <NdaBanner received={r} /> : null}
+              {r.rejection_reason ? <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{r.buyer.name} turned your quote down: {r.rejection_reason}</p> : null}
+              {r.revision_requested ? <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900"><span className="font-semibold">{r.buyer.name} asks you to revise your quote:</span> {r.revision_note}</p> : null}
+              {r.quoted_before_change ? <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">The RFQ changed after you quoted. Check the changes below and revise if your price or dates change.</p> : null}
+              {r.amendments.length ? <details className="mt-3"><summary className="cursor-pointer text-sm font-semibold text-navy-900">Changes since it was sent ({r.amendments.length})</summary><div className="mt-2"><RfqChanges changes={r.amendments} /></div></details> : null}
+              {r.revisions ? <button type="button" className="btn-link mt-2 text-sm" onClick={() => setHistory(r)}>Your earlier versions ({r.revisions})</button> : null}
               <table className="mt-3 w-full">
                 <thead className="border-b border-gray-100">
                   <tr><th scope="col" className="table-head">Item</th><th scope="col" className="table-head text-right">Quantity</th><th scope="col" className="table-head text-right">Your rate</th></tr>
@@ -64,6 +71,7 @@ export function RfqsReceivedPage() {
         </div>
       )}
       {quoting ? <QuoteModal received={quoting} onClose={() => setQuoting(null)} /> : null}
+      {history ? <OurHistory received={history} onClose={() => setHistory(null)} /> : null}
       {declining ? (
         <ReasonModal title="Won't quote" label={`Tell ${declining.buyer.name} why (optional but helpful).`} button="Send"
           onClose={() => setDeclining(null)} send={async (reason) => {
@@ -123,6 +131,15 @@ export function quoteBody(lineIds: number[], rows: Record<number, QuoteRow>, ter
     payment_terms_days: terms.payment_terms_days ? Number(terms.payment_terms_days) : null,
     lines: lineIds.map((id) => ({ rfq_line_id: id, rate: rows[id]?.rate?.trim() || null, gst_rate: rows[id]?.gst_rate?.trim() || null })),
   };
+}
+
+function OurHistory({ received, onClose }: { received: Received; onClose: () => void }) {
+  const revisions = useQuery({
+    queryKey: ["our-quote-revisions", received.invite_id],
+    queryFn: async () => unwrap(await api.GET("/api/v1/sales/rfqs-received/{invite_id}/revisions", { params: { path: { invite_id: received.invite_id } } })),
+  });
+  if (!revisions.data) return null;
+  return <QuoteHistoryModal title={`Your earlier quotes on ${received.rfq_number}`} revisions={revisions.data} onClose={onClose} />;
 }
 
 function NdaBanner({ received: r }: { received: Received }) {

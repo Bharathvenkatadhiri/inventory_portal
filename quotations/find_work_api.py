@@ -2,7 +2,7 @@
 can quote on, best match first. Opening one (to see its lines and drawings)
 counts against the plan's matched RFQs for the month; quoting joins the RFQ
 (quotations.marketplace.join) and then works like any RFQ received."""
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from typing import List, Optional
 
@@ -76,7 +76,15 @@ class FindWorkLineOut(Schema):
     drawing_url: str  # '' until the NDA (if any) is accepted
 
 
+class FindWorkChangeOut(Schema):
+    number: int
+    reason: str
+    changes: List[str]
+    created_at: datetime
+
+
 class FindWorkDetailOut(FindWorkRowOut):
+    changes: List[FindWorkChangeOut]
     notes: str
     deliver_to: str
     nda_text: str
@@ -124,7 +132,9 @@ def _detail(rfq, membership):
     nda_ok = not rfq.nda_required or market.nda_accepted(rfq, company)
     address = rfq.ship_to.address
     return {
-        **row, 'notes': rfq.notes, 'nda_text': rfq.nda_text if rfq.nda_required else '',
+        **row, 'notes': rfq.notes,
+        'changes': [{'number': a.number, 'reason': a.reason, 'changes': a.changes, 'created_at': a.created_at}
+                    for a in rfq.amendments.order_by('-number')], 'nda_text': rfq.nda_text if rfq.nda_required else '',
         'nda_accepted': rfq.nda_required and nda_ok,
         'deliver_to': ', '.join(p for p in (address.city, address.state) if p) if address else (rfq.company.city or ''),
         'detail_lines': [{

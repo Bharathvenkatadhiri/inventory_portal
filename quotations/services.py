@@ -17,7 +17,7 @@ from purchase.services import _decimal, apply_totals, is_interstate, next_number
 from sales import services as sales
 from sales.models import SalesOrder
 
-from .models import Quotation, QuotationLine, Rfq, RfqLine, RfqQuoteLine, RfqSupplier
+from .models import Quotation, QuotationLine, Rfq, RfqAmendment, RfqLine, RfqQuoteLine, RfqQuoteRevision, RfqSupplier
 from . import marketplace as market
 
 ZERO = Decimal('0')
@@ -365,6 +365,9 @@ def set_drawing(membership, rfq, line, upload):
     if upload is not None:
         line.drawing.save(market.drawing_name(upload.name), upload, save=False)
     line.save(update_fields=['drawing'])
+    if rfq.status == Rfq.Status.SENT:
+        what = f"{line.item.name}: {'new drawing' if upload is not None else 'drawing removed'}"
+        _record_amendment(membership, rfq, what, [what])
     return line
 
 
@@ -440,6 +443,8 @@ def _can_quote(membership, invite, by_supplier):
         _check(membership, 'po.create', counterparty=invite.supplier)
     if rfq.status != Rfq.Status.SENT:
         raise QuotationError(f"This RFQ is {rfq.get_status_display().lower()}; quotes can't change now.")
+    if invite.status == RfqSupplier.Status.REJECTED:
+        raise QuotationError("The buyer has turned this quote down.")
 
 
 @transaction.atomic
@@ -473,6 +478,9 @@ def save_quote(membership, invite, data, by_supplier=False):
         allowed = usage.check(invite.supplier, erp.QUOTES_SENT)
         if not allowed:
             raise QuotationError(allowed.reason)
+    revising = invite.quoted_at is not None and invite.quote_lines.exists()
+    if revising:
+        _snapshot(invite, membership.user)
     invite.quote_lines.all().delete()
     RfqQuoteLine.objects.bulk_create(quotes)
     invite.their_reference = (data.get('their_reference') or '').strip()[:60]
@@ -480,13 +488,134 @@ def save_quote(membership, invite, data, by_supplier=False):
     invite.payment_terms_days = data.get('payment_terms_days')
     invite.remarks = (data.get('remarks') or '').strip()[:300]
     invite.status, invite.quoted_at, invite.entered_by_supplier = RfqSupplier.Status.QUOTED, timezone.now(), by_supplier
+    asked = invite.revision_requested_at is not None
+    if revising:
+        invite.revised_at = invite.quoted_at
+    invite.revision_requested_at, invite.revision_note = None, ''
     invite.save()
     if by_supplier:
         from messaging.services import notify
+        what = "Revised quote" if revising else "Quote"
         notify(invite.rfq.company, ('po.create',), 'quote_received',
-               f"Quote from {_company_name(invite.supplier)} on {invite.rfq.number}", invite.rfq.title,
-               f"/purchase/rfqs/{invite.rfq_id}")
+               f"{what} from {_company_name(invite.supplier)} on {invite.rfq.number}",
+               "As you asked." if asked else invite.rfq.title, f"/purchase/rfqs/{invite.rfq_id}")
     return invite
+
+
+def _snapshot(invite, user):
+    """The quote as it stood, kept before it changes (the revision history)."""
+    RfqQuoteRevision.objects.create(invite=invite, changed_by=user, snapshot={
+        'quoted_at': invite.quoted_at.isoformat() if invite.quoted_at else None,
+        'their_reference': invite.their_reference, 'valid_until': invite.valid_until.isoformat() if invite.valid_until else None,
+        'delivery_days': invite.delivery_days, 'payment_terms_days': invite.payment_terms_days, 'remarks': invite.remarks,
+        'lines': [{'rfq_line_id': q.line_id, 'rate': str(q.rate), 'gst_rate': str(q.gst_rate)} for q in invite.quote_lines.all()],
+    })
+
+
+def _buyer_invite(membership, rfq, invite):
+    rfq = _locked_rfq(rfq, Rfq.Status.SENT)
+    _check(membership, 'po.create')
+    invite = RfqSupplier.objects.select_for_update().select_related('supplier').get(pk=invite.pk, rfq=rfq)
+    if invite.status != RfqSupplier.Status.QUOTED:
+        raise QuotationError(f"{_company_name(invite.supplier)} hasn't quoted.")
+    return rfq, invite
+
+
+@transaction.atomic
+def request_revision(membership, rfq, invite, note):
+    """Asks a supplier for a better offer (or a fix); they're told, and can revise."""
+    from messaging.services import notify
+
+    rfq, invite = _buyer_invite(membership, rfq, invite)
+    note = (note or '').strip()
+    if not note:
+        raise QuotationError("Say what you'd like changed, e.g. 'Can you match ₹5.60 on the bolts?'")
+    invite.revision_requested_at, invite.revision_note = timezone.now(), note[:300]
+    invite.save(update_fields=['revision_requested_at', 'revision_note'])
+    notify(invite.supplier, ('quotation.create', 'marketplace.quote'), 'revision_requested',
+           f"{_company_name(rfq.company)} asks you to revise your quote on {rfq.number}", note[:200], '/sales/rfqs-received')
+    return invite
+
+
+@transaction.atomic
+def reject_quote(membership, rfq, invite, reason):
+    """Turns a quote down: it can't be awarded or changed, and the supplier is told why."""
+    from messaging.services import notify
+
+    rfq, invite = _buyer_invite(membership, rfq, invite)
+    reason = (reason or '').strip()
+    if not reason:
+        raise QuotationError("Say why; the supplier will see it.")
+    invite.status, invite.rejection_reason, invite.rejected_at = RfqSupplier.Status.REJECTED, reason[:300], timezone.now()
+    invite.revision_requested_at, invite.revision_note = None, ''
+    invite.save(update_fields=['status', 'rejection_reason', 'rejected_at', 'revision_requested_at', 'revision_note'])
+    notify(invite.supplier, ('quotation.create', 'marketplace.quote'), 'quote_rejected',
+           f"{_company_name(rfq.company)} turned down your quote on {rfq.number}", reason[:200], '/sales/rfqs-received')
+    return invite
+
+
+AMENDABLE_FIELDS = (('respond_by', 'Quotes due by'), ('required_by', 'Needed by'))
+
+
+@transaction.atomic
+def amend_rfq(membership, rfq, data):
+    """Changes a sent RFQ (dates, notes, quantities, descriptions) and tells every
+    supplier asked or who opened it on the marketplace. Quotes already in stay,
+    marked as made before the change."""
+    rfq = _locked_rfq(rfq, Rfq.Status.SENT)
+    _check(membership, 'po.create')
+    reason = (data.get('reason') or '').strip()
+    if not reason:
+        raise QuotationError("Say why it changed; suppliers will see it.")
+    changes = []
+    for field, label in AMENDABLE_FIELDS:
+        if field in data and data[field] != getattr(rfq, field):
+            if data[field] and data[field] < rfq.rfq_date:
+                raise QuotationError(f"{label} can't be before the RFQ date.")
+            before = getattr(rfq, field)
+            changes.append(f"{label}: {before.strftime('%d %b %Y') if before else 'not set'} → "
+                           f"{data[field].strftime('%d %b %Y') if data[field] else 'not set'}")
+            setattr(rfq, field, data[field])
+    if 'notes' in data and (data['notes'] or '').strip() != rfq.notes:
+        rfq.notes = (data['notes'] or '').strip()
+        changes.append("Notes changed")
+    lines = {l.pk: l for l in rfq.lines.select_related('item')}
+    for row in data.get('lines') or []:
+        line = lines.get(row.get('id'))
+        if line is None:
+            raise QuotationError("A line isn't on this RFQ.")
+        if row.get('quantity') not in (None, ''):
+            quantity = _decimal(row['quantity'], 'the quantity')
+            if quantity <= 0:
+                raise QuotationError(f"{line.item.name}: the quantity must be more than 0.")
+            if quantity != line.quantity:
+                changes.append(f"{line.item.name}: quantity {line.quantity.normalize():f} → {quantity.normalize():f} {line.unit}")
+                line.quantity = quantity
+        if row.get('description') is not None and row['description'].strip()[:200] != line.description:
+            line.description = row['description'].strip()[:200]
+            changes.append(f"{line.item.name}: specification changed")
+        line.save(update_fields=['quantity', 'description'])
+    if not changes:
+        raise QuotationError("Nothing changed.")
+    rfq.save(update_fields=['respond_by', 'required_by', 'notes'])
+    return _record_amendment(membership, rfq, reason, changes)
+
+
+def _record_amendment(membership, rfq, reason, changes):
+    from messaging.services import notify
+
+    number = rfq.amendments.count() + 1
+    amendment = RfqAmendment.objects.create(rfq=rfq, number=number, reason=reason[:300], changes=changes,
+                                            created_by=membership.user)
+    told = set()
+    for supplier in [i.supplier for i in rfq.suppliers.select_related('supplier')] + \
+            [d.company for d in rfq.deliveries.select_related('company')]:
+        if supplier.pk in told:
+            continue
+        told.add(supplier.pk)
+        notify(supplier, ('quotation.create', 'marketplace.quote'), 'rfq_changed',
+               f"{_company_name(rfq.company)} changed {rfq.number} (change {number})", reason[:200], '/sales/rfqs-received')
+    return amendment
 
 
 @transaction.atomic
@@ -508,7 +637,8 @@ def comparison(rfq):
     quotes = {(q.invite_id, q.line_id): q for i in invites for q in i.quote_lines.all()}
     rows = []
     for line in lines:
-        offers = [(i, quotes[(i.pk, line.pk)]) for i in invites if (i.pk, line.pk) in quotes]
+        offers = [(i, quotes[(i.pk, line.pk)]) for i in invites
+                  if (i.pk, line.pk) in quotes and i.status != RfqSupplier.Status.REJECTED]
         lowest = min((q.rate for _i, q in offers), default=None)
         rows.append({'line': line, 'offers': [{'invite': i, 'rate': q.rate, 'gst_rate': q.gst_rate,
                                                'value': purchase._money(line.quantity * q.rate),
@@ -544,6 +674,8 @@ def award(membership, rfq, data):
         line, invite = lines.get(a.get('rfq_line_id')), invites.get(a.get('invite_id'))
         if line is None or invite is None:
             raise QuotationError("A line or supplier isn't on this RFQ.")
+        if invite.status == RfqSupplier.Status.REJECTED:
+            raise QuotationError(f"You turned down {invite.supplier.name or invite.supplier.legal_name}'s quote.")
         if (invite.pk, line.pk) not in quotes:
             raise QuotationError(f"{invite.supplier.name or invite.supplier.legal_name} didn't quote for {line.item.name}.")
         if line.pk in chosen:

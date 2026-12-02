@@ -7,7 +7,7 @@ suppliers to quote), on the organization the request is for.
 - RFQs need a purchase role to see and po.create to change; suppliers
   asked see them under /sales/rfqs-received and quote (quotation.create).
 """
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from typing import List, Optional
 
@@ -463,6 +463,53 @@ class RfqInviteOut(Schema):
     purchase_order_id: Optional[int]
     purchase_order_number: str
     via_marketplace: bool
+    revision_requested: bool   # we asked them to revise; not yet revised
+    revision_note: str
+    revised_at: Optional[datetime]
+    revisions: int             # earlier versions kept
+    quoted_before_change: bool  # the RFQ changed after this quote
+    rejection_reason: str
+
+
+class AmendmentOut(Schema):
+    number: int
+    reason: str
+    changes: List[str]
+    created_at: datetime
+    created_by: str
+
+
+class RfqQuoteRevisionLineOut(Schema):
+    rfq_line_id: int
+    item_name: str
+    rate: Decimal
+    gst_rate: Decimal
+
+
+class RfqQuoteRevisionOut(Schema):
+    created_at: datetime   # when it was replaced
+    changed_by: str
+    quoted_at: Optional[datetime]
+    their_reference: str
+    valid_until: Optional[date]
+    delivery_days: Optional[int]
+    payment_terms_days: Optional[int]
+    remarks: str
+    lines: List[RfqQuoteRevisionLineOut]
+
+
+class RfqAmendLineIn(Schema):
+    id: int
+    quantity: Optional[Decimal] = None
+    description: Optional[str] = None
+
+
+class RfqAmendIn(Schema):
+    reason: str
+    respond_by: Optional[date] = None
+    required_by: Optional[date] = None
+    notes: Optional[str] = None
+    lines: List[RfqAmendLineIn] = []
 
 
 class RfqActionsOut(Schema):
@@ -473,6 +520,7 @@ class RfqActionsOut(Schema):
     award: bool
     cancel: bool
     drawings: bool  # attach or remove line drawings
+    amend: bool     # change it after it's sent
 
 
 class RfqOut(Schema):
@@ -497,6 +545,7 @@ class RfqOut(Schema):
     audience_label: str
     nda_required: bool
     nda_text: str
+    amendments: List[AmendmentOut]
     actions: RfqActionsOut
 
 
@@ -512,8 +561,41 @@ def _rfq_line(l):
             **_line_extras(l, f"/api/v1/rfqs/{l.rfq_id}/lines/{l.pk}/drawing")}
 
 
+def _amendments(rfq):
+    return [{'number': a.number, 'reason': a.reason, 'changes': a.changes, 'created_at': a.created_at,
+             'created_by': _name(a.created_by)} for a in rfq.amendments.select_related('created_by').order_by('-number')]
+
+
+def _last_change(rfq):
+    last = rfq.amendments.order_by('-created_at').first()
+    return last.created_at if last else None
+
+
+def _invite_history(invite, last_change):
+    return {'revision_requested': invite.revision_requested_at is not None, 'revision_note': invite.revision_note,
+            'revised_at': invite.revised_at, 'revisions': invite.revisions.count(),
+            'quoted_before_change': bool(last_change and invite.quoted_at and invite.quoted_at < last_change
+                                         and invite.status == RfqSupplier.Status.QUOTED),
+            'rejection_reason': invite.rejection_reason}
+
+
+def _revisions(invite):
+    names = dict(invite.rfq.lines.values_list('pk', 'item__name'))
+    out = []
+    for r in invite.revisions.select_related('changed_by'):
+        s = r.snapshot
+        out.append({'created_at': r.created_at, 'changed_by': _name(r.changed_by),
+                    'quoted_at': s.get('quoted_at'), 'their_reference': s.get('their_reference') or '',
+                    'valid_until': s.get('valid_until'), 'delivery_days': s.get('delivery_days'),
+                    'payment_terms_days': s.get('payment_terms_days'), 'remarks': s.get('remarks') or '',
+                    'lines': [{'rfq_line_id': l['rfq_line_id'], 'item_name': names.get(l['rfq_line_id'], 'A line since removed'),
+                               'rate': l['rate'], 'gst_rate': l['gst_rate']} for l in s.get('lines', [])]})
+    return out
+
+
 def _rfq_out(rfq, membership):
     compare = services.comparison(rfq)
+    last_change = _last_change(rfq)
     manage = _writes_allowed(membership) and _can(membership, 'po.create')
     S = Rfq.Status
     return {
@@ -531,13 +613,13 @@ def _rfq_out(rfq, membership):
             'entered_by_supplier': t['invite'].entered_by_supplier, 'lines_quoted': t['lines_quoted'], 'complete': t['complete'],
             'taxable_value': t['taxable_value'], 'total': t['total'], 'purchase_order_id': t['invite'].purchase_order_id,
             'purchase_order_number': t['invite'].purchase_order.number if t['invite'].purchase_order_id else '',
-            'via_marketplace': t['invite'].via_marketplace,
+            'via_marketplace': t['invite'].via_marketplace, **_invite_history(t['invite'], last_change),
         } for t in compare['suppliers']],
         'created_by': _name(rfq.created_by),
         'on_marketplace': bool(rfq.published_at),
         'audience': rfq.audience, 'audience_label': rfq.get_audience_display(),
-        'nda_required': rfq.nda_required, 'nda_text': rfq.nda_text,
-        'actions': {'drawings': manage and rfq.status in (S.DRAFT, S.SENT),'edit': manage and rfq.status == S.DRAFT, 'send': manage and rfq.status == S.DRAFT,
+        'nda_required': rfq.nda_required, 'nda_text': rfq.nda_text, 'amendments': _amendments(rfq),
+        'actions': {'drawings': manage and rfq.status in (S.DRAFT, S.SENT), 'amend': manage and rfq.status == S.SENT,'edit': manage and rfq.status == S.DRAFT, 'send': manage and rfq.status == S.DRAFT,
                     'publish': (manage and _can(membership, 'marketplace.rfq') and rfq.status == S.SENT
                                 and not rfq.published_at),
                     'enter_quotes': manage and rfq.status == S.SENT,
@@ -762,6 +844,12 @@ class RfqReceivedOut(Schema):
     nda_required: bool
     nda_text: str
     nda_accepted: bool
+    revision_requested: bool
+    revision_note: str
+    revisions: int
+    quoted_before_change: bool
+    rejection_reason: str
+    amendments: List[AmendmentOut]
 
 
 
@@ -788,10 +876,13 @@ def _received_out(invite, membership):
                    **_line_extras(l, f"/api/v1/sales/rfqs/{rfq.pk}/lines/{l.pk}/drawing" if drawings_ok else '')}
                   for l in rfq.lines.select_related('item')],
         'can_quote': (rfq.status == Rfq.Status.SENT and _writes_allowed(membership) and nda_ok
+                      and invite.status != RfqSupplier.Status.REJECTED
                       and (_can(membership, 'marketplace.quote') if invite.via_marketplace
                            else _can(membership, 'quotation.create', rfq.company))),
         'via_marketplace': invite.via_marketplace, 'nda_required': rfq.nda_required,
         'nda_text': rfq.nda_text if rfq.nda_required else '', 'nda_accepted': nda_ok and rfq.nda_required,
+        **{k: v for k, v in _invite_history(invite, _last_change(rfq)).items() if k != 'revised_at'},
+        'amendments': _amendments(rfq),
     }
 
 
@@ -826,6 +917,13 @@ def quote_on_rfq(request, invite_id: int, payload: RfqQuoteIn):
     return _received_out(_invite_received(membership, invite.pk), membership)
 
 
+@router.get('/sales/rfqs-received/{invite_id}/revisions', response=List[RfqQuoteRevisionOut])
+def our_quote_revisions(request, invite_id: int):
+    """Our earlier versions of the quote."""
+    membership = _viewer(request, SALES_ROLES)
+    return _revisions(_invite_received(membership, invite_id))
+
+
 @router.post('/sales/rfqs-received/{invite_id}/nda', response=RfqReceivedOut)
 def accept_rfq_nda(request, invite_id: int):
     """We accept the buyer's NDA: the drawings open, and we can quote."""
@@ -838,6 +936,44 @@ def accept_rfq_nda(request, invite_id: int):
     except market.MarketplaceError as exc:
         raise HttpError(400, str(exc))
     return _received_out(_invite_received(membership, invite_id), membership)
+
+
+# --- revisions, rejections, changes after sending ------------------------------------------------
+
+
+@router.post('/rfqs/{rfq_id}/suppliers/{invite_id}/request-revision', response=RfqOut)
+def ask_to_revise(request, rfq_id: int, invite_id: int, payload: QuoteReasonIn):
+    """Asks the supplier to revise their quote; `reason` is what we'd like changed."""
+    membership = _writer(request)
+    rfq = _rfq(membership, rfq_id)
+    _run(services.request_revision, membership, rfq, _invite(rfq, invite_id), payload.reason)
+    return _rfq_out(_rfq(membership, rfq_id), membership)
+
+
+@router.post('/rfqs/{rfq_id}/suppliers/{invite_id}/reject', response=RfqOut)
+def reject_supplier_quote(request, rfq_id: int, invite_id: int, payload: QuoteReasonIn):
+    membership = _writer(request)
+    rfq = _rfq(membership, rfq_id)
+    _run(services.reject_quote, membership, rfq, _invite(rfq, invite_id), payload.reason)
+    return _rfq_out(_rfq(membership, rfq_id), membership)
+
+
+@router.get('/rfqs/{rfq_id}/suppliers/{invite_id}/revisions', response=List[RfqQuoteRevisionOut])
+def quote_revisions(request, rfq_id: int, invite_id: int):
+    """A supplier's earlier versions of their quote, newest first."""
+    rfq = _rfq(_viewer(request, PURCHASE_ROLES), rfq_id)
+    return _revisions(_invite(rfq, invite_id))
+
+
+@router.post('/rfqs/{rfq_id}/amend', response=RfqOut)
+def amend_rfq(request, rfq_id: int, payload: RfqAmendIn):
+    """Changes a sent RFQ; every supplier asked (or who opened it on the marketplace) is told.
+    Only the fields sent are changed."""
+    membership = _writer(request)
+    data = payload.dict(exclude_unset=True)
+    data['lines'] = [l for l in data.get('lines', [])]
+    _run(services.amend_rfq, membership, _rfq(membership, rfq_id), data)
+    return _rfq_out(_rfq(membership, rfq_id), membership)
 
 
 # --- drawings ---------------------------------------------------------------------------------

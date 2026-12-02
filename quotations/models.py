@@ -160,6 +160,7 @@ class RfqSupplier(models.Model):
         DECLINED = 'declined', 'Declined to quote'
         AWARDED = 'awarded', 'Awarded'
         NOT_AWARDED = 'not_awarded', 'Not awarded'
+        REJECTED = 'rejected', 'Turned down'
 
     rfq = models.ForeignKey(Rfq, on_delete=models.CASCADE, related_name='suppliers')
     supplier = models.ForeignKey('accounts.Company', on_delete=models.PROTECT, related_name='rfqs_received')
@@ -182,6 +183,9 @@ class RfqSupplier(models.Model):
     revision_requested_at = models.DateTimeField(null=True, blank=True)
     revision_note = models.CharField(max_length=300, blank=True)
     revised_at = models.DateTimeField(null=True, blank=True)
+    # The buyer turned the quote down (it can't be awarded or changed).
+    rejection_reason = models.CharField(max_length=300, blank=True)
+    rejected_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ['rfq', 'id']
@@ -208,6 +212,21 @@ class RfqQuoteRevision(models.Model):
 
     class Meta:
         ordering = ['-created_at', '-id']
+
+
+class RfqAmendment(models.Model):
+    """A change to an RFQ after it was sent (dates, quantities, specifications,
+    a drawing): why, and what changed, in words suppliers read."""
+    rfq = models.ForeignKey(Rfq, on_delete=models.CASCADE, related_name='amendments')
+    number = models.PositiveSmallIntegerField()
+    reason = models.CharField(max_length=300)
+    changes = models.JSONField(default=list)  # ["Hex bolt: quantity 1000 → 1500 NOS", ...]
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['rfq', 'number']
+        constraints = [models.UniqueConstraint(fields=['rfq', 'number'], name='rfq_amendment_number_once')]
 
 
 class RfqNdaAcceptance(models.Model):

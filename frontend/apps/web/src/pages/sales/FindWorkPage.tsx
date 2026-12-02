@@ -9,6 +9,7 @@ import { day, ofLimit, quantity } from "../../lib/format";
 import { useWritable } from "../../lib/session";
 import { ReasonModal } from "../purchase/PurchaseLayout";
 import { QuoteModal } from "./RfqsReceivedPage";
+import { RfqChanges } from "../../components/QuoteHistory";
 
 type Row = Schemas["FindWorkRowOut"];
 type Detail = Schemas["FindWorkDetailOut"];
@@ -150,6 +151,7 @@ function RfqModal({ rfqId, row, onClose }: { rfqId: number; row?: Row; onClose: 
             </tbody>
           </table>
           {d.notes ? <p className="whitespace-pre-line text-sm text-gray-600">{d.notes}</p> : null}
+          {d.changes.length ? <div><p className="field-label">Changes since it was posted</p><RfqChanges changes={d.changes} /></div> : null}
           <p className="text-xs text-gray-500">Your quote goes in Sales → RFQs received, where you can change it until the buyer awards. If they choose you, you become their supplier partner and their purchase order arrives in Orders received.</p>
           <ErrorText error={nda.error ?? quote.error} />
         </div>

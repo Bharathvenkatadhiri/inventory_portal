@@ -29,3 +29,19 @@ class SchemaNameTests(SimpleTestCase):
                     clashes.append(f"{name}: {seen[name][0]} and {module_name}")
                 seen.setdefault(name, (module_name, fields))
         self.assertEqual(clashes, [], "Two different schemas share a name; rename one so the OpenAPI document keeps both.")
+
+
+class SchemaRedefinitionTests(SimpleTestCase):
+    def test_no_module_defines_a_schema_class_twice(self):
+        # A second class with the same name silently replaces the first in the
+        # OpenAPI document, so the endpoints using the first describe the wrong shape.
+        import ast
+        from collections import Counter
+
+        twice = []
+        for module_name in API_MODULES:
+            module = importlib.import_module(module_name)
+            tree = ast.parse(inspect.getsource(module))
+            names = Counter(node.name for node in tree.body if isinstance(node, ast.ClassDef))
+            twice += [f"{module_name}.{name}" for name, n in names.items() if n > 1]
+        self.assertEqual(twice, [])
