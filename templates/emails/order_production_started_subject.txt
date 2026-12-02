@@ -1,1 +1,0 @@
-Production has started on order #{{ order.billno }}

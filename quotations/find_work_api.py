@@ -46,7 +46,7 @@ class FindWorkRowOut(Schema):
     lines: int
     processes: List[str]
     materials: List[str]
-    match_score: int
+    match_score: Optional[int]  # None when the plan doesn't include matching
     opened: bool
     declined: bool
     nda_required: bool
@@ -62,6 +62,8 @@ class LimitOut(Schema):
 class FindWorkOut(Schema):
     opened_this_month: LimitOut
     profile_ready: bool  # the marketplace profile names processes, so matching works
+    matching: bool       # match scores and details are on the plan
+    matching_plan: str   # otherwise, the plan that has them
     items: List[FindWorkRowOut]
 
 
@@ -74,6 +76,8 @@ class FindWorkLineOut(Schema):
     material_label: str
     has_drawing: bool
     drawing_url: str  # '' until the NDA (if any) is accepted
+    process_match: Optional[bool]   # we have the process (None: not named, or matching not on the plan)
+    material_match: Optional[bool]
 
 
 class FindWorkChangeOut(Schema):
@@ -100,7 +104,7 @@ def _buyer(company):
     return {'id': company.pk, 'name': company.name or company.legal_name, 'city': company.city or '', 'state': company.state or ''}
 
 
-def _row(rfq, deliveries, invites, capabilities, materials):
+def _row(rfq, deliveries, invites, capabilities, materials, matching=True):
     lines = list(rfq.lines.all())
     delivery = deliveries.get(rfq.pk)
     invite = invites.get(rfq.pk)
@@ -109,7 +113,7 @@ def _row(rfq, deliveries, invites, capabilities, materials):
         'respond_by': rfq.respond_by, 'required_by': rfq.required_by, 'lines': len(lines),
         'processes': sorted({market.TECHNOLOGIES[l.technology] for l in lines if l.technology in market.TECHNOLOGIES}),
         'materials': sorted({market.MATERIALS[l.material] for l in lines if l.material in market.MATERIALS}),
-        'match_score': delivery.match_score if delivery else market.match_score(rfq, capabilities, materials),
+        'match_score': (delivery.match_score if delivery else market.match_score(rfq, capabilities, materials)) if matching else None,
         'opened': delivery is not None, 'declined': bool(delivery and delivery.declined_at),
         'nda_required': rfq.nda_required,
         'invite_id': invite.pk if invite else None, 'invite_status': invite.get_status_display() if invite else '',
@@ -126,7 +130,9 @@ def _context(company, rfqs):
 
 def _detail(rfq, membership):
     company = membership.company
-    row = _row(rfq, *_context(company, [rfq]))
+    matching = market.matching_on(company)
+    context = _context(company, [rfq])
+    row = _row(rfq, *context, matching=matching)
     if not row['opened'] and row['invite_id'] is None:
         raise Http404
     nda_ok = not rfq.nda_required or market.nda_accepted(rfq, company)
@@ -142,6 +148,8 @@ def _detail(rfq, membership):
             'technology_label': market.TECHNOLOGIES.get(l.technology, ''), 'material_label': market.MATERIALS.get(l.material, ''),
             'has_drawing': bool(l.drawing),
             'drawing_url': f"/api/v1/sales/rfqs/{rfq.pk}/lines/{l.pk}/drawing" if l.drawing and nda_ok else '',
+            **dict(zip(('process_match', 'material_match'),
+                       market.line_match(l, context[2], context[3]) if matching else (None, None))),
         } for l in rfq.lines.select_related('item')],
     }
 
@@ -163,12 +171,16 @@ def find_work(request):
     rfqs = list(market.open_rfqs(company).select_related('company').prefetch_related('lines')
                 .order_by('respond_by', '-published_at')[:LIST_LIMIT])
     context = _context(company, rfqs)
-    rows = [_row(r, *context) for r in rfqs]
-    rows.sort(key=lambda r: (r['declined'], -r['match_score']))
+    matching = market.matching_on(company)
+    rows = [_row(r, *context, matching=matching) for r in rfqs]
+    # Best match first when the plan has matching; otherwise soonest due first (as fetched).
+    rows.sort(key=lambda r: (r['declined'], -(r['match_score'] or 0)))
     plan = company.erp_plan or erp.DEFAULT_PLAN
     return {'opened_this_month': {'used': usage.used(company, erp.RFQS_RECEIVED),
                                   'limit': erp.marketplace_limit(plan, erp.RFQS_RECEIVED)},
-            'profile_ready': bool(context[2]), 'items': rows}
+            'profile_ready': bool(context[2]), 'matching': matching,
+            'matching_plan': '' if matching else erp.PLANS[erp.first_plan_with(erp.MARKETPLACE_MATCHING)]['label'],
+            'items': rows}
 
 
 @router.get('/sales/find-work/{rfq_id}', response=FindWorkDetailOut)

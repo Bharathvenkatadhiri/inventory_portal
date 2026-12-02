@@ -57,6 +57,7 @@ import { MarketplaceProfilePage } from "./pages/settings/MarketplaceProfilePage"
 import { MessagesPage } from "./pages/MessagesPage";
 import { DiscoverPage } from "./pages/DiscoverPage";
 import { FindWorkPage } from "./pages/sales/FindWorkPage";
+import { QuoteReportPage, RfqReportPage } from "./pages/MarketplaceReports";
 
 function NotFound() {
   return (
@@ -185,6 +186,8 @@ const approvalsRoute = createRoute({ getParentRoute: () => rootRoute, path: "app
 const marketplaceProfileRoute = createRoute({ getParentRoute: () => settingsRoute, path: "marketplace", component: MarketplaceProfilePage });
 const discoverRoute = createRoute({ getParentRoute: () => rootRoute, path: "partners/discover", component: DiscoverPage,
   validateSearch: (search: Record<string, unknown>): { rfq?: number } => (search.rfq ? { rfq: Number(search.rfq) } : {}) });
+const rfqReportRoute = createRoute({ getParentRoute: () => purchaseRoute, path: "rfq-report", component: RfqReportPage });
+const quoteReportRoute = createRoute({ getParentRoute: () => salesRoute, path: "quote-report", component: QuoteReportPage });
 const findWorkRoute = createRoute({ getParentRoute: () => salesRoute, path: "find-work", component: FindWorkPage });
 const messagesRoute = createRoute({ getParentRoute: () => rootRoute, path: "messages", component: MessagesPage });
 const messageThreadRoute = createRoute({ getParentRoute: () => rootRoute, path: "messages/$threadId", component: MessagesPage });
@@ -196,8 +199,8 @@ const routeTree = rootRoute.addChildren([
   qcRoute,
   productionRoute.addChildren([productionIndexRoute, workOrdersRoute, productionEntriesRoute, bomsRoute, jobWorkRoute, costingRoute, maintenanceRoute, mrpRoute, jobsRoute, jobReportRoute]),
   accountsRoute.addChildren([accountsIndexRoute, receivablesRoute, payablesRoute, paymentsRoute, tdsRoute, gstReturnsRoute, msmeRoute, gstPortalRoute]),
-  purchaseRoute.addChildren([purchaseIndexRoute, ordersRoute, newOrderRoute, orderRoute, editOrderRoute, receiptsRoute, billsRoute, supplierNotesRoute, rfqsRoute, newRfqRoute, rfqRoute, editRfqRoute, quotationsReceivedRoute, quotationReceivedRoute]),
-  salesRoute.addChildren([salesIndexRoute, findWorkRoute, ordersReceivedRoute, salesOrdersRoute, newSalesOrderRoute, salesOrderRoute, editSalesOrderRoute, dispatchesRoute, invoicesRoute, salesNotesRoute, quotationsRoute, newQuotationRoute, quotationRoute, editQuotationRoute, rfqsReceivedRoute]),
+  purchaseRoute.addChildren([purchaseIndexRoute, rfqReportRoute, ordersRoute, newOrderRoute, orderRoute, editOrderRoute, receiptsRoute, billsRoute, supplierNotesRoute, rfqsRoute, newRfqRoute, rfqRoute, editRfqRoute, quotationsReceivedRoute, quotationReceivedRoute]),
+  salesRoute.addChildren([salesIndexRoute, findWorkRoute, quoteReportRoute, ordersReceivedRoute, salesOrdersRoute, newSalesOrderRoute, salesOrderRoute, editSalesOrderRoute, dispatchesRoute, invoicesRoute, salesNotesRoute, quotationsRoute, newQuotationRoute, quotationRoute, editQuotationRoute, rfqsReceivedRoute]),
   inventoryRoute.addChildren([inventoryIndexRoute, itemsRoute, warehousesRoute, stockRoute, batchesRoute]),
   profileRoute,
   settingsRoute.addChildren([settingsIndexRoute, companyRoute, marketplaceProfileRoute, peopleRoute, rolesRoute, teamsRoute, billingRoute, auditRoute, approvalRulesRoute]),

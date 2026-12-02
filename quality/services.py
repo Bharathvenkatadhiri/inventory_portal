@@ -115,6 +115,11 @@ def inspect(membership, lot, data):
     lot.rejected_quantity += rejected
     lot.status = Lot.Status.DONE if lot.pending_quantity == 0 else Lot.Status.PARTLY
     lot.save(update_fields=['accepted_quantity', 'rejected_quantity', 'status'])
+    if lot.production_entry_id and lot.production_entry.work_order_id:
+        from sales import progress as order_progress
+        order_progress.from_production(lot.production_entry.work_order, order_progress.Stage.FINISHING,
+                                       f"Through QC: {lot.accepted_quantity.normalize():f} passed"
+                                       + (f", {lot.rejected_quantity.normalize():f} rejected" if lot.rejected_quantity else ''))
     return lot
 
 

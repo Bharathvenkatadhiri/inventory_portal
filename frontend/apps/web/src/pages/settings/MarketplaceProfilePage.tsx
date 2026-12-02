@@ -20,7 +20,7 @@ const PATH = "/api/v1/organization/marketplace-profile" as const;
 
 function toForm(p: Profile): ProfileIn {
   return {
-    listed: p.listed, about: p.about, website: p.website, year_founded: p.year_founded, employees: p.employees,
+    listed: p.listed, public_page: p.public_page, about: p.about, website: p.website, year_founded: p.year_founded, employees: p.employees,
     annual_turnover: p.annual_turnover, capacity: p.capacity, minimum_order_quantity: p.minimum_order_quantity,
     typical_lead_time_days: p.typical_lead_time_days, capabilities: p.capabilities, materials: p.materials,
     contact_name: p.contact_name, contact_role: p.contact_role, contact_phone: p.contact_phone, contact_email: p.contact_email,
@@ -71,6 +71,12 @@ export function MarketplaceProfilePage() {
             description="Off: you can still quote on RFQs you find, but buyers won't find you when they search."
             checked={!!form.listed} disabled={!edit} onChange={(v) => set("listed", v)}
           />
+          <Toggle
+            label="Public page on the MakeSetu website"
+            description="Anyone can find your company in the supplier directory, without signing in. It shows this profile, never your contact details or GSTIN. Needs 'Show us to buyers' on."
+            checked={!!form.public_page} disabled={!edit || !form.listed} onChange={(v) => set("public_page", v)}
+          />
+          {data.public_url ? <p className="text-sm">Your page: <a href={data.public_url} target="_blank" rel="noreferrer" className="btn-link">{window.location.origin}{data.public_url}</a></p> : null}
           <Field label="What you make" hint="A few lines buyers read first: parts, industries, volumes.">
             {(id) => <textarea id={id} className="field-input" rows={4} maxLength={3000} disabled={!edit}
               value={form.about ?? ""} onChange={(e) => set("about", e.target.value)} />}

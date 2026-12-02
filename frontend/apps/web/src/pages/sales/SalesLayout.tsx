@@ -13,6 +13,7 @@ const TABS = [
   { to: "/sales/dispatches", label: "Dispatches" },
   { to: "/sales/invoices", label: "Invoices" },
   { to: "/sales/notes", label: "Credit / debit notes" },
+  { to: "/sales/quote-report", label: "Quote report" },
 ] as const;
 
 export function SalesLayout() {

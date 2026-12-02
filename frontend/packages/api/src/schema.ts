@@ -2632,6 +2632,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/purchase/rfq-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rfq Report
+         * @description RFQs dated in the period (the last 90 days by default).
+         */
+        get: operations["quotations_reports_api_rfq_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/purchase/suppliers": {
         parameters: {
             query?: never;
@@ -3071,6 +3091,23 @@ export interface paths {
          * @description A supplier's quote, entered for them (from their email or letter).
          */
         post: operations["quotations_api_enter_quote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rfqs/{rfq_id}/suppliers/{invite_id}/quote-file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Supplier Quote File */
+        get: operations["quotations_api_supplier_quote_file"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3685,6 +3722,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sales/quote-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Quote Report */
+        get: operations["quotations_reports_api_quote_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/quote-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Quote Templates */
+        get: operations["quotations_api_quote_templates"];
+        put?: never;
+        /** Create Quote Template */
+        post: operations["quotations_api_create_quote_template"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/quote-templates/{template_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Quote Template */
+        put: operations["quotations_api_update_quote_template"];
+        post?: never;
+        /** Delete Quote Template */
+        delete: operations["quotations_api_delete_quote_template"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sales/rfqs-received": {
         parameters: {
             query?: never;
@@ -3774,6 +3864,28 @@ export interface paths {
          */
         post: operations["quotations_api_quote_on_rfq"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/rfqs-received/{invite_id}/quote-file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Our Quote File */
+        get: operations["quotations_api_our_quote_file"];
+        put?: never;
+        /**
+         * Attach Quote File
+         * @description Our own quote document beside the rates (PDF, spreadsheet...; up to 10 MB).
+         */
+        post: operations["quotations_api_attach_quote_file"];
+        /** Remove Quote File */
+        delete: operations["quotations_api_remove_quote_file"];
         options?: never;
         head?: never;
         patch?: never;
@@ -4892,6 +5004,38 @@ export interface components {
             /** State */
             state: string;
         };
+        /** BuyerReportOut */
+        BuyerReportOut: {
+            /** Average Quotes Per Rfq */
+            average_quotes_per_rfq: number;
+            /** Awarded Value */
+            awarded_value: number | string;
+            /** Marketplace Quotes */
+            marketplace_quotes: number;
+            /** New Suppliers From Marketplace */
+            new_suppliers_from_marketplace: number;
+            /** Quotes Received */
+            quotes_received: number;
+            /** Rfqs Awarded */
+            rfqs_awarded: number;
+            /** Rfqs On Marketplace */
+            rfqs_on_marketplace: number;
+            /** Rfqs Sent */
+            rfqs_sent: number;
+            /** Savings Vs Average */
+            savings_vs_average: number | string;
+            /** Suppliers */
+            suppliers: components["schemas"]["SupplierWonOut"][];
+        };
+        /** BuyerReportPage */
+        BuyerReportPage: {
+            /** Allowed */
+            allowed: boolean;
+            /** Needs Plan */
+            needs_plan: string;
+            period: components["schemas"]["Period"];
+            report: components["schemas"]["BuyerReportOut"] | null;
+        };
         /** CertificationOut */
         CertificationOut: {
             /** Document Url */
@@ -5816,7 +5960,7 @@ export interface components {
             /** Lines */
             lines: number;
             /** Match Score */
-            match_score: number;
+            match_score: number | null;
             /** Materials */
             materials: string[];
             /** Nda Accepted */
@@ -5854,6 +5998,10 @@ export interface components {
             item_name: string;
             /** Material Label */
             material_label: string;
+            /** Material Match */
+            material_match: boolean | null;
+            /** Process Match */
+            process_match: boolean | null;
             /** Quantity */
             quantity: number | string;
             /** Technology Label */
@@ -5865,6 +6013,10 @@ export interface components {
         FindWorkOut: {
             /** Items */
             items: components["schemas"]["FindWorkRowOut"][];
+            /** Matching */
+            matching: boolean;
+            /** Matching Plan */
+            matching_plan: string;
             opened_this_month: components["schemas"]["LimitOut"];
             /** Profile Ready */
             profile_ready: boolean;
@@ -5881,7 +6033,7 @@ export interface components {
             /** Lines */
             lines: number;
             /** Match Score */
-            match_score: number;
+            match_score: number | null;
             /** Materials */
             materials: string[];
             /** Nda Required */
@@ -7211,6 +7363,11 @@ export interface components {
             materials: string[];
             /** Minimum Order Quantity */
             minimum_order_quantity?: number | null;
+            /**
+             * Public Page
+             * @default false
+             */
+            public_page: boolean;
             /** Typical Lead Time Days */
             typical_lead_time_days?: number | null;
             /**
@@ -7294,6 +7451,13 @@ export interface components {
             missing: string[];
             /** Photos */
             photos: components["schemas"]["PhotoOut"][];
+            /**
+             * Public Page
+             * @default false
+             */
+            public_page: boolean;
+            /** Public Url */
+            public_url: string;
             /** Rating */
             rating: number | null;
             /** Ratings */
@@ -8474,6 +8638,19 @@ export interface components {
             members: components["schemas"]["MemberOut"][];
             seats: components["schemas"]["SeatsOut"];
         };
+        /** Period */
+        Period: {
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+        };
         /** PermissionOut */
         PermissionOut: {
             /** Code */
@@ -8832,6 +9009,59 @@ export interface components {
             status: string;
             /** Status Label */
             status_label: string;
+        };
+        /** QuoteTemplateIn */
+        QuoteTemplateIn: {
+            /** Delivery Days */
+            delivery_days?: number | null;
+            /** Name */
+            name: string;
+            /** Payment Terms Days */
+            payment_terms_days?: number | null;
+            /**
+             * Remarks
+             * @default
+             */
+            remarks: string;
+            /**
+             * Tooling Cost
+             * @default 0
+             */
+            tooling_cost: number | string;
+            /** Validity Days */
+            validity_days?: number | null;
+        };
+        /** QuoteTemplateOut */
+        QuoteTemplateOut: {
+            /** Delivery Days */
+            delivery_days?: number | null;
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Payment Terms Days */
+            payment_terms_days?: number | null;
+            /**
+             * Remarks
+             * @default
+             */
+            remarks: string;
+            /**
+             * Tooling Cost
+             * @default 0
+             */
+            tooling_cost: number | string;
+            /** Validity Days */
+            validity_days?: number | null;
+        };
+        /** QuoteTemplatesOut */
+        QuoteTemplatesOut: {
+            /** Allowed */
+            allowed: boolean;
+            /** Needs Plan */
+            needs_plan: string;
+            /** Templates */
+            templates: components["schemas"]["QuoteTemplateOut"][];
         };
         /** RatingIn */
         RatingIn: {
@@ -9203,6 +9433,8 @@ export interface components {
             purchase_order_id: number | null;
             /** Purchase Order Number */
             purchase_order_number: string;
+            /** Quote File Url */
+            quote_file_url: string;
             /** Quoted Before Change */
             quoted_before_change: boolean;
             /** Rejection Reason */
@@ -9226,6 +9458,8 @@ export interface components {
             taxable_value: number | string;
             /** Their Reference */
             their_reference: string;
+            /** Tooling Cost */
+            tooling_cost: number | string;
             /** Total */
             total: number | string;
             /** Valid Until */
@@ -9390,6 +9624,11 @@ export interface components {
              * @default
              */
             their_reference: string;
+            /**
+             * Tooling Cost
+             * @default 0
+             */
+            tooling_cost: number | string;
             /** Valid Until */
             valid_until?: string | null;
         };
@@ -9434,6 +9673,8 @@ export interface components {
             remarks: string;
             /** Their Reference */
             their_reference: string;
+            /** Tooling Cost */
+            tooling_cost: number | string;
             /** Valid Until */
             valid_until: string | null;
         };
@@ -9497,6 +9738,8 @@ export interface components {
             notes: string;
             /** Payment Terms Days */
             payment_terms_days: number | null;
+            /** Quote File Url */
+            quote_file_url: string;
             /** Quoted Before Change */
             quoted_before_change: boolean;
             /** Rejection Reason */
@@ -9532,6 +9775,8 @@ export interface components {
             their_reference: string;
             /** Title */
             title: string;
+            /** Tooling Cost */
+            tooling_cost: number | string;
             /** Valid Until */
             valid_until: string | null;
             /** Via Marketplace */
@@ -10030,6 +10275,49 @@ export interface components {
             state: string;
             /** Vendor Code */
             vendor_code: string;
+        };
+        /** SupplierReportOut */
+        SupplierReportOut: {
+            /** Average Price Gap Percent */
+            average_price_gap_percent: number | null;
+            /** Lines Lost On Price */
+            lines_lost_on_price: number;
+            /** Lost */
+            lost: number;
+            /** Marketplace Quotes */
+            marketplace_quotes: number;
+            /** Quotes Sent */
+            quotes_sent: number;
+            /** Rfqs Opened */
+            rfqs_opened: number;
+            /** Value Won */
+            value_won: number | string;
+            /** Waiting */
+            waiting: number;
+            /** Win Rate */
+            win_rate: number | null;
+            /** Won */
+            won: number;
+        };
+        /** SupplierReportPage */
+        SupplierReportPage: {
+            /** Allowed */
+            allowed: boolean;
+            /** Needs Plan */
+            needs_plan: string;
+            period: components["schemas"]["Period"];
+            report: components["schemas"]["SupplierReportOut"] | null;
+        };
+        /** SupplierWonOut */
+        SupplierWonOut: {
+            /** Lines Won */
+            lines_won: number;
+            /** Supplier */
+            supplier: string;
+            /** Value */
+            value: number | string;
+            /** Via Marketplace */
+            via_marketplace: boolean;
         };
         /** SwitchIn */
         SwitchIn: {
@@ -14645,6 +14933,29 @@ export interface operations {
             };
         };
     };
+    quotations_reports_api_rfq_report: {
+        parameters: {
+            query?: {
+                start?: string | null;
+                end?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BuyerReportPage"];
+                };
+            };
+        };
+    };
     purchase_api_list_suppliers: {
         parameters: {
             query?: never;
@@ -15374,6 +15685,27 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RfqOut"];
                 };
+            };
+        };
+    };
+    quotations_api_supplier_quote_file: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfq_id: number;
+                invite_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -16381,6 +16713,119 @@ export interface operations {
             };
         };
     };
+    quotations_reports_api_quote_report: {
+        parameters: {
+            query?: {
+                start?: string | null;
+                end?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierReportPage"];
+                };
+            };
+        };
+    };
+    quotations_api_quote_templates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteTemplatesOut"];
+                };
+            };
+        };
+    };
+    quotations_api_create_quote_template: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteTemplateIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteTemplateOut"];
+                };
+            };
+        };
+    };
+    quotations_api_update_quote_template: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteTemplateIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteTemplateOut"];
+                };
+            };
+        };
+    };
+    quotations_api_delete_quote_template: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     quotations_api_rfqs_received: {
         parameters: {
             query?: never;
@@ -16485,6 +16930,80 @@ export interface operations {
                 "application/json": components["schemas"]["RfqQuoteIn"];
             };
         };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfqReceivedOut"];
+                };
+            };
+        };
+    };
+    quotations_api_our_quote_file: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invite_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    quotations_api_attach_quote_file: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invite_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * File
+                     * Format: binary
+                     */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfqReceivedOut"];
+                };
+            };
+        };
+    };
+    quotations_api_remove_quote_file: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invite_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {

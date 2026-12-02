@@ -1,1 +1,0 @@
-{{ inviter_name }} invited you to {{ company_name }} on MakeSetu

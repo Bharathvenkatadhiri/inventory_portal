@@ -20,7 +20,7 @@ afterEach(() => vi.restoreAllMocks());
 describe("FindWorkPage", () => {
   it("lists marketplace RFQs with how well they match and the month's count", async () => {
     serve({
-      opened_this_month: { used: 3, limit: 10 }, profile_ready: true,
+      opened_this_month: { used: 3, limit: 10 }, profile_ready: true, matching: true, matching_plan: "",
       items: [row({}), row({ rfq_id: 2, title: "Brackets", match_score: 0, nda_required: true, opened: true })],
     });
     renderApp(<FindWorkPage />);
@@ -31,12 +31,14 @@ describe("FindWorkPage", () => {
     expect(screen.getByRole("button", { name: "View" })).toBeInTheDocument();
     expect(screen.getByText(/RFQs opened this month: 3 of 10/)).toBeInTheDocument();
     expect(screen.queryByText(/Add your processes/)).toBeNull();
+    expect(screen.queryByText(/come with the/)).toBeNull();
   });
 
   it("asks for the profile's processes when they're missing", async () => {
-    serve({ opened_this_month: { used: 0, limit: 10 }, profile_ready: false, items: [] });
+    serve({ opened_this_month: { used: 0, limit: 10 }, profile_ready: false, matching: false, matching_plan: "Growth", items: [] });
     renderApp(<FindWorkPage />);
     expect(await screen.findByText(/Add your processes and materials/)).toBeInTheDocument();
     expect(screen.getByText("No open RFQs on the marketplace right now")).toBeInTheDocument();
+    expect(screen.getByText(/come with the Growth plan/)).toBeInTheDocument();
   });
 });

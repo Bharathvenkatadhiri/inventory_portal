@@ -41,6 +41,9 @@ class MarketplaceRfqCase(RfqTestCase):
         self.godavari, self.godavari_admin = make_organization("Godavari", GODAVARI_GSTIN, "admin@godavari.example")
         profile(self.mahanadi, ['cnc_turning'], ['stainless_steel'])
         profile(self.godavari, ['sheet_metal'], ['aluminium'])
+        # Match scores need Growth; Godavari stays on Starter.
+        self.mahanadi.erp_plan = erp.GROWTH
+        self.mahanadi.save(update_fields=['erp_plan'])
 
     def marketplace_rfq(self, **extra):
         body = self.rfq_body(title='Turned bushes', supplier_ids=[], audience='marketplace', **extra)
@@ -142,7 +145,7 @@ class FindWorkTests(MarketplaceRfqCase):
     def test_matching_comes_first_and_the_monthly_limits(self):
         self.login(self.godavari_admin.user)
         [row] = [r for r in self.ok(self.api('get', '/sales/find-work'))['items'] if r['rfq_id'] == self.rfq['id']]
-        self.assertEqual(row['match_score'], 0)  # sheet metal and aluminium: no match, but still listed
+        self.assertIsNone(row['match_score'])  # Starter: no match scores, but still listed
         with mock.patch.dict(erp.MARKETPLACE_LIMITS[self.godavari.erp_plan], {erp.RFQS_RECEIVED: 0}):
             self.assertIn("this month's are used", self.refused(self.api('post', f"/sales/find-work/{self.rfq['id']}/open")))
         self.ok(self.api('post', f"/sales/find-work/{self.rfq['id']}/open"))

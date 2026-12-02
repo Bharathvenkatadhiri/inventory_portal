@@ -13,6 +13,7 @@ const TABS = [
   { to: "/purchase/receipts", label: "Goods receipts" },
   { to: "/purchase/bills", label: "Bills" },
   { to: "/purchase/notes", label: "Supplier notes" },
+  { to: "/purchase/rfq-report", label: "RFQ report" },
 ] as const;
 
 export function PurchaseLayout() {

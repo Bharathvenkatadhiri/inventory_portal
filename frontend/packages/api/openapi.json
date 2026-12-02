@@ -2202,6 +2202,114 @@
         "title": "BuyerOut",
         "type": "object"
       },
+      "BuyerReportOut": {
+        "properties": {
+          "average_quotes_per_rfq": {
+            "title": "Average Quotes Per Rfq",
+            "type": "number"
+          },
+          "awarded_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Awarded Value"
+          },
+          "marketplace_quotes": {
+            "title": "Marketplace Quotes",
+            "type": "integer"
+          },
+          "new_suppliers_from_marketplace": {
+            "title": "New Suppliers From Marketplace",
+            "type": "integer"
+          },
+          "quotes_received": {
+            "title": "Quotes Received",
+            "type": "integer"
+          },
+          "rfqs_awarded": {
+            "title": "Rfqs Awarded",
+            "type": "integer"
+          },
+          "rfqs_on_marketplace": {
+            "title": "Rfqs On Marketplace",
+            "type": "integer"
+          },
+          "rfqs_sent": {
+            "title": "Rfqs Sent",
+            "type": "integer"
+          },
+          "savings_vs_average": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Savings Vs Average"
+          },
+          "suppliers": {
+            "items": {
+              "$ref": "#/components/schemas/SupplierWonOut"
+            },
+            "title": "Suppliers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rfqs_sent",
+          "rfqs_on_marketplace",
+          "rfqs_awarded",
+          "quotes_received",
+          "marketplace_quotes",
+          "average_quotes_per_rfq",
+          "awarded_value",
+          "savings_vs_average",
+          "new_suppliers_from_marketplace",
+          "suppliers"
+        ],
+        "title": "BuyerReportOut",
+        "type": "object"
+      },
+      "BuyerReportPage": {
+        "properties": {
+          "allowed": {
+            "title": "Allowed",
+            "type": "boolean"
+          },
+          "needs_plan": {
+            "title": "Needs Plan",
+            "type": "string"
+          },
+          "period": {
+            "$ref": "#/components/schemas/Period"
+          },
+          "report": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BuyerReportOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "allowed",
+          "needs_plan",
+          "period",
+          "report"
+        ],
+        "title": "BuyerReportPage",
+        "type": "object"
+      },
       "CertificationOut": {
         "properties": {
           "document_url": {
@@ -5013,8 +5121,15 @@
             "type": "integer"
           },
           "match_score": {
-            "title": "Match Score",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Match Score"
           },
           "materials": {
             "items": {
@@ -5135,6 +5250,28 @@
             "title": "Material Label",
             "type": "string"
           },
+          "material_match": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Material Match"
+          },
+          "process_match": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Process Match"
+          },
           "quantity": {
             "anyOf": [
               {
@@ -5163,7 +5300,9 @@
           "technology_label",
           "material_label",
           "has_drawing",
-          "drawing_url"
+          "drawing_url",
+          "process_match",
+          "material_match"
         ],
         "title": "FindWorkLineOut",
         "type": "object"
@@ -5177,6 +5316,14 @@
             "title": "Items",
             "type": "array"
           },
+          "matching": {
+            "title": "Matching",
+            "type": "boolean"
+          },
+          "matching_plan": {
+            "title": "Matching Plan",
+            "type": "string"
+          },
           "opened_this_month": {
             "$ref": "#/components/schemas/LimitOut"
           },
@@ -5188,6 +5335,8 @@
         "required": [
           "opened_this_month",
           "profile_ready",
+          "matching",
+          "matching_plan",
           "items"
         ],
         "title": "FindWorkOut",
@@ -5222,8 +5371,15 @@
             "type": "integer"
           },
           "match_score": {
-            "title": "Match Score",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Match Score"
           },
           "materials": {
             "items": {
@@ -9397,6 +9553,11 @@
             ],
             "title": "Minimum Order Quantity"
           },
+          "public_page": {
+            "default": false,
+            "title": "Public Page",
+            "type": "boolean"
+          },
           "typical_lead_time_days": {
             "anyOf": [
               {
@@ -9548,6 +9709,15 @@
             "title": "Photos",
             "type": "array"
           },
+          "public_page": {
+            "default": false,
+            "title": "Public Page",
+            "type": "boolean"
+          },
+          "public_url": {
+            "title": "Public Url",
+            "type": "string"
+          },
           "rating": {
             "anyOf": [
               {
@@ -9608,7 +9778,8 @@
           "missing",
           "rating",
           "ratings",
-          "recent_ratings"
+          "recent_ratings",
+          "public_url"
         ],
         "title": "MarketplaceProfileOut",
         "type": "object"
@@ -13373,6 +13544,26 @@
         "title": "PeopleOut",
         "type": "object"
       },
+      "Period": {
+        "properties": {
+          "end": {
+            "format": "date",
+            "title": "End",
+            "type": "string"
+          },
+          "start": {
+            "format": "date",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "Period",
+        "type": "object"
+      },
       "PermissionOut": {
         "properties": {
           "code": {
@@ -14451,6 +14642,163 @@
         "title": "QuoteRevisionOut",
         "type": "object"
       },
+      "QuoteTemplateIn": {
+        "properties": {
+          "delivery_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Days"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "payment_terms_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Terms Days"
+          },
+          "remarks": {
+            "default": "",
+            "title": "Remarks",
+            "type": "string"
+          },
+          "tooling_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "0",
+            "title": "Tooling Cost"
+          },
+          "validity_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Validity Days"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "QuoteTemplateIn",
+        "type": "object"
+      },
+      "QuoteTemplateOut": {
+        "properties": {
+          "delivery_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Days"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "payment_terms_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Terms Days"
+          },
+          "remarks": {
+            "default": "",
+            "title": "Remarks",
+            "type": "string"
+          },
+          "tooling_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "0",
+            "title": "Tooling Cost"
+          },
+          "validity_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Validity Days"
+          }
+        },
+        "required": [
+          "name",
+          "id"
+        ],
+        "title": "QuoteTemplateOut",
+        "type": "object"
+      },
+      "QuoteTemplatesOut": {
+        "properties": {
+          "allowed": {
+            "title": "Allowed",
+            "type": "boolean"
+          },
+          "needs_plan": {
+            "title": "Needs Plan",
+            "type": "string"
+          },
+          "templates": {
+            "items": {
+              "$ref": "#/components/schemas/QuoteTemplateOut"
+            },
+            "title": "Templates",
+            "type": "array"
+          }
+        },
+        "required": [
+          "allowed",
+          "needs_plan",
+          "templates"
+        ],
+        "title": "QuoteTemplatesOut",
+        "type": "object"
+      },
       "RatingIn": {
         "properties": {
           "comment": {
@@ -15454,6 +15802,10 @@
             "title": "Purchase Order Number",
             "type": "string"
           },
+          "quote_file_url": {
+            "title": "Quote File Url",
+            "type": "string"
+          },
           "quoted_before_change": {
             "title": "Quoted Before Change",
             "type": "boolean"
@@ -15516,6 +15868,17 @@
             "title": "Their Reference",
             "type": "string"
           },
+          "tooling_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Tooling Cost"
+          },
           "total": {
             "anyOf": [
               {
@@ -15567,7 +15930,9 @@
           "revised_at",
           "revisions",
           "quoted_before_change",
-          "rejection_reason"
+          "rejection_reason",
+          "tooling_cost",
+          "quote_file_url"
         ],
         "title": "RfqInviteOut",
         "type": "object"
@@ -16010,6 +16375,18 @@
             "title": "Their Reference",
             "type": "string"
           },
+          "tooling_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "0",
+            "title": "Tooling Cost"
+          },
           "valid_until": {
             "anyOf": [
               {
@@ -16172,6 +16549,17 @@
             "title": "Their Reference",
             "type": "string"
           },
+          "tooling_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Tooling Cost"
+          },
           "valid_until": {
             "anyOf": [
               {
@@ -16194,6 +16582,7 @@
           "delivery_days",
           "payment_terms_days",
           "remarks",
+          "tooling_cost",
           "lines"
         ],
         "title": "RfqQuoteRevisionOut",
@@ -16390,6 +16779,10 @@
             ],
             "title": "Payment Terms Days"
           },
+          "quote_file_url": {
+            "title": "Quote File Url",
+            "type": "string"
+          },
           "quoted_before_change": {
             "title": "Quoted Before Change",
             "type": "boolean"
@@ -16471,6 +16864,17 @@
             "title": "Title",
             "type": "string"
           },
+          "tooling_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Tooling Cost"
+          },
           "valid_until": {
             "anyOf": [
               {
@@ -16518,7 +16922,9 @@
           "revisions",
           "quoted_before_change",
           "rejection_reason",
-          "amendments"
+          "amendments",
+          "tooling_cost",
+          "quote_file_url"
         ],
         "title": "RfqReceivedOut",
         "type": "object"
@@ -18182,6 +18588,153 @@
           "vendor_code"
         ],
         "title": "SupplierOut",
+        "type": "object"
+      },
+      "SupplierReportOut": {
+        "properties": {
+          "average_price_gap_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Price Gap Percent"
+          },
+          "lines_lost_on_price": {
+            "title": "Lines Lost On Price",
+            "type": "integer"
+          },
+          "lost": {
+            "title": "Lost",
+            "type": "integer"
+          },
+          "marketplace_quotes": {
+            "title": "Marketplace Quotes",
+            "type": "integer"
+          },
+          "quotes_sent": {
+            "title": "Quotes Sent",
+            "type": "integer"
+          },
+          "rfqs_opened": {
+            "title": "Rfqs Opened",
+            "type": "integer"
+          },
+          "value_won": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Value Won"
+          },
+          "waiting": {
+            "title": "Waiting",
+            "type": "integer"
+          },
+          "win_rate": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Win Rate"
+          },
+          "won": {
+            "title": "Won",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rfqs_opened",
+          "quotes_sent",
+          "marketplace_quotes",
+          "won",
+          "lost",
+          "waiting",
+          "win_rate",
+          "value_won",
+          "lines_lost_on_price",
+          "average_price_gap_percent"
+        ],
+        "title": "SupplierReportOut",
+        "type": "object"
+      },
+      "SupplierReportPage": {
+        "properties": {
+          "allowed": {
+            "title": "Allowed",
+            "type": "boolean"
+          },
+          "needs_plan": {
+            "title": "Needs Plan",
+            "type": "string"
+          },
+          "period": {
+            "$ref": "#/components/schemas/Period"
+          },
+          "report": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SupplierReportOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "allowed",
+          "needs_plan",
+          "period",
+          "report"
+        ],
+        "title": "SupplierReportPage",
+        "type": "object"
+      },
+      "SupplierWonOut": {
+        "properties": {
+          "lines_won": {
+            "title": "Lines Won",
+            "type": "integer"
+          },
+          "supplier": {
+            "title": "Supplier",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Value"
+          },
+          "via_marketplace": {
+            "title": "Via Marketplace",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "supplier",
+          "via_marketplace",
+          "lines_won",
+          "value"
+        ],
+        "title": "SupplierWonOut",
         "type": "object"
       },
       "SwitchIn": {
@@ -26851,6 +27404,69 @@
         ]
       }
     },
+    "/api/v1/purchase/rfq-report": {
+      "get": {
+        "description": "RFQs dated in the period (the last 90 days by default).",
+        "operationId": "quotations_reports_api_rfq_report",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuyerReportPage"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Rfq Report",
+        "tags": [
+          "marketplace reports"
+        ]
+      }
+    },
     "/api/v1/purchase/suppliers": {
       "get": {
         "description": "Organizations this one can order from (active relationships where it buys).",
@@ -28147,6 +28763,45 @@
           }
         ],
         "summary": "Enter Quote",
+        "tags": [
+          "quotations"
+        ]
+      }
+    },
+    "/api/v1/rfqs/{rfq_id}/suppliers/{invite_id}/quote-file": {
+      "get": {
+        "operationId": "quotations_api_supplier_quote_file",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rfq_id",
+            "required": true,
+            "schema": {
+              "title": "Rfq Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "invite_id",
+            "required": true,
+            "schema": {
+              "title": "Invite Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Supplier Quote File",
         "tags": [
           "quotations"
         ]
@@ -29882,6 +30537,205 @@
         ]
       }
     },
+    "/api/v1/sales/quote-report": {
+      "get": {
+        "operationId": "quotations_reports_api_quote_report",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierReportPage"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Quote Report",
+        "tags": [
+          "marketplace reports"
+        ]
+      }
+    },
+    "/api/v1/sales/quote-templates": {
+      "get": {
+        "operationId": "quotations_api_quote_templates",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteTemplatesOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Quote Templates",
+        "tags": [
+          "quotations"
+        ]
+      },
+      "post": {
+        "operationId": "quotations_api_create_quote_template",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuoteTemplateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteTemplateOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Create Quote Template",
+        "tags": [
+          "quotations"
+        ]
+      }
+    },
+    "/api/v1/sales/quote-templates/{template_id}": {
+      "delete": {
+        "operationId": "quotations_api_delete_quote_template",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "template_id",
+            "required": true,
+            "schema": {
+              "title": "Template Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Delete Quote Template",
+        "tags": [
+          "quotations"
+        ]
+      },
+      "put": {
+        "operationId": "quotations_api_update_quote_template",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "template_id",
+            "required": true,
+            "schema": {
+              "title": "Template Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuoteTemplateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteTemplateOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Update Quote Template",
+        "tags": [
+          "quotations"
+        ]
+      }
+    },
     "/api/v1/sales/rfqs-received": {
       "get": {
         "description": "RFQs customers have sent us on MakeSetu.",
@@ -30079,6 +30933,128 @@
           }
         ],
         "summary": "Quote On Rfq",
+        "tags": [
+          "quotations"
+        ]
+      }
+    },
+    "/api/v1/sales/rfqs-received/{invite_id}/quote-file": {
+      "delete": {
+        "operationId": "quotations_api_remove_quote_file",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "invite_id",
+            "required": true,
+            "schema": {
+              "title": "Invite Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RfqReceivedOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Remove Quote File",
+        "tags": [
+          "quotations"
+        ]
+      },
+      "get": {
+        "operationId": "quotations_api_our_quote_file",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "invite_id",
+            "required": true,
+            "schema": {
+              "title": "Invite Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Our Quote File",
+        "tags": [
+          "quotations"
+        ]
+      },
+      "post": {
+        "description": "Our own quote document beside the rates (PDF, spreadsheet...; up to 10 MB).",
+        "operationId": "quotations_api_attach_quote_file",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "invite_id",
+            "required": true,
+            "schema": {
+              "title": "Invite Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "format": "binary",
+                    "title": "File",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "file"
+                ],
+                "title": "FileParams",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RfqReceivedOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Attach Quote File",
         "tags": [
           "quotations"
         ]

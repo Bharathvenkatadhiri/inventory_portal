@@ -16,10 +16,13 @@ export function RfqsReceivedPage() {
   const [quoting, setQuoting] = useState<Received | null>(null);
   const [declining, setDeclining] = useState<Received | null>(null);
   const [history, setHistory] = useState<Received | null>(null);
+  const [managing, setManaging] = useState(false);
   const queryClient = useQueryClient();
   return (
     <div className="space-y-6">
-      <PageHeader title="RFQs received" description="Customers asking you to quote. Your rates go straight into their comparison; if they award you, their purchase order follows." />
+      <PageHeader title="RFQs received" description="Customers asking you to quote. Your rates go straight into their comparison; if they award you, their purchase order follows."
+        actions={<button type="button" className="btn-secondary" onClick={() => setManaging(true)}>Quote templates</button>} />
+      {managing ? <TemplatesModal onClose={() => setManaging(false)} /> : null}
       {list.isLoading ? <Loading /> : list.error ? <ErrorText error={list.error} /> : (list.data ?? []).length === 0 ? (
         <Empty title="No requests for quotation yet" />
       ) : (
@@ -117,20 +120,51 @@ export function QuoteFields({ lines, rows, setRows, terms, setTerms }: {
         <Field label="Payment (days)">{(id) => <input id={id} className="field-input" inputMode="numeric" value={terms.payment_terms_days} onChange={set("payment_terms_days")} />}</Field>
         <Field label="Valid until">{(id) => <input id={id} type="date" className="field-input" value={terms.valid_until} onChange={set("valid_until")} />}</Field>
       </div>
+      <Field label="Tooling, one-time (₹, before GST)" hint="Patterns, dies or fixtures charged once, apart from the rates.">{(id) => <input id={id} className="field-input max-w-xs" inputMode="decimal" value={terms.tooling_cost} onChange={set("tooling_cost")} placeholder="0" />}</Field>
       <Field label="Remarks">{(id) => <input id={id} className="field-input" value={terms.remarks} maxLength={300} onChange={set("remarks")} />}</Field>
     </>
   );
 }
 
-export type QuoteTerms = { their_reference: string; delivery_days: string; payment_terms_days: string; valid_until: string; remarks: string };
+export type QuoteTerms = { their_reference: string; delivery_days: string; payment_terms_days: string; valid_until: string; remarks: string; tooling_cost: string };
 
 export function quoteBody(lineIds: number[], rows: Record<number, QuoteRow>, terms: QuoteTerms) {
   return {
     their_reference: terms.their_reference, remarks: terms.remarks, valid_until: terms.valid_until || null,
+    tooling_cost: terms.tooling_cost.trim() || "0",
     delivery_days: terms.delivery_days ? Number(terms.delivery_days) : null,
     payment_terms_days: terms.payment_terms_days ? Number(terms.payment_terms_days) : null,
     lines: lineIds.map((id) => ({ rfq_line_id: id, rate: rows[id]?.rate?.trim() || null, gst_rate: rows[id]?.gst_rate?.trim() || null })),
   };
+}
+
+function TemplatesModal({ onClose }: { onClose: () => void }) {
+  const queryClient = useQueryClient();
+  const templates = useQuery({ queryKey: ["quote-templates"], queryFn: async () => unwrap(await api.GET("/api/v1/sales/quote-templates")) });
+  const remove = useMutation({
+    mutationFn: async (id: number) => unwrap(await api.DELETE("/api/v1/sales/quote-templates/{template_id}", { params: { path: { template_id: id } } })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["quote-templates"] }),
+  });
+  const data = templates.data;
+  return (
+    <Modal title="Quote templates" onClose={onClose}>
+      {!data ? <Loading /> : !data.allowed ? <p className="text-sm text-gray-600">Quote templates come with the {data.needs_plan} plan.</p> : !data.templates.length ? (
+        <p className="text-sm text-gray-600">None yet. When you quote, fill in the terms and use Save template; next time, fill them in one go.</p>
+      ) : (
+        <ul className="divide-y divide-gray-100 text-sm">
+          {data.templates.map((t) => (
+            <li key={t.id} className="flex items-start justify-between gap-3 py-2">
+              <div><p className="font-semibold text-navy-900">{t.name}</p>
+                <p className="text-xs text-gray-500">{[t.delivery_days != null && `${t.delivery_days} days`, t.payment_terms_days != null && `${t.payment_terms_days} days' credit`,
+                  t.validity_days != null && `valid ${t.validity_days} days`, Number(t.tooling_cost) && `tooling ${rupees(t.tooling_cost)}`, t.remarks].filter(Boolean).join(" · ")}</p></div>
+              <button type="button" className="text-red-700 hover:underline" onClick={() => remove.mutate(t.id)}>Delete</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <ErrorText error={remove.error} />
+    </Modal>
+  );
 }
 
 function OurHistory({ received, onClose }: { received: Received; onClose: () => void }) {
@@ -166,7 +200,44 @@ export function QuoteModal({ received: r, onClose }: { received: Received; onClo
   const [terms, setTerms] = useState<QuoteTerms>({
     their_reference: r.their_reference, delivery_days: r.delivery_days != null ? String(r.delivery_days) : "",
     payment_terms_days: r.payment_terms_days != null ? String(r.payment_terms_days) : "", valid_until: r.valid_until ?? "", remarks: r.remarks,
+    tooling_cost: Number(r.tooling_cost) ? String(Number(r.tooling_cost)) : "",
   });
+  const templates = useQuery({ queryKey: ["quote-templates"], queryFn: async () => unwrap(await api.GET("/api/v1/sales/quote-templates")) });
+  const [templateName, setTemplateName] = useState("");
+  const applyTemplate = (id: number) => {
+    const t = templates.data?.templates.find((x) => x.id === id);
+    if (!t) return;
+    const until = t.validity_days != null ? new Date(Date.now() + t.validity_days * 864e5).toISOString().slice(0, 10) : terms.valid_until;
+    setTerms({
+      ...terms, delivery_days: t.delivery_days != null ? String(t.delivery_days) : terms.delivery_days,
+      payment_terms_days: t.payment_terms_days != null ? String(t.payment_terms_days) : terms.payment_terms_days,
+      valid_until: until, remarks: t.remarks || terms.remarks, tooling_cost: Number(t.tooling_cost) ? String(Number(t.tooling_cost)) : terms.tooling_cost,
+    });
+  };
+  const saveTemplate = useMutation({
+    mutationFn: async () => {
+      const today = new Date(new Date().toISOString().slice(0, 10)).getTime();
+      const validity = terms.valid_until ? Math.max(0, Math.round((new Date(terms.valid_until).getTime() - today) / 864e5)) : null;
+      return unwrap(await api.POST("/api/v1/sales/quote-templates", { body: {
+        name: templateName, delivery_days: terms.delivery_days ? Number(terms.delivery_days) : null,
+        payment_terms_days: terms.payment_terms_days ? Number(terms.payment_terms_days) : null, validity_days: validity,
+        tooling_cost: terms.tooling_cost.trim() || "0", remarks: terms.remarks,
+      } }));
+    },
+    onSuccess: () => { setTemplateName(""); void queryClient.invalidateQueries({ queryKey: ["quote-templates"] }); },
+  });
+  const file = useMutation({
+    mutationFn: async (upload: File | null) => {
+      const path = { params: { path: { invite_id: r.invite_id } } };
+      if (!upload) return unwrap(await api.DELETE("/api/v1/sales/rfqs-received/{invite_id}/quote-file", path));
+      const form = new FormData();
+      form.append("file", upload);
+      return unwrap(await api.POST("/api/v1/sales/rfqs-received/{invite_id}/quote-file", {
+        ...path, body: form as unknown as { file: string }, bodySerializer: (b) => b as unknown as FormData }));
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["rfqs-received"] }),
+  });
+  const fileUrl = file.data ? file.data.quote_file_url : r.quote_file_url;
   const send = useMutation({
     mutationFn: async () => unwrap(await api.POST("/api/v1/sales/rfqs-received/{invite_id}/quote", {
       params: { path: { invite_id: r.invite_id } }, body: quoteBody(r.lines.map((l) => l.rfq_line_id), rows, terms),
@@ -181,9 +252,35 @@ export function QuoteModal({ received: r, onClose }: { received: Received; onClo
       </>
     }>
       <p className="text-sm text-gray-600">Leave a rate blank for anything you won't supply. GST left blank uses the item's rate.</p>
+      {templates.data?.allowed && templates.data.templates.length ? (
+        <Field label="Fill the terms from a template">
+          {(id) => (
+            <select id={id} className="field-input max-w-sm" value="" onChange={(e) => e.target.value && applyTemplate(Number(e.target.value))}>
+              <option value="">Choose a template…</option>
+              {templates.data!.templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+            </select>
+          )}
+        </Field>
+      ) : null}
       <QuoteFields lines={r.lines.map((l) => ({ id: l.rfq_line_id, item_name: l.item_name, item_code: l.item_code, quantity: l.quantity, unit: l.unit }))}
         rows={rows} setRows={setRows} terms={terms} setTerms={setTerms} />
-      <ErrorText error={send.error} />
+      <div className="flex flex-wrap items-center gap-3 text-sm">
+        <span className="field-label mb-0">Your quote document</span>
+        {fileUrl ? <a href={fileUrl} className="btn-link">Attached</a> : <span className="text-gray-500">None (optional)</span>}
+        <label className="btn-link cursor-pointer">
+          {file.isPending ? "Uploading…" : fileUrl ? "Replace" : "Attach"}
+          <input type="file" className="sr-only" accept=".pdf,.xlsx,.xls,.docx,.doc,.png,.jpg,.jpeg,.zip" onChange={(e) => { const f = e.target.files?.[0]; if (f) file.mutate(f); e.target.value = ""; }} />
+        </label>
+        {fileUrl ? <button type="button" className="text-red-700 hover:underline" onClick={() => file.mutate(null)}>Remove</button> : null}
+      </div>
+      {templates.data?.allowed ? (
+        <div className="flex flex-wrap items-end gap-2">
+          <Field label="Save these terms as a template">{(id) => <input id={id} className="field-input" maxLength={80} placeholder="e.g. Standard castings" value={templateName} onChange={(e) => setTemplateName(e.target.value)} />}</Field>
+          <button type="button" className="btn-secondary" disabled={!templateName.trim() || saveTemplate.isPending} onClick={() => saveTemplate.mutate()}>Save template</button>
+          {saveTemplate.isSuccess ? <span className="text-sm text-green-700">Saved.</span> : null}
+        </div>
+      ) : templates.data ? <p className="text-xs text-gray-500">Quote templates come with the {templates.data.needs_plan} plan.</p> : null}
+      <ErrorText error={send.error ?? file.error ?? saveTemplate.error} />
     </Modal>
   );
 }

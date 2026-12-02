@@ -214,6 +214,26 @@ class RfqQuoteRevision(models.Model):
         ordering = ['-created_at', '-id']
 
 
+class QuoteTemplate(models.Model):
+    """Terms a supplier quotes again and again, filled into a quote in one go
+    (Sales → RFQs received, Find work). The plan's quote_templates feature."""
+    company = models.ForeignKey('accounts.Company', on_delete=models.CASCADE, related_name='quote_templates')
+    name = models.CharField(max_length=80)
+    delivery_days = models.PositiveIntegerField(null=True, blank=True)
+    payment_terms_days = models.PositiveIntegerField(null=True, blank=True)
+    validity_days = models.PositiveIntegerField(null=True, blank=True)  # the quote is valid this long
+    tooling_cost = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    remarks = models.CharField(max_length=300, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['name', 'id']
+        constraints = [models.UniqueConstraint(fields=['company', 'name'], name='quote_template_name_once')]
+
+    def __str__(self):
+        return self.name
+
+
 class RfqAmendment(models.Model):
     """A change to an RFQ after it was sent (dates, quantities, specifications,
     a drawing): why, and what changed, in words suppliers read."""

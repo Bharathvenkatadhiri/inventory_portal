@@ -96,12 +96,31 @@ def post_update(membership, order, note='', stage='', photo=None):
 
 
 def advance(order, stage, note):
-    """Moves the order on by itself (dispatch, receipt), never back."""
+    """Moves the order on by itself (dispatch, receipt, production, QC), never back.
+    Returns whether it moved."""
     if STAGE_ORDER.index(stage) <= STAGE_ORDER.index(order.stage):
-        return
+        return False
     order.stage = stage
     order.save(update_fields=['stage', 'updated_at'])
     OrderUpdate.objects.create(order=order, note=note, stage=stage)
+    return True
+
+
+def sales_order_of(work_order):
+    """The sales order a work order is for: through its job, when the job came from one."""
+    job = work_order.job if work_order is not None and work_order.job_id else None
+    if job is None or not job.sales_order_id:
+        return None
+    return SalesOrder.objects.select_for_update(of=('self',)).select_related('company', 'customer').get(pk=job.sales_order_id)
+
+
+def from_production(work_order, stage, note):
+    """Production and QC move the order on; the customer hears about it on their PO."""
+    order = sales_order_of(work_order)
+    if order is None or order.status in (SalesOrder.Status.DRAFT, SalesOrder.Status.CANCELLED):
+        return
+    if advance(order, stage, note) and order.purchase_order_id:
+        _tell_customer(order, f"{_name(order.company)}: {Stage(stage).label}", note)
 
 
 @transaction.atomic

@@ -469,6 +469,8 @@ class RfqInviteOut(Schema):
     revisions: int             # earlier versions kept
     quoted_before_change: bool  # the RFQ changed after this quote
     rejection_reason: str
+    tooling_cost: Decimal
+    quote_file_url: str  # '' when they attached none
 
 
 class AmendmentOut(Schema):
@@ -495,6 +497,7 @@ class RfqQuoteRevisionOut(Schema):
     delivery_days: Optional[int]
     payment_terms_days: Optional[int]
     remarks: str
+    tooling_cost: Decimal
     lines: List[RfqQuoteRevisionLineOut]
 
 
@@ -588,6 +591,7 @@ def _revisions(invite):
                     'quoted_at': s.get('quoted_at'), 'their_reference': s.get('their_reference') or '',
                     'valid_until': s.get('valid_until'), 'delivery_days': s.get('delivery_days'),
                     'payment_terms_days': s.get('payment_terms_days'), 'remarks': s.get('remarks') or '',
+                    'tooling_cost': s.get('tooling_cost') or '0',
                     'lines': [{'rfq_line_id': l['rfq_line_id'], 'item_name': names.get(l['rfq_line_id'], 'A line since removed'),
                                'rate': l['rate'], 'gst_rate': l['gst_rate']} for l in s.get('lines', [])]})
     return out
@@ -614,6 +618,8 @@ def _rfq_out(rfq, membership):
             'taxable_value': t['taxable_value'], 'total': t['total'], 'purchase_order_id': t['invite'].purchase_order_id,
             'purchase_order_number': t['invite'].purchase_order.number if t['invite'].purchase_order_id else '',
             'via_marketplace': t['invite'].via_marketplace, **_invite_history(t['invite'], last_change),
+            'tooling_cost': t['invite'].tooling_cost,
+            'quote_file_url': (f"/api/v1/rfqs/{rfq.pk}/suppliers/{t['invite'].pk}/quote-file" if t['invite'].quote_file else ''),
         } for t in compare['suppliers']],
         'created_by': _name(rfq.created_by),
         'on_marketplace': bool(rfq.published_at),
@@ -722,6 +728,7 @@ class RfqQuoteIn(Schema):
     delivery_days: Optional[int] = None
     payment_terms_days: Optional[int] = None
     remarks: str = ''
+    tooling_cost: Decimal = Decimal('0')  # one-time, before GST
     lines: List[RfqQuoteLineIn]
 
 
@@ -850,6 +857,8 @@ class RfqReceivedOut(Schema):
     quoted_before_change: bool
     rejection_reason: str
     amendments: List[AmendmentOut]
+    tooling_cost: Decimal
+    quote_file_url: str
 
 
 
@@ -883,6 +892,8 @@ def _received_out(invite, membership):
         'nda_text': rfq.nda_text if rfq.nda_required else '', 'nda_accepted': nda_ok and rfq.nda_required,
         **{k: v for k, v in _invite_history(invite, _last_change(rfq)).items() if k != 'revised_at'},
         'amendments': _amendments(rfq),
+        'tooling_cost': invite.tooling_cost,
+        'quote_file_url': f"/api/v1/sales/rfqs-received/{invite.pk}/quote-file" if invite.quote_file else '',
     }
 
 
@@ -915,6 +926,99 @@ def quote_on_rfq(request, invite_id: int, payload: RfqQuoteIn):
     membership = _writer(request)
     invite = _run(services.save_quote, membership, _invite_received(membership, invite_id), payload.dict(), True)
     return _received_out(_invite_received(membership, invite.pk), membership)
+
+
+@router.post('/sales/rfqs-received/{invite_id}/quote-file', response=RfqReceivedOut)
+def attach_quote_file(request, invite_id: int, file: UploadedFile = File(...)):
+    """Our own quote document beside the rates (PDF, spreadsheet...; up to 10 MB)."""
+    membership = _writer(request)
+    invite = _run(services.set_quote_file, membership, _invite_received(membership, invite_id), file)
+    return _received_out(_invite_received(membership, invite.pk), membership)
+
+
+@router.delete('/sales/rfqs-received/{invite_id}/quote-file', response=RfqReceivedOut)
+def remove_quote_file(request, invite_id: int):
+    membership = _writer(request)
+    invite = _run(services.set_quote_file, membership, _invite_received(membership, invite_id), None)
+    return _received_out(_invite_received(membership, invite.pk), membership)
+
+
+def _quote_file_response(invite):
+    if not invite.quote_file:
+        raise Http404
+    ext = os.path.splitext(invite.quote_file.name)[1].lower()
+    return FileResponse(invite.quote_file.open('rb'), as_attachment=True,
+                        filename=f"{invite.rfq.number}-quote-{(invite.supplier.name or invite.supplier.legal_name)[:30]}{ext}")
+
+
+@router.get('/sales/rfqs-received/{invite_id}/quote-file')
+def our_quote_file(request, invite_id: int):
+    return _quote_file_response(_invite_received(_viewer(request, SALES_ROLES), invite_id))
+
+
+@router.get('/rfqs/{rfq_id}/suppliers/{invite_id}/quote-file')
+def supplier_quote_file(request, rfq_id: int, invite_id: int):
+    rfq = _rfq(_viewer(request, PURCHASE_ROLES), rfq_id)
+    return _quote_file_response(_invite(rfq, invite_id))
+
+
+# --- quote templates (Sales) -------------------------------------------------------------------
+
+class QuoteTemplateIn(Schema):
+    name: str
+    delivery_days: Optional[int] = None
+    payment_terms_days: Optional[int] = None
+    validity_days: Optional[int] = None
+    tooling_cost: Decimal = Decimal('0')
+    remarks: str = ''
+
+
+class QuoteTemplateOut(QuoteTemplateIn):
+    id: int
+
+
+class QuoteTemplatesOut(Schema):
+    allowed: bool        # the plan includes quote templates
+    needs_plan: str      # otherwise, the plan that does
+    templates: List[QuoteTemplateOut]
+
+
+def _template_out(t):
+    return {'id': t.pk, 'name': t.name, 'delivery_days': t.delivery_days, 'payment_terms_days': t.payment_terms_days,
+            'validity_days': t.validity_days, 'tooling_cost': t.tooling_cost, 'remarks': t.remarks}
+
+
+@router.get('/sales/quote-templates', response=QuoteTemplatesOut)
+def quote_templates(request):
+    from plans import erp
+    membership = membership_for(request)
+    if not (_can(membership, 'quotation.create') or _can(membership, 'marketplace.quote')):
+        raise HttpError(403, "Your role doesn't include quoting.")
+    allowed = erp.includes(membership.company.erp_plan, erp.QUOTE_TEMPLATES)
+    needed = '' if allowed else erp.PLANS[erp.first_plan_with(erp.QUOTE_TEMPLATES)]['label']
+    templates = membership.company.quote_templates.all() if allowed else []
+    return {'allowed': allowed, 'needs_plan': needed, 'templates': [_template_out(t) for t in templates]}
+
+
+@router.post('/sales/quote-templates', response=QuoteTemplateOut)
+def create_quote_template(request, payload: QuoteTemplateIn):
+    from .models import QuoteTemplate
+    membership = _writer(request)
+    return _template_out(_run(services.save_template, membership, QuoteTemplate(), payload.dict()))
+
+
+@router.put('/sales/quote-templates/{template_id}', response=QuoteTemplateOut)
+def update_quote_template(request, template_id: int, payload: QuoteTemplateIn):
+    membership = _writer(request)
+    template = get_object_or_404(membership.company.quote_templates, pk=template_id)
+    return _template_out(_run(services.save_template, membership, template, payload.dict()))
+
+
+@router.delete('/sales/quote-templates/{template_id}', response={204: None})
+def delete_quote_template(request, template_id: int):
+    membership = _writer(request)
+    _run(services.delete_template, membership, get_object_or_404(membership.company.quote_templates, pk=template_id))
+    return 204, None
 
 
 @router.get('/sales/rfqs-received/{invite_id}/revisions', response=List[RfqQuoteRevisionOut])

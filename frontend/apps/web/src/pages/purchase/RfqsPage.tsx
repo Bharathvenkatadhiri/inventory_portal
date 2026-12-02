@@ -178,7 +178,9 @@ export function RfqDetailPage() {
                 <td className="table-cell"><StatusBadge status={s.status === "invited" ? "awaiting" : s.status === "declined" || s.status === "not_awarded" ? "declined" : "accepted"} label={s.status_label} />
                   {s.purchase_order_id ? <p className="mt-1 text-xs"><Link to="/purchase/orders/$orderId" params={{ orderId: String(s.purchase_order_id) }} className="btn-link">{s.purchase_order_number}</Link></p> : null}</td>
                 <td className="table-cell text-right text-sm">{s.lines_quoted} of {r.lines.length}{s.complete ? "" : s.lines_quoted ? <p className="text-xs text-amber-700">part</p> : null}</td>
-                <td className="table-cell text-right text-sm">{s.lines_quoted ? rupees(s.total) : "—"}</td>
+                <td className="table-cell text-right text-sm">{s.lines_quoted ? rupees(s.total) : "—"}
+                  {Number(s.tooling_cost) ? <p className="text-xs text-gray-500">+ {rupees(s.tooling_cost)} tooling, once</p> : null}
+                  {s.quote_file_url ? <p><a href={s.quote_file_url} className="btn-link text-xs">Their quote document</a></p> : null}</td>
                 <td className="table-cell text-sm">{s.delivery_days != null ? `${s.delivery_days} d` : "—"} · {s.payment_terms_days != null ? `${s.payment_terms_days} d credit` : "—"}
                   {s.valid_until ? <p className="text-xs text-gray-500">valid to {day(s.valid_until)}</p> : null}</td>
                 <td className="table-cell text-right"><span className="inline-flex items-center gap-3">
@@ -374,6 +376,7 @@ function EnterQuote({ rfq, invite, onClose, onSaved }: { rfq: Rfq; invite: Invit
   const [terms, setTerms] = useState<QuoteTerms>({
     their_reference: invite.their_reference, delivery_days: invite.delivery_days != null ? String(invite.delivery_days) : "",
     payment_terms_days: invite.payment_terms_days != null ? String(invite.payment_terms_days) : "", valid_until: invite.valid_until ?? "", remarks: invite.remarks,
+    tooling_cost: Number(invite.tooling_cost) ? String(Number(invite.tooling_cost)) : "",
   });
   const path = { params: { path: { rfq_id: rfq.id, invite_id: invite.id } } };
   const save = useMutation({

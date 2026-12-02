@@ -321,6 +321,8 @@ class MarketplaceProfile(models.Model):
     organization; machines come from Production (production.Machine)."""
     company = models.OneToOneField('accounts.Company', on_delete=models.CASCADE, related_name='marketplace_profile')
     listed = models.BooleanField(default=True)  # shown in Discover
+    # A public page on the website (/suppliers/...), for anyone to find; off until the company turns it on.
+    public_page = models.BooleanField(default=False)
     about = models.TextField(blank=True)
     website = models.URLField(blank=True)
     year_founded = models.PositiveSmallIntegerField(null=True, blank=True)

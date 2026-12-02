@@ -237,7 +237,14 @@ def record(membership, data):
                               source='production', reference=entry.number, received_on=entry_date, production_entry=entry)
     if work_order is not None:
         _update_progress(work_order)
+        from sales import progress as order_progress
+        order_progress.from_production(work_order, order_progress.Stage.MACHINING,
+                                       f"Production started: {made_now(entry)} made on {work_order.number}")
     return entry
+
+
+def made_now(entry):
+    return f"{entry.quantity_produced.normalize():f} {entry.work_order.item.unit if entry.work_order_id else ''}".strip()
 
 
 @transaction.atomic
@@ -447,6 +454,8 @@ def release(membership, wo, make_subassemblies=False):
     wo.save(update_fields=['status', 'released_at'])
     if make_subassemblies:
         _make_children(membership, wo)
+    from sales import progress as order_progress
+    order_progress.from_production(wo, order_progress.Stage.MATERIAL, f"Material in hand; {wo.number} released to the shop floor")
     return wo
 
 

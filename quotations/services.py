@@ -17,7 +17,8 @@ from purchase.services import _decimal, apply_totals, is_interstate, next_number
 from sales import services as sales
 from sales.models import SalesOrder
 
-from .models import Quotation, QuotationLine, Rfq, RfqAmendment, RfqLine, RfqQuoteLine, RfqQuoteRevision, RfqSupplier
+from .models import (Quotation, QuotationLine, QuoteTemplate, Rfq, RfqAmendment, RfqLine, RfqQuoteLine, RfqQuoteRevision,
+                     RfqSupplier)
 from . import marketplace as market
 
 ZERO = Decimal('0')
@@ -473,6 +474,9 @@ def save_quote(membership, invite, data, by_supplier=False):
     valid_until = data.get('valid_until')
     if valid_until and valid_until < timezone.localdate():
         raise QuotationError("The quote's validity has already run out.")
+    tooling = _decimal(data.get('tooling_cost') or 0, 'the tooling cost')
+    if tooling < 0:
+        raise QuotationError("The tooling cost can't be negative.")
     if by_supplier and invite.via_marketplace and invite.quoted_at is None:
         from plans import erp, usage
         allowed = usage.check(invite.supplier, erp.QUOTES_SENT)
@@ -487,6 +491,7 @@ def save_quote(membership, invite, data, by_supplier=False):
     invite.valid_until, invite.delivery_days = valid_until, data.get('delivery_days')
     invite.payment_terms_days = data.get('payment_terms_days')
     invite.remarks = (data.get('remarks') or '').strip()[:300]
+    invite.tooling_cost = tooling
     invite.status, invite.quoted_at, invite.entered_by_supplier = RfqSupplier.Status.QUOTED, timezone.now(), by_supplier
     asked = invite.revision_requested_at is not None
     if revising:
@@ -502,12 +507,70 @@ def save_quote(membership, invite, data, by_supplier=False):
     return invite
 
 
+@transaction.atomic
+def set_quote_file(membership, invite, upload):
+    """The supplier's own quote document (PDF, spreadsheet...) beside their rates; None removes it."""
+    from django.core.exceptions import ValidationError
+    from core.validators import DOCUMENT_EXTENSIONS, validate_upload
+
+    invite = RfqSupplier.objects.select_for_update().select_related('rfq', 'supplier').get(pk=invite.pk)
+    _can_quote(membership, invite, True)
+    if upload is not None:
+        try:
+            validate_upload(upload, DOCUMENT_EXTENSIONS, max_bytes=10 * 1024 * 1024)
+        except ValidationError as exc:
+            raise QuotationError(' '.join(exc.messages))
+    if invite.quote_file:
+        invite.quote_file.delete(save=False)
+    if upload is not None:
+        invite.quote_file.save(market.drawing_name(upload.name), upload, save=False)
+    invite.save(update_fields=['quote_file'])
+    return invite
+
+
+def _templates_allowed(membership):
+    from plans import erp
+    if not (access.check(membership, 'quotation.create') or access.check(membership, 'marketplace.quote')):
+        raise QuotationError("Your role doesn't include quoting.")
+    if not erp.includes(membership.company.erp_plan, erp.QUOTE_TEMPLATES):
+        needed = erp.first_plan_with(erp.QUOTE_TEMPLATES)
+        raise QuotationError(f"Quote templates need the {erp.PLANS[needed]['label']} plan." if needed else "Not on your plan.")
+
+
+@transaction.atomic
+def save_template(membership, template, data):
+    _templates_allowed(membership)
+    name = (data.get('name') or '').strip()[:80]
+    if not name:
+        raise QuotationError("Name the template, e.g. 'Standard castings terms'.")
+    if QuoteTemplate.objects.filter(company=membership.company, name__iexact=name).exclude(pk=template.pk).exists():
+        raise QuotationError(f"There's already a template called {name}.")
+    tooling = _decimal(data.get('tooling_cost') or 0, 'the tooling cost')
+    if tooling < 0:
+        raise QuotationError("The tooling cost can't be negative.")
+    for field in ('delivery_days', 'payment_terms_days', 'validity_days'):
+        value = data.get(field)
+        if value is not None and not 0 <= value <= 3650:
+            raise QuotationError("Days must be between 0 and 3,650.")
+    template.company, template.name, template.tooling_cost = membership.company, name, tooling
+    template.delivery_days, template.payment_terms_days = data.get('delivery_days'), data.get('payment_terms_days')
+    template.validity_days, template.remarks = data.get('validity_days'), (data.get('remarks') or '').strip()[:300]
+    template.save()
+    return template
+
+
+def delete_template(membership, template):
+    _templates_allowed(membership)
+    template.delete()
+
+
 def _snapshot(invite, user):
     """The quote as it stood, kept before it changes (the revision history)."""
     RfqQuoteRevision.objects.create(invite=invite, changed_by=user, snapshot={
         'quoted_at': invite.quoted_at.isoformat() if invite.quoted_at else None,
         'their_reference': invite.their_reference, 'valid_until': invite.valid_until.isoformat() if invite.valid_until else None,
         'delivery_days': invite.delivery_days, 'payment_terms_days': invite.payment_terms_days, 'remarks': invite.remarks,
+        'tooling_cost': str(invite.tooling_cost),
         'lines': [{'rfq_line_id': q.line_id, 'rate': str(q.rate), 'gst_rate': str(q.gst_rate)} for q in invite.quote_lines.all()],
     })
 
@@ -649,7 +712,7 @@ def comparison(rfq):
         taxable = sum((purchase._money(l.quantity * q.rate) for l, q in mine), ZERO)
         tax = sum((purchase._money(purchase._money(l.quantity * q.rate) * q.gst_rate / 100) for l, q in mine), ZERO)
         totals.append({'invite': i, 'lines_quoted': len(mine), 'complete': len(mine) == len(lines),
-                       'taxable_value': taxable, 'total': taxable + tax})
+                       'taxable_value': taxable, 'total': taxable + tax, 'tooling_cost': i.tooling_cost})
     return {'lines': rows, 'suppliers': totals}
 
 
@@ -700,7 +763,9 @@ def award(membership, rfq, data):
             'expected_date': rfq.required_by if rfq.required_by and rfq.required_by >= timezone.localdate() else None,
             'payment_terms_days': invite.payment_terms_days,
             'supplier_reference': (invite.their_reference or f"Quote against {rfq.number}")[:100],
-            'notes': f"Against {rfq.number} ({rfq.title}).",
+            'notes': f"Against {rfq.number} ({rfq.title})."
+                     + (f" One-time tooling quoted: ₹{invite.tooling_cost:,.2f} before GST (not on this order's lines)."
+                        if invite.tooling_cost else ''),
             'lines': [{'item_id': l.item_id, 'quantity': l.quantity, 'rate': quotes[(invite.pk, l.pk)].rate,
                        'gst_rate': quotes[(invite.pk, l.pk)].gst_rate, 'description': l.description}
                       for l in sorted(mine, key=lambda l: l.position)],

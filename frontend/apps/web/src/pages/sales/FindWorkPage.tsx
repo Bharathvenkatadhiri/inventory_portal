@@ -16,7 +16,8 @@ type Detail = Schemas["FindWorkDetailOut"];
 type Received = Schemas["RfqReceivedOut"];
 const key = ["find-work"] as const;
 
-function MatchBadge({ score }: { score: number }) {
+function MatchBadge({ score }: { score: number | null | undefined }) {
+  if (score == null) return null;
   if (score >= 75) return <Badge tone="green">{score}% match</Badge>;
   if (score > 0) return <Badge tone="amber">{score}% match</Badge>;
   return <Badge>No process match</Badge>;
@@ -34,6 +35,9 @@ export function FindWorkPage() {
         <Notice tone="amber">
           Add your processes and materials in <Link to="/settings/marketplace" className="font-semibold underline">Settings → Marketplace profile</Link> so matching RFQs come first.
         </Notice>
+      ) : null}
+      {data && !data.matching ? (
+        <p className="text-sm text-gray-500">Match scores and alerts for RFQs that fit you come with the {data.matching_plan} plan; for now the soonest due are first.</p>
       ) : null}
       {data ? (
         <p className="text-sm text-gray-500">RFQs opened this month: {ofLimit(data.opened_this_month.used, data.opened_this_month.limit)}. Opening an RFQ for the first time counts; looking again doesn't.</p>
@@ -142,7 +146,13 @@ function RfqModal({ rfqId, row, onClose }: { rfqId: number; row?: Row; onClose: 
                 <tr key={i}>
                   <td className="table-cell text-sm">{l.item_name}
                     {l.description ? <p className="text-xs text-gray-500">{l.description}</p> : null}
-                    {l.technology_label || l.material_label ? <p className="text-xs text-gray-500">{[l.technology_label, l.material_label].filter(Boolean).join(" · ")}</p> : null}
+                    {l.technology_label || l.material_label ? (
+                      <p className="text-xs text-gray-500">
+                        {l.technology_label ? <span className={l.process_match === true ? "text-green-700" : l.process_match === false ? "text-amber-700" : ""}>{l.technology_label}{l.process_match === true ? " ✓" : l.process_match === false ? " (not in your profile)" : ""}</span> : null}
+                        {l.technology_label && l.material_label ? " · " : ""}
+                        {l.material_label ? <span className={l.material_match === true ? "text-green-700" : l.material_match === false ? "text-amber-700" : ""}>{l.material_label}{l.material_match === true ? " ✓" : l.material_match === false ? " (not in your profile)" : ""}</span> : null}
+                      </p>
+                    ) : null}
                     {l.drawing_url ? <a href={l.drawing_url} className="btn-link text-xs">Drawing</a> : l.has_drawing ? <p className="text-xs text-gray-500">Drawing after the NDA</p> : null}
                   </td>
                   <td className="table-cell text-right text-sm">{quantity(l.quantity, l.unit)}</td>

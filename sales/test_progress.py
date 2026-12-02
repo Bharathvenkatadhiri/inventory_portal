@@ -4,8 +4,10 @@ import tempfile
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
+from django.utils import timezone
 
 from inventory.models import StockEntry
+from plans import erp
 from messaging.models import Notification
 from organizations.models import MarketplaceProfile
 from organizations.tests import add_member, make_organization
@@ -109,3 +111,49 @@ class RatingTests(SalesTestCase):
         po = self.issued()
         theirs = self.ok(self.api('get', f"/purchase-orders/{po['id']}/progress"))
         self.assertEqual((theirs['available'], theirs['updates']), (False, []))
+
+
+class ProductionMovesTheStageTests(SalesTestCase):
+    """Kaveri (Growth) runs Vaigai's order as a job, makes the bolts on a work order and passes them through QC:
+    each step moves the stage Vaigai sees, forward only."""
+    supplier_plan = erp.GROWTH
+
+    def test_release_production_and_qc_move_the_stage(self):
+        from inventory.models import Item
+        from jobs import services as jobs
+        from organizations.models import Membership
+        from production import services as production
+        from production.models import BillOfMaterials, WorkOrder
+        from quality import services as quality
+        from quality.models import InspectionLot
+
+        po, order = self.accepted()
+        kaveri = Membership.objects.select_related('company', 'role', 'user').get(pk=self.supplier_admin.pk)
+        Item.objects.filter(pk=self.s_bolt.pk).update(inspection_required=True)
+        wire = Item.objects.create(company=self.supplier, code="KC-WIRE", name="Wire rod", kind="raw_material", unit="KGS",
+                                   hsn_code="7213", gst_rate=18)
+        StockEntry.objects.create(company=self.supplier, item=wire, warehouse=self.fs, kind='opening', quantity=100,
+                                  rate=1, entry_date=timezone.localdate())
+        production.save_bom(kaveri, BillOfMaterials(), {'item_id': self.s_bolt.pk, 'output_quantity': '1',
+                                                        'components': [{'item_id': wire.pk, 'quantity': '0.05'}]})
+        job = jobs.from_sales_order(kaveri, order['id'])
+        wo = production.save_work_order(kaveri, WorkOrder(), {
+            'item_id': self.s_bolt.pk, 'quantity': '200', 'source_warehouse_id': self.fs.pk, 'target_warehouse_id': self.fs.pk,
+            'job_id': job.pk})
+        stage = lambda: SalesOrder.objects.get(pk=order['id']).stage
+        production.release(kaveri, wo)
+        self.assertEqual(stage(), 'material_received')
+        production.record(kaveri, {'work_order_id': wo.pk, 'quantity_produced': '200', 'entry_date': timezone.localdate()})
+        self.assertEqual(stage(), 'machining')
+        lot = InspectionLot.objects.get(production_entry__work_order=wo)
+        quality.inspect(kaveri, lot, {'accepted': '195', 'rejected': '5', 'remarks': 'Thread gauge'})
+        self.assertEqual(stage(), 'finishing_qc')
+        notes = [u.note for u in SalesOrder.objects.get(pk=order['id']).updates.all()]
+        self.assertIn("Through QC: 195 passed, 5 rejected", notes)
+        # Releasing another work order later doesn't move it back.
+        second = production.save_work_order(kaveri, WorkOrder(), {
+            'item_id': self.s_bolt.pk, 'quantity': '10', 'source_warehouse_id': self.fs.pk, 'target_warehouse_id': self.fs.pk,
+            'job_id': job.pk})
+        production.release(kaveri, second)
+        self.assertEqual(stage(), 'finishing_qc')
+        self.assertTrue(Notification.objects.filter(user=self.admin.user, kind='order_progress').exists())

@@ -50,7 +50,52 @@ def publish(membership, rfq):
     rfq.audience = Rfq.Audience.BOTH if rfq.suppliers.filter(via_marketplace=False).exists() else Rfq.Audience.MARKETPLACE
     rfq.published_at = timezone.now()
     rfq.save(update_fields=['audience', 'published_at'])
+    recommend(rfq)
     return rfq
+
+
+RECOMMEND_SCORE = 50
+RECOMMEND_LIMIT = 200
+
+
+def matching_on(company):
+    """Match scores, match details and recommendations are on the company's plan."""
+    from plans import erp
+    return erp.includes(company.erp_plan, erp.MARKETPLACE_MATCHING)
+
+
+def recommend(rfq):
+    """Tells manufacturers whose profile fits the RFQ well (and whose plan includes
+    matching) that it's on the marketplace. The RFQ needs processes or materials named."""
+    from messaging.services import notify
+    from organizations.models import MarketplaceProfile
+
+    lines = list(rfq.lines.all())
+    wanted_tech = {l.technology for l in lines if l.technology}
+    wanted_mat = {l.material for l in lines if l.material}
+    if not (wanted_tech or wanted_mat):
+        return 0
+    profiles = (MarketplaceProfile.objects.filter(company__selling_enabled=True)
+                .filter(Q(capabilities__technology_type__in=wanted_tech) | Q(materials__material_type__in=wanted_mat))
+                .exclude(company=rfq.company).exclude(company__rfqs_received__rfq=rfq)  # already asked
+                .select_related('company').distinct()[:RECOMMEND_LIMIT])
+    buyer = rfq.company.name or rfq.company.legal_name
+    told = 0
+    for profile in profiles:
+        if not matching_on(profile.company):
+            continue
+        score = match_score(rfq, *profile_keys(profile.company))
+        if score >= RECOMMEND_SCORE:
+            notify(profile.company, ('marketplace.quote',), 'rfq_matched', f"A {score}% match: {rfq.title}",
+                   f"{buyer} put {rfq.number} on the marketplace.", '/sales/find-work')
+            told += 1
+    return told
+
+
+def line_match(line, capabilities, materials):
+    """(process matched, material matched): None where the line names none."""
+    return (line.technology in capabilities if line.technology else None,
+            line.material in materials if line.material else None)
 
 
 def check_award(rfq, winners):

@@ -19,6 +19,7 @@ from accounts.models import ManufacturingTech, MaterialCapability
 from . import access
 from .app_api import membership_for
 from .models import MarketplaceCertification, MarketplacePhoto, MarketplaceProfile
+from .public_views import public_url
 
 router = Router(tags=['marketplace'])
 EMPLOYEE_BANDS = ['1-10', '11-50', '51-200', '201-500', '500+']
@@ -57,6 +58,7 @@ class RatingRowOut(Schema):
 
 class MarketplaceProfileIn(Schema):
     listed: bool = True
+    public_page: bool = False  # a page on the public website, /suppliers/...
     about: str = ''
     website: str = ''
     year_founded: Optional[int] = None
@@ -85,6 +87,7 @@ class MarketplaceProfileOut(MarketplaceProfileIn):
     rating: Optional[float]
     ratings: int
     recent_ratings: List[RatingRowOut]
+    public_url: str  # '' while the public page is off
 
 
 def _url(field):
@@ -117,6 +120,8 @@ def _out(profile, membership):
     capabilities = sorted(profile.capabilities.values_list('technology_type', flat=True))
     today = timezone.localdate()
     return {
+        'public_page': profile.public_page,
+        'public_url': public_url(profile) if profile.public_page and profile.listed else '',
         **{f: getattr(profile, f) for f in ('listed', 'about', 'website', 'year_founded', 'employees', 'annual_turnover',
                                             'capacity', 'minimum_order_quantity', 'typical_lead_time_days', 'contact_name',
                                             'contact_role', 'contact_phone', 'contact_email')},

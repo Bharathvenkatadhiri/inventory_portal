@@ -45,7 +45,7 @@ from maintenance import services as maintenance
 from maintenance.models import MaintenancePlan
 from production import costing
 from quotations import services as quotations
-from quotations.models import Quotation, Rfq
+from quotations.models import QuoteTemplate, Quotation, Rfq
 from production import services as production
 from production.models import BillOfMaterials, Machine, ProductionEntry
 from quality import services as quality
@@ -461,8 +461,11 @@ class Command(BaseCommand):
         lines = {l.item.code: l.pk for l in rfq.lines.select_related('item')}
         invites = {i.supplier_id: i for i in rfq.suppliers.all()}
         # Kaveri quotes on MakeSetu; Malabar's came by email and Priya entered it; Rudra hasn't replied.
+        quotations.save_template(member('kaveri', 'sneha'), QuoteTemplate(), {
+            'name': 'Standard castings terms', 'delivery_days': 18, 'payment_terms_days': 30, 'validity_days': 20,
+            'tooling_cost': Decimal('15000'), 'remarks': 'Ex-works Chakan. Radiography by an NABL lab. Pattern charged once.'})
         quotations.save_quote(member('kaveri', 'sneha'), invites[self.orgs['kaveri'].pk], {
-            'their_reference': 'KC/Q/2611/14', 'delivery_days': 18, 'payment_terms_days': 30,
+            'their_reference': 'KC/Q/2611/14', 'delivery_days': 18, 'payment_terms_days': 30, 'tooling_cost': Decimal('15000'),
             'valid_until': (now + timedelta(days=20)).date(),
             'lines': [{'rfq_line_id': lines['BO-CAST-VB50'], 'rate': Decimal('960')}],
         }, by_supplier=True)
@@ -489,7 +492,7 @@ class Command(BaseCommand):
         set_up_organization(vega, seller, buying=False, selling=True, plan=erp.FREE)
         self.orgs['vega'] = vega
         profile = MarketplaceProfile.objects.create(
-            company=vega, about='Sheet metal and machined castings for pumps and valves.', year_founded=2009,
+            company=vega, public_page=True, about='Sheet metal and machined castings for pumps and valves.', year_founded=2009,
             employees='50-100', annual_turnover='5-10 crore', capacity='Two shifts; 40 tonnes of castings a month',
             minimum_order_quantity=100, typical_lead_time_days=21, contact_name='Harish Gowda', contact_role='Sales',
             contact_phone='9845077123', contact_email=demo_email('vega.sales'))
@@ -544,7 +547,7 @@ class Command(BaseCommand):
                 in self.MARKETPLACE_PROFILES.items():
             company = self.orgs[key]
             profile = MarketplaceProfile.objects.create(
-                company=company, about=about, year_founded=founded, employees=people, annual_turnover=turnover,
+                company=company, about=about, year_founded=founded, public_page=key in ('sri_lakshmi', 'kaveri'), employees=people, annual_turnover=turnover,
                 capacity=capacity, minimum_order_quantity=moq, typical_lead_time_days=lead, contact_name=contact,
                 contact_role=role, contact_phone=phone, contact_email=demo_email(f"sales.{key.replace('_', '')}"))
             profile.capabilities.set([ManufacturingTech.objects.get_or_create(technology_type=k)[0] for k in processes])
