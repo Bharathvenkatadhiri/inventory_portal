@@ -117,6 +117,8 @@ function ItemForm({ item, onClose }: { item: Item | null; onClose: () => void })
   const qc = useCan()("inspection.record");
   const set = (field: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [field]: e.target.value });
   const isService = form.kind === "service";
+  // Services and assets (machines, fixtures, gauges) aren't kept as stock.
+  const noStock = isService || form.kind === "asset";
   const done = () => {
     queryClient.invalidateQueries({ queryKey: ["items"] });
     queryClient.invalidateQueries({ queryKey: ["stock"] });
@@ -128,10 +130,10 @@ function ItemForm({ item, onClose }: { item: Item | null; onClose: () => void })
         ...form,
         purchase_price: optionalNumber(form.purchase_price),
         sale_price: optionalNumber(form.sale_price),
-        reorder_level: isService ? null : optionalNumber(form.reorder_level),
-        tracking: isService ? "none" : form.tracking,
+        reorder_level: noStock ? null : optionalNumber(form.reorder_level),
+        tracking: noStock ? "none" : form.tracking,
         shelf_life_days: form.tracking === "none" || !form.shelf_life_days.trim() ? null : Number(form.shelf_life_days),
-        lead_time_days: isService || !form.lead_time_days.trim() ? 0 : Number(form.lead_time_days),
+        lead_time_days: noStock || !form.lead_time_days.trim() ? 0 : Number(form.lead_time_days),
       };
       return item
         ? unwrap(await api.PUT("/api/v1/items/{item_id}", { params: { path: { item_id: item.id } }, body }))
@@ -196,12 +198,12 @@ function ItemForm({ item, onClose }: { item: Item | null; onClose: () => void })
         <Field label="Sale price (₹)" hint="Per unit, before GST.">
           {(id) => <input id={id} className="field-input" inputMode="decimal" value={form.sale_price} onChange={set("sale_price")} />}
         </Field>
-        {!isService ? (
+        {!noStock ? (
           <Field label="Reorder level" hint="Flag the item when total stock falls to this.">
             {(id) => <input id={id} className="field-input" inputMode="decimal" value={form.reorder_level} onChange={set("reorder_level")} />}
           </Field>
         ) : null}
-        {!isService ? (
+        {!noStock ? (
           <Field label="Lead time (days)" hint="To buy it, or to make it. MRP plans back from need dates by this.">
             {(id) => <input id={id} className="field-input" inputMode="numeric" value={form.lead_time_days} onChange={(e) => setForm({ ...form, lead_time_days: e.target.value.replace(/\D/g, "") })} />}
           </Field>
@@ -212,7 +214,7 @@ function ItemForm({ item, onClose }: { item: Item | null; onClose: () => void })
           </Field>
         </div>
       </div>
-      {!isService && (options.data?.batches_available || form.tracking !== "none") ? (
+      {!noStock && (options.data?.batches_available || form.tracking !== "none") ? (
         <div className="grid gap-4 sm:grid-cols-3">
           <Field label="Track stock" hint={item?.on_hand && Number(item.on_hand) !== 0 ? "Can't change while the item has stock." : "Batch or heat number, or a serial number on each unit."}>
             {(id) => (
@@ -229,7 +231,7 @@ function ItemForm({ item, onClose }: { item: Item | null; onClose: () => void })
           ) : null}
         </div>
       ) : null}
-      {qc && !isService ? (
+      {qc && !noStock ? (
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" className="rounded border-gray-300 text-accent-500" checked={form.inspection_required}
             onChange={(e) => setForm({ ...form, inspection_required: e.target.checked })} />

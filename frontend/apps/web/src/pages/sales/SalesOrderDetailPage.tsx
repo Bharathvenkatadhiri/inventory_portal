@@ -17,6 +17,7 @@ import { ApprovalChain } from "../../components/Approvals";
 import { OrderProgressCard, TrackingEditor } from "../../components/OrderProgress";
 import { useWritable } from "../../lib/session";
 import { ActivitiesCard, CustomerPoCard, OrderJobCard } from "./CustomerPoPanel";
+import { AssetUtilizationCard, DeliveryChallansCard, useOrderJob, VendorInvoicesCard } from "./OrderCostsPanel";
 
 type Order = Schemas["SalesOrderOut"];
 type Action = "submit" | "approve" | "close";
@@ -60,9 +61,15 @@ export function SalesOrderDetailPage() {
     },
   });
 
+  const fullJob = useOrderJob(order.data?.job?.id ?? null, !!order.data?.job?.can_open);
   if (order.isLoading) return <Loading />;
   if (order.error || !order.data) return <ErrorText error={order.error} />;
   const o = order.data;
+  const job = fullJob.data;
+  const manageJob = !!o.job?.can_open && writable && o.job.status !== "cancelled";
+  const jump: [string, string][] = [["po", "Customer PO"], ...(o.job ? [["job", "Job and expenses"] as [string, string]] : []), ["items", "Items"],
+    ...(job ? [["vendor-invoices", "Vendor invoices"], ["assets", "Asset utilization"], ["challans", "Delivery challans"]] as [string, string][] : []),
+    ["documents", "Dispatches and invoices"], ["activities", "Activities"]];
   const a = o.actions;
 
   return (
@@ -104,11 +111,15 @@ export function SalesOrderDetailPage() {
         {o.notes ? <p className="mt-4 whitespace-pre-line text-sm text-gray-700">{o.notes}</p> : null}
       </Card>
 
-      <CustomerPoCard order={o} onSaved={(data) => refresh(data)} />
-      {o.job ? <OrderJobCard order={o} writable={writable} onChanged={() => refresh()} /> : null}
+      <nav aria-label="On this page" className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+        {jump.map(([id, label]) => <a key={id} href={`#${id}`} className="btn-link">{label}</a>)}
+      </nav>
+      <div id="po" className="scroll-mt-4"><CustomerPoCard order={o} onSaved={(data) => refresh(data)} /></div>
+      {o.job ? <div id="job" className="scroll-mt-4"><OrderJobCard order={o} writable={writable} onChanged={() => refresh()} /></div> : null}
 
       {o.status !== "draft" && o.status !== "cancelled" && !hidden.option("orders.progress_panel") ? <OrderProgressCard orderId={o.id} hasCustomerPo={o.from_purchase_order} /> : null}
 
+      <div id="items" className="scroll-mt-4" />
       <Card title="Items" className="overflow-x-auto">
         <table className="w-full min-w-[760px]">
           <thead className="border-b border-gray-100">
@@ -149,7 +160,17 @@ export function SalesOrderDetailPage() {
         <CurrencySummary doc={o} />
       </Card>
 
-      <div className="grid gap-6 md:grid-cols-2">
+      {job ? (
+        <>
+          <div id="vendor-invoices" className="scroll-mt-4"><VendorInvoicesCard job={job} manage={manageJob} onChanged={() => refresh()} /></div>
+          <div className="grid gap-6 md:grid-cols-2">
+            <div id="assets" className="scroll-mt-4"><AssetUtilizationCard job={job} manage={manageJob} onChanged={() => refresh()} /></div>
+            <div id="challans" className="scroll-mt-4"><DeliveryChallansCard job={job} onChanged={() => refresh()} /></div>
+          </div>
+        </>
+      ) : null}
+
+      <div id="documents" className="grid scroll-mt-4 gap-6 md:grid-cols-2">
         <Card title="Dispatches">
           {o.dispatches.length === 0 ? <p className="text-sm text-gray-500">Nothing sent yet.</p> : (
             <ul className="divide-y divide-gray-100">
@@ -183,7 +204,7 @@ export function SalesOrderDetailPage() {
         </Card>
       </div>
 
-      <ActivitiesCard order={o} canAdd={o.edit_po_details} onChanged={() => refresh()} />
+      <div id="activities" className="scroll-mt-4"><ActivitiesCard order={o} canAdd={o.edit_po_details} onChanged={() => refresh()} /></div>
 
       {ewbFor ? (
         <Modal title={`E-way bill for ${ewbFor.number}`} onClose={() => setEwbFor(null)} footer={<button type="button" className="btn-secondary" onClick={() => setEwbFor(null)}>Close</button>}>

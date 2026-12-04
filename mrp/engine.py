@@ -84,7 +84,7 @@ def _levels(items, boms):
 def run(company, today=None, horizon_days=None):
     """{item id: Plan} for every item with demand, supply or a planned order."""
     today = today or timezone.localdate()
-    items = {i.pk: i for i in Item.objects.filter(company=company, is_active=True).exclude(kind=Item.Kind.SERVICE)}
+    items = {i.pk: i for i in Item.objects.filter(company=company, is_active=True).exclude(kind__in=[Item.Kind.SERVICE, Item.Kind.ASSET])}
     boms = {b.item_id: b for b in BillOfMaterials.objects.filter(company=company, is_default=True, is_active=True)
             .prefetch_related('components')}
     plans = {pk: Plan(item=i, bom=boms.get(pk), action='make' if pk in boms else 'buy',

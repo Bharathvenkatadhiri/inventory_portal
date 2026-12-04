@@ -104,6 +104,7 @@ class OrderLineIn(Schema):
     rate: Optional[Decimal] = None
     gst_rate: Optional[Decimal] = None
     description: str = ''
+    job_line_id: Optional[int] = None  # For part: a part on the order's job
 
 
 class OrderIn(Schema):
@@ -131,6 +132,8 @@ class OrderLineOut(Schema):
     taxable_value: Decimal
     tax_amount: Decimal
     received_quantity: Decimal
+    job_line_id: Optional[int] = None  # For part
+    job_line: str = ''
     billed_quantity: Decimal
     # Received but not billed yet.
     billable_quantity: Decimal
@@ -207,14 +210,18 @@ def _summary(order):
 
 def _order_out(order, membership):
     billed = services.billed_quantities(order)
+    mine = order.company_id == membership.company_id
     lines = []
-    for line in order.lines.select_related('item'):
+    for line in order.lines.select_related('item', 'job_line'):
         billed_quantity = billed.get(line.pk, Decimal('0'))
         lines.append({
             'id': line.pk, 'item_id': line.item_id, 'item_code': line.item.code, 'item_name': line.item.name,
             'description': line.description, 'quantity': line.quantity, 'unit': line.unit, 'rate': line.rate,
             'gst_rate': line.gst_rate, 'taxable_value': line.taxable_value, 'tax_amount': line.tax_amount,
             'received_quantity': line.received_quantity, 'billed_quantity': billed_quantity,
+            # For part is the buyer's own costing too.
+            'job_line_id': line.job_line_id if mine else None,
+            'job_line': (line.job_line.description if line.job_line_id and mine else ''),
             'billable_quantity': line.received_quantity - billed_quantity,
         })
     S = Order.Status

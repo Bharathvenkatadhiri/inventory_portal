@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { Badge, Card, Empty, ErrorText, Field, Loading, PageHeader, Toggle } from "../../components/ui";
+import { rupees } from "../../lib/format";
 import { useCan, useWritable } from "../../lib/session";
 
 type Channel = Schemas["ChannelOut"];
@@ -38,6 +39,7 @@ export function NamesSourcesPage() {
       <PoNames manage={manage} />
       <Sources manage={manage} />
       <OwnFields manage={manage} />
+      {can("job.manage") ? <Processes manage={writable} /> : null}
     </div>
   );
 }
@@ -273,6 +275,63 @@ function OwnFields({ manage }: { manage: boolean }) {
             <button type="submit" className="btn-primary flex-1" disabled={!name.trim() || add.isPending}>Add field</button>
           </div>
           <div className="sm:col-span-4"><ErrorText error={add.error} /></div>
+        </form>
+      ) : null}
+    </Card>
+  );
+}
+
+
+/** Operations (turning, grinding, plating…) and their hourly rates, used on vendor invoices and cost workings. */
+function Processes({ manage }: { manage: boolean }) {
+  const queryClient = useQueryClient();
+  const list = useQuery({ queryKey: ["processes", "all"], queryFn: async () => unwrap(await api.GET("/api/v1/processes")) });
+  const [name, setName] = useState("");
+  const [rate, setRate] = useState("");
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ["processes"] });
+  const add = useMutation({
+    mutationFn: async () => unwrap(await api.POST("/api/v1/processes", { body: { name, rate_per_hour: rate.trim() === "" ? null : rate } })),
+    onSuccess: () => {
+      setName("");
+      setRate("");
+      refresh();
+    },
+  });
+  const toggle = useMutation({
+    mutationFn: async (p: Schemas["ProcessOut"]) => unwrap(await api.PUT("/api/v1/processes/{process_id}", {
+      params: { path: { process_id: p.id } }, body: { name: p.name, rate_per_hour: p.rate_per_hour, is_active: !p.is_active },
+    })),
+    onSuccess: refresh,
+  });
+  const rows = list.data ?? [];
+  return (
+    <Card title="Processes" description="The operations you and your vendors do, with an hourly rate. Vendor invoices on a sales order record them with their hours.">
+      {list.isLoading ? <Loading /> : list.error ? <ErrorText error={list.error} /> : rows.length === 0 ? (
+        <Empty title="No processes yet" />
+      ) : (
+        <ul className="divide-y divide-gray-100 rounded-lg border border-gray-200">
+          {rows.map((p) => (
+            <li key={p.id} className="flex items-center justify-between gap-3 px-3 py-2">
+              <p className="text-sm font-semibold text-navy-900">
+                {p.name} {!p.is_active ? <Badge tone="amber">Switched off</Badge> : null}
+                <span className="ml-2 text-xs font-normal text-gray-500">{p.rate_per_hour != null ? `${rupees(p.rate_per_hour)} an hour` : "no rate"}</span>
+              </p>
+              {manage ? (
+                <button type="button" className="btn-secondary py-1" disabled={toggle.isPending} onClick={() => toggle.mutate(p)}>
+                  {p.is_active ? "Switch off" : "Switch on"}
+                </button>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      )}
+      <ErrorText error={toggle.error} />
+      {manage ? (
+        <form className="mt-4 grid gap-3 border-t border-gray-100 pt-4 sm:grid-cols-3" onSubmit={(event) => { event.preventDefault(); add.mutate(); }}>
+          <Field label="New process">{(id) => <input id={id} className="field-input" maxLength={80} placeholder="e.g. CNC turning" value={name} onChange={(e) => setName(e.target.value)} />}</Field>
+          <Field label="Rate per hour (₹, optional)">{(id) => <input id={id} className="field-input" inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} />}</Field>
+          <div className="flex items-end"><button type="submit" className="btn-primary w-full" disabled={!name.trim() || add.isPending}>Add process</button></div>
+          <div className="sm:col-span-3"><ErrorText error={add.error} /></div>
         </form>
       ) : null}
     </Card>

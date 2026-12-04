@@ -118,7 +118,7 @@ export function OrderDetailPage() {
           <tbody className="divide-y divide-gray-100">
             {o.lines.map((l) => (
               <tr key={l.id}>
-                <td className="table-cell"><p className="font-semibold text-navy-900">{l.item_name}</p><p className="text-xs text-gray-500">{l.item_code}{l.description ? ` · ${l.description}` : ""}</p></td>
+                <td className="table-cell"><p className="font-semibold text-navy-900">{l.item_name}</p><p className="text-xs text-gray-500">{l.item_code}{l.description ? ` · ${l.description}` : ""}</p>{l.job_line ? <p className="text-xs text-accent-700">For part: {l.job_line}</p> : null}</td>
                 <td className="table-cell text-right text-sm">{quantity(l.quantity, l.unit)}</td>
                 <td className="table-cell text-right text-sm">{quantity(l.received_quantity)}</td>
                 <td className="table-cell text-right text-sm">{quantity(l.billed_quantity)}</td>

@@ -44,6 +44,7 @@ class Item(models.Model):
         TOOL = 'tool', 'Tool / spare'
         SCRAP = 'scrap', 'Scrap / by-product'
         SERVICE = 'service', 'Service'
+        ASSET = 'asset', 'Asset'  # machines, fixtures, gauges: used on jobs, not kept as stock
 
     company = models.ForeignKey('accounts.Company', on_delete=models.CASCADE, related_name='items')
     code = models.CharField(max_length=40)
@@ -86,7 +87,7 @@ class Item(models.Model):
 
     @property
     def tracks_stock(self):
-        return self.kind != self.Kind.SERVICE
+        return self.kind not in (self.Kind.SERVICE, self.Kind.ASSET)
 
     @property
     def by_batch(self):

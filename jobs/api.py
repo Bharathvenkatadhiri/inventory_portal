@@ -3,8 +3,10 @@ from datetime import date
 from decimal import Decimal
 from typing import List, Optional
 
+from django.http import FileResponse
 from django.shortcuts import get_object_or_404
-from ninja import Router, Schema
+from ninja import File, Router, Schema
+from ninja.files import UploadedFile
 from ninja.errors import HttpError
 
 from organizations.app_api import membership_for
@@ -74,6 +76,38 @@ class JobCostOut(Schema):
     non_production_hours: Optional[Decimal]
     weight_kg: Optional[Decimal]
     source: str
+    item_id: Optional[int]  # the tool or asset used (asset utilization)
+    item: str
+    returnable: bool
+    received_via_id: Optional[int]
+    received_via: str
+    received_from: str
+    document_name: str
+    document_url: str
+    operations: List['JobCostOperationOut']
+
+
+class JobCostOperationOut(Schema):
+    id: int
+    process_id: int
+    process: str
+    quantity: Optional[Decimal]
+    production_hours: Decimal
+    non_production_hours: Decimal
+
+
+JobCostOut.model_rebuild()
+
+
+class JobChallanOut(Schema):
+    id: int
+    number: str
+    challan_date: date
+    job_worker: str
+    process: str
+    status: str
+    status_label: str
+    value: Decimal  # the goods sent, at cost
 
 
 class JobBillOut(Schema):
@@ -154,6 +188,7 @@ class JobOut(JobSummaryOut):
     bills: List[JobBillOut]
     production: JobProductionOut
     work_orders: List[JobWorkOrderOut]
+    challans: List[JobChallanOut]  # job work challans for the job (Delivery challans on the sales order)
 
 
 def _party(c):
@@ -178,10 +213,9 @@ def _job_out(job):
         'lines': [{'id': l.pk, 'item_id': l.item_id, 'item_code': l.item.code if l.item_id else '', 'description': l.description,
                    'quantity': l.quantity, 'unit_price': l.unit_price, 'value': l.value, 'fulfilled_quantity': l.fulfilled_quantity,
                    'material_kg': l.material_kg} for l in job.lines.select_related('item')],
-        'costs': [{'id': c.pk, 'kind': c.kind, 'kind_label': c.get_kind_display(), 'cost_date': c.cost_date, 'vendor': _party(c.vendor),
-                   'line_id': c.line_id, 'description': c.description, 'reference': c.reference, 'amount': c.amount,
-                   'gst_amount': c.gst_amount, 'production_hours': c.production_hours, 'non_production_hours': c.non_production_hours,
-                   'weight_kg': c.weight_kg, 'source': c.source} for c in job.costs.select_related('vendor')],
+        'costs': [_cost_out(job, c) for c in job.costs.select_related('vendor', 'item', 'received_via')
+                  .prefetch_related('operations__process')],
+        'challans': challans_out(job),
         'bills': [{'bill_id': b.pk, 'number': b.number, 'supplier': _party(b.supplier), 'supplier_invoice_number': b.supplier_invoice_number,
                    'purchase_order': b.order.number, 'invoice_date': b.invoice_date, 'amount': amount, 'into_stock': left_out}
                   for b, amount, left_out in sh['bills']],
@@ -190,6 +224,29 @@ def _job_out(job):
                          'status': wo.status, 'status_label': wo.get_status_display(), 'good': a['good'], 'rejected': a['rejected'],
                          'cost': a['total'], 'counted': counted} for wo, a, counted in sh['work_orders']],
     }
+
+
+def _cost_out(job, c):
+    return {'id': c.pk, 'kind': c.kind, 'kind_label': c.get_kind_display(), 'cost_date': c.cost_date, 'vendor': _party(c.vendor),
+            'line_id': c.line_id, 'description': c.description, 'reference': c.reference, 'amount': c.amount,
+            'gst_amount': c.gst_amount, 'production_hours': c.production_hours, 'non_production_hours': c.non_production_hours,
+            'weight_kg': c.weight_kg, 'source': c.source,
+            'item_id': c.item_id, 'item': f"{c.item.code} · {c.item.name}" if c.item_id else '', 'returnable': c.returnable,
+            'received_via_id': c.received_via_id, 'received_via': c.received_via.name if c.received_via_id else '',
+            'received_from': c.received_from, 'document_name': c.document_name if c.document else '',
+            'document_url': f"/api/v1/jobs/{job.pk}/costs/{c.pk}/document" if c.document else '',
+            'operations': [{'id': o.pk, 'process_id': o.process_id, 'process': o.process.name, 'quantity': o.quantity,
+                            'production_hours': o.production_hours, 'non_production_hours': o.non_production_hours}
+                           for o in c.operations.all()]}
+
+
+def challans_out(job):
+    from django.db.models import F, Sum
+    rows = (job.challans.select_related('job_worker').annotate(value=Sum(F('lines__quantity') * F('lines__rate')))
+            .order_by('-challan_date', '-id'))
+    return [{'id': c.pk, 'number': c.number, 'challan_date': c.challan_date, 'job_worker': _party(c.job_worker),
+             'process': c.process, 'status': c.status, 'status_label': c.get_status_display(),
+             'value': (c.value or Decimal('0')).quantize(Decimal('0.01'))} for c in rows]
 
 
 def _job(membership, job_id):
@@ -356,6 +413,22 @@ class JobCostIn(Schema):
     production_hours: Optional[Decimal] = None
     non_production_hours: Optional[Decimal] = None
     weight_kg: Optional[Decimal] = None
+    item_id: Optional[int] = None  # asset utilization: the tool or asset from Items
+    returnable: bool = False
+    received_via_id: Optional[int] = None  # how a vendor's invoice came in
+    received_from: str = ''
+    # The operations done (vendor work); their hours become the cost's. Left out: kept as they are.
+    operations: Optional[List['JobCostOperationIn']] = None
+
+
+class JobCostOperationIn(Schema):
+    process_id: int
+    quantity: Optional[Decimal] = None
+    production_hours: Decimal = Decimal('0')
+    non_production_hours: Decimal = Decimal('0')
+
+
+JobCostIn.model_rebuild()
 
 
 @router.post('/jobs/{job_id}/costs', response=JobOut)
@@ -371,8 +444,80 @@ def update_cost(request, job_id: int, cost_id: int, payload: JobCostIn):
     membership = _member(request, write=True)
     job = _job(membership, job_id)
     cost = get_object_or_404(JobCost, pk=cost_id, job=job)
-    _run(services.add_cost, membership, job, payload.dict(), cost)
+    # Fields left out keep their values (older clients don't send the newer ones).
+    _run(services.add_cost, membership, job, payload.dict(exclude_unset=True), cost)
     return _job_out(_job(membership, job_id))
+
+
+def _cost(job, cost_id):
+    return get_object_or_404(JobCost, pk=cost_id, job=job)
+
+
+@router.post('/jobs/{job_id}/costs/{cost_id}/document', response=JobOut)
+def attach_cost_document(request, job_id: int, cost_id: int, file: UploadedFile = File(...)):
+    """The vendor's invoice, as it came in."""
+    membership = _member(request, write=True)
+    job = _job(membership, job_id)
+    _run(services.attach_document, membership, job, _cost(job, cost_id), file)
+    return _job_out(_job(membership, job_id))
+
+
+@router.delete('/jobs/{job_id}/costs/{cost_id}/document', response=JobOut)
+def remove_cost_document(request, job_id: int, cost_id: int):
+    membership = _member(request, write=True)
+    job = _job(membership, job_id)
+    _run(services.remove_document, membership, job, _cost(job, cost_id))
+    return _job_out(_job(membership, job_id))
+
+
+@router.get('/jobs/{job_id}/costs/{cost_id}/document')
+def download_cost_document(request, job_id: int, cost_id: int):
+    membership = _member(request)
+    cost = _cost(_job(membership, job_id), cost_id)
+    if not cost.document:
+        raise HttpError(404, "No invoice is attached.")
+    return FileResponse(cost.document.open('rb'), as_attachment=True, filename=cost.document_name or 'Invoice')
+
+
+# --- Processes --------------------------------------------------------------------------------
+
+class ProcessIn(Schema):
+    name: str
+    rate_per_hour: Optional[Decimal] = None
+    is_active: Optional[bool] = None
+
+
+class ProcessOut(Schema):
+    id: int
+    name: str
+    rate_per_hour: Optional[Decimal]
+    is_active: bool
+
+
+def _process_out(p):
+    return {'id': p.pk, 'name': p.name, 'rate_per_hour': p.rate_per_hour, 'is_active': p.is_active}
+
+
+@router.get('/processes', response=List[ProcessOut])
+def list_processes(request, active: bool = False):
+    """Operations (turning, grinding, plating...) and their hourly rates."""
+    membership = membership_for(request)
+    return [_process_out(p) for p in services.processes(membership.company, active_only=active)]
+
+
+@router.post('/processes', response=ProcessOut)
+def add_process(request, payload: ProcessIn):
+    from production.models import Process
+    membership = _member(request, write=True)
+    return _process_out(_run(services.save_process, membership, Process(), payload.dict()))
+
+
+@router.put('/processes/{process_id}', response=ProcessOut)
+def update_process(request, process_id: int, payload: ProcessIn):
+    from production.models import Process
+    membership = _member(request, write=True)
+    process = get_object_or_404(Process, pk=process_id, company=membership.company)
+    return _process_out(_run(services.save_process, membership, process, payload.dict()))
 
 
 @router.delete('/jobs/{job_id}/costs/{cost_id}', response=JobOut)

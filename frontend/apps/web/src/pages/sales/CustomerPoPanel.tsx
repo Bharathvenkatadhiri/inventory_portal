@@ -7,6 +7,7 @@ import { Badge, Card, ErrorText, Field, Loading, Modal } from "../../components/
 import { day, money, rupees } from "../../lib/format";
 import { PdfButton } from "../../components/PdfButton";
 import { JOB_STATUSES, JobModal, STATUS_TONE } from "../production/JobsPage";
+import { ExpenseTotals } from "./OrderCostsPanel";
 
 type Order = Schemas["SalesOrderOut"];
 type Activity = Schemas["ActivityOut"];
@@ -117,7 +118,6 @@ export function OrderJobCard({ order, writable, onChanged }: { order: Order; wri
     mutationFn: async (next: string) => unwrap(await api.POST("/api/v1/jobs/{job_id}/status", { params: { path: { job_id: job.id } }, body: { status: next } })),
     onSuccess: onChanged,
   });
-  const costs = Object.entries(job.costs_by_kind as Record<string, string>).filter(([, v]) => Number(v) !== 0);
   return (
     <Card
       title={`Job ${job.number}`}
@@ -135,13 +135,13 @@ export function OrderJobCard({ order, writable, onChanged }: { order: Order; wri
           ) : <Badge tone={STATUS_TONE[job.status] ?? "gray"}>{job.status_label}</Badge>}
         </div>
         <div><p className="text-gray-500">Value</p><p className="font-semibold">{rupees(job.value)}</p></div>
-        <div><p className="text-gray-500">Cost so far</p><p className="font-semibold">{rupees(job.cost)}</p>
-          {costs.length ? <p className="text-xs text-gray-500">{costs.map(([k, v]) => `${k} ${rupees(v)}`).join(" · ")}</p> : null}</div>
+        <div><p className="text-gray-500">Cost so far</p><p className="font-semibold">{rupees(job.cost)}</p></div>
         <div><p className="text-gray-500">Margin</p>
           <p className={`font-semibold ${Number(job.margin) < 0 ? "text-red-700" : "text-green-700"}`}>
             {rupees(job.margin)}{job.margin_percent != null ? ` (${Number(job.margin_percent)}%)` : ""}
           </p></div>
       </div>
+      <ExpenseTotals costs={job.costs_by_kind as Record<string, string>} />
       <ErrorText error={status.error} />
       {open ? <JobModal jobId={job.id} manage={job.can_open && writable} onClose={() => { setOpen(false); onChanged(); }} /> : null}
     </Card>

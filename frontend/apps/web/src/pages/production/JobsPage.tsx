@@ -387,6 +387,7 @@ function CostForm({ job, onClose }: { job: Job; onClose: () => void }) {
       vendor_id: form.vendor_id ? Number(form.vendor_id) : null, line_id: form.line_id ? Number(form.line_id) : null,
       description: form.description, reference: form.reference, production_hours: form.production_hours || null,
       non_production_hours: form.non_production_hours || null, weight_kg: form.weight_kg || null,
+      returnable: false, received_from: "",
     } })),
     onSuccess: () => { refresh(queryClient); onClose(); },
   });

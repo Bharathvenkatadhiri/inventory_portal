@@ -192,3 +192,21 @@ class ProductionScrap(models.Model):
     @property
     def value(self):
         return self.quantity * self.rate
+
+
+class Process(models.Model):
+    """An operation the company or its vendors do (turning, grinding, plating...),
+    with an hourly rate for costing. Used on vendor invoice transactions
+    (jobs.JobCostOperation) and quotation cost workings."""
+    company = models.ForeignKey('accounts.Company', on_delete=models.CASCADE, related_name='processes')
+    name = models.CharField(max_length=80)
+    rate_per_hour = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['name', 'id']
+        constraints = [models.UniqueConstraint(fields=['company', 'name'], name='process_name_unique')]
+
+    def __str__(self):
+        return self.name

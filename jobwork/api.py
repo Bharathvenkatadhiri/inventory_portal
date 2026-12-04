@@ -47,6 +47,7 @@ class JobWorkChallanIn(Schema):
     expected_return: Optional[date] = None
     vehicle_number: str = ''
     notes: str = ''
+    job_id: Optional[int] = None  # the customer order (job) the work is for: shows on its sales order
     lines: List[JobWorkLineIn]
 
 
@@ -100,6 +101,9 @@ class JobWorkChallanOut(Schema):
     status: str
     status_label: str
     cancel_reason: str
+    job_id: Optional[int]
+    job_number: str
+    sales_order_number: str
     value: Decimal
     lines: List[JobWorkChallanLineOut]
     receipts: List[JobWorkReceiptOut]
@@ -114,6 +118,8 @@ def _challan_out(c, membership):
         'expected_return': c.expected_return, 'due_back': services.due_back(c), 'age_flag': services.age_flag(c),
         'from_warehouse': c.from_warehouse.name, 'vehicle_number': c.vehicle_number, 'notes': c.notes, 'status': c.status,
         'status_label': c.get_status_display(), 'cancel_reason': c.cancel_reason,
+        'job_id': c.job_id, 'job_number': c.job.number if c.job_id else '',
+        'sales_order_number': c.job.sales_order.number if c.job_id and c.job.sales_order_id else '',
         'value': sum((l.quantity * l.rate for l in lines), Decimal('0')).quantize(Decimal('0.01')),
         'lines': [{'id': l.pk, 'item_id': l.item_id, 'item_code': l.item.code, 'item_name': l.item.name, 'unit': l.item.unit,
                    'quantity': l.quantity, 'rate': l.rate, 'returned_quantity': l.returned_quantity,
@@ -135,14 +141,14 @@ def _member(request, write=False):
 
 
 def _challan(membership, challan_id):
-    return get_object_or_404(Challan.objects.select_related('job_worker', 'from_warehouse'), pk=challan_id, company=membership.company)
+    return get_object_or_404(Challan.objects.select_related('job_worker', 'from_warehouse', 'job__sales_order'), pk=challan_id, company=membership.company)
 
 
 @router.get('/job-work', response=List[JobWorkChallanOut])
 def list_challans(request, status: str = ''):
     """status: 'open' (with the job worker), or a status, or '' for all."""
     membership = _member(request)
-    challans = Challan.objects.filter(company=membership.company).select_related('job_worker', 'from_warehouse')
+    challans = Challan.objects.filter(company=membership.company).select_related('job_worker', 'from_warehouse', 'job__sales_order')
     if status == 'open':
         challans = challans.filter(status__in=[Challan.Status.OPEN, Challan.Status.PARTLY])
     elif status:

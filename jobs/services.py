@@ -36,11 +36,13 @@ from inventory.models import Item
 from plans import erp
 from purchase.services import _decimal, next_number
 
-from .models import Job, JobCost, JobLine
+from .models import Job, JobCost, JobCostOperation, JobLine
 
 ZERO = Decimal('0')
 CENT = Decimal('0.01')
 MAX_LINES = 200
+MAX_OPERATIONS = 30
+MAX_PROCESSES = 200
 REPORT_LIMIT = 2000
 COST_KINDS = list(JobCost.Kind.values) + ['production']
 
@@ -180,8 +182,119 @@ def add_cost(membership, job, data, cost=None):
     cost.production_hours = _num(data.get('production_hours'), 'the production hours')
     cost.non_production_hours = _num(data.get('non_production_hours'), 'the non-production hours')
     cost.weight_kg = _num(data.get('weight_kg'), 'the weight')
+    _asset(company, cost, data)
+    _received(company, cost, data)
+    operations = _operations(company, data) if data.get('operations') is not None else None
+    if operations:
+        cost.production_hours = sum((o.production_hours for o in operations), ZERO)
+        cost.non_production_hours = sum((o.non_production_hours for o in operations), ZERO)
     cost.save()
+    if operations is not None:
+        cost.operations.all().delete()
+        for o in operations:
+            o.cost = cost
+        JobCostOperation.objects.bulk_create(operations)
     return cost
+
+
+def _asset(company, cost, data):
+    """Asset utilization: the tool or asset used, from Items, and whether it comes back.
+    An update that leaves them out keeps them."""
+    if cost.pk and 'item_id' not in data and 'returnable' not in data:
+        return
+    cost.item, cost.returnable = None, False
+    if data.get('item_id'):
+        cost.item = Item.objects.filter(company=company, pk=data['item_id']).first()
+        if cost.item is None:
+            raise JobError("Choose one of your items.")
+    if cost.kind == JobCost.Kind.ASSET:
+        cost.returnable = bool(data.get('returnable'))
+        if not cost.description and cost.item:
+            cost.description = cost.item.name[:255]
+
+
+def _received(company, cost, data):
+    """How a vendor's invoice came in (Settings → Names and sources). An update that leaves it out keeps it."""
+    from organizations import naming
+    if cost.pk and 'received_via_id' not in data and 'received_from' not in data:
+        return
+    try:
+        cost.received_via = naming.channel_for(company, data.get('received_via_id'))
+    except naming.NamingError as exc:
+        raise JobError(str(exc))
+    cost.received_from = ' '.join((data.get('received_from') or '').split())[:200]
+
+
+def _operations(company, data):
+    from production.models import Process
+    rows = data.get('operations') or []
+    if len(rows) > MAX_OPERATIONS:
+        raise JobError(f"Up to {MAX_OPERATIONS} operations can be added to one invoice.")
+    processes = {p.pk: p for p in Process.objects.filter(company=company, pk__in=[r.get('process_id') for r in rows])}
+    out = []
+    for n, row in enumerate(rows, start=1):
+        process = processes.get(row.get('process_id'))
+        if process is None:
+            raise JobError(f"Operation {n}: choose one of your processes.")
+        out.append(JobCostOperation(
+            process=process, quantity=_num(row.get('quantity'), 'the quantity'),
+            production_hours=_num(row.get('production_hours') or 0, 'the production hours', False),
+            non_production_hours=_num(row.get('non_production_hours') or 0, 'the non-production hours', False)))
+    return out
+
+
+def attach_document(membership, job, cost, upload):
+    """The vendor's invoice (PDF or scan) kept on its cost line."""
+    from django.core.exceptions import ValidationError
+    from core.validators import validate_upload
+    _require(membership.company)
+    _locked_job(job)
+    try:
+        validate_upload(upload)
+    except ValidationError as exc:
+        raise JobError(' '.join(exc.messages))
+    if cost.document:
+        cost.document.delete(save=False)
+    cost.document, cost.document_name = upload, (upload.name or 'Invoice')[:255]
+    cost.save(update_fields=['document', 'document_name'])
+    return cost
+
+
+def remove_document(membership, job, cost):
+    _require(membership.company)
+    _locked_job(job)
+    if cost.document:
+        cost.document.delete(save=False)
+    cost.document, cost.document_name = '', ''
+    cost.save(update_fields=['document', 'document_name'])
+    return cost
+
+
+# --- Processes (operations and their hourly rates) -------------------------------------------
+
+def processes(company, active_only=False):
+    from production.models import Process
+    rows = Process.objects.filter(company=company)
+    return rows.filter(is_active=True) if active_only else rows
+
+
+def save_process(membership, process, data):
+    from production.models import Process
+    company = membership.company
+    _require(company)
+    name = ' '.join((data.get('name') or '').split())[:80]
+    if not name:
+        raise JobError("Name the process, e.g. CNC turning.")
+    if Process.objects.filter(company=company, name__iexact=name).exclude(pk=process.pk).exists():
+        raise JobError(f"You already have a process called {name}.")
+    if process.pk is None and Process.objects.filter(company=company).count() >= MAX_PROCESSES:
+        raise JobError(f"Up to {MAX_PROCESSES} processes can be kept.")
+    process.company, process.name = company, name
+    process.rate_per_hour = _num(data.get('rate_per_hour'), 'the rate per hour')
+    if data.get('is_active') is not None:
+        process.is_active = bool(data['is_active'])
+    process.save()
+    return process
 
 
 @transaction.atomic

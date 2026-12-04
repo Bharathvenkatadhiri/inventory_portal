@@ -5,7 +5,7 @@ import { useState } from "react";
 import { PdfButton } from "../../components/PdfButton";
 import { Badge, Card, Empty, ErrorText, Field, Loading, Modal, Notice, PageHeader } from "../../components/ui";
 import { day, quantity, rupees } from "../../lib/format";
-import { useWritable } from "../../lib/session";
+import { useCan, useWritable } from "../../lib/session";
 import { useItems, useWarehouses } from "../inventory/InventoryLayout";
 import { ReasonModal, StatusBadge, todayIso } from "../purchase/PurchaseLayout";
 import { batchText } from "../inventory/batches";
@@ -62,7 +62,7 @@ export function JobWorkPage() {
               {(challans.data ?? []).map((c) => (
                 <tr key={c.id} className="cursor-pointer hover:bg-gray-50" onClick={() => setOpenId(c.id)}>
                   <td className="table-cell"><button type="button" className="font-semibold text-navy-900 hover:underline">{c.number}</button><p className="text-xs text-gray-500">{day(c.challan_date)} · {rupees(c.value)}</p></td>
-                  <td className="table-cell text-sm">{c.job_worker.name}<p className="text-xs text-gray-500">{c.process}</p></td>
+                  <td className="table-cell text-sm">{c.job_worker.name}<p className="text-xs text-gray-500">{c.process}{c.sales_order_number ? ` · for ${c.sales_order_number}` : c.job_number ? ` · for ${c.job_number}` : ""}</p></td>
                   <td className="table-cell text-sm">{c.lines.filter((l) => Number(l.pending_quantity) > 0).map((l) => <p key={l.id}>{quantity(l.pending_quantity, l.unit)} {l.item_name}</p>)}</td>
                   <td className="table-cell text-sm">
                     {day(c.due_back)}
@@ -90,8 +90,17 @@ function refreshAll(queryClient: ReturnType<typeof useQueryClient>) {
 type Line = { key: number; item_id: number | null; quantity: string };
 let nextKey = 1;
 
-function SendForm({ onClose }: { onClose: () => void }) {
+/** Goods out to a job worker; from a sales order, the work is for that order's job. */
+export function SendForm({ onClose, jobId: forJob = null, onSent }: { onClose: () => void; jobId?: number | null; onSent?: () => void }) {
   const queryClient = useQueryClient();
+  const can = useCan();
+  const jobs = useQuery({
+    queryKey: ["jobs", ""],
+    enabled: can("job.manage"),
+    queryFn: async () => unwrap(await api.GET("/api/v1/jobs")),
+  });
+  const openJobs = (jobs.data ?? []).filter((j) => j.id === forJob || !["completed", "cancelled"].includes(j.status));
+  const [jobId, setJobId] = useState<number | null>(forJob);
   const workers = useQuery({ queryKey: ["purchase-suppliers"], queryFn: async () => unwrap(await api.GET("/api/v1/purchase/suppliers")) });
   const items = useItems();
   const warehouses = useWarehouses();
@@ -109,9 +118,9 @@ function SendForm({ onClose }: { onClose: () => void }) {
   const save = useMutation({
     mutationFn: async () => unwrap(await api.POST("/api/v1/job-work", {
       body: { job_worker_id: workerId!, process, from_warehouse_id: source!, challan_date: sentOn, expected_return: returnBy || null,
-              vehicle_number: vehicle, notes: "", lines: lines.filter((l) => l.item_id).map((l) => ({ item_id: l.item_id!, quantity: l.quantity, batches: [] })) },
+              vehicle_number: vehicle, notes: "", job_id: jobId, lines: lines.filter((l) => l.item_id).map((l) => ({ item_id: l.item_id!, quantity: l.quantity, batches: [] })) },
     })),
-    onSuccess: () => { refreshAll(queryClient); onClose(); },
+    onSuccess: () => { refreshAll(queryClient); onSent?.(); onClose(); },
   });
   return (
     <Modal wide title="Send for job work" onClose={onClose} footer={
@@ -142,6 +151,16 @@ function SendForm({ onClose }: { onClose: () => void }) {
             <Field label="Vehicle">{(id) => <input id={id} className="field-input uppercase" maxLength={20} value={vehicle} onChange={(e) => setVehicle(e.target.value)} />}</Field>
             <Field label="Sent on">{(id) => <input id={id} type="date" className="field-input" value={sentOn} max={todayIso()} onChange={(e) => setSentOn(e.target.value)} />}</Field>
             <Field label="Expected back">{(id) => <input id={id} type="date" className="field-input" value={returnBy} onChange={(e) => setReturnBy(e.target.value)} />}</Field>
+            {openJobs.length ? (
+              <Field label="For order" hint="The customer order (job) the work is for. The challan shows on its sales order.">
+                {(id) => (
+                  <select id={id} className="field-input" value={jobId ?? ""} onChange={(e) => setJobId(e.target.value ? Number(e.target.value) : null)}>
+                    <option value="">Not for one order</option>
+                    {openJobs.map((j) => <option key={j.id} value={j.id}>{j.number} · {j.title}</option>)}
+                  </select>
+                )}
+              </Field>
+            ) : null}
           </div>
           <table className="w-full">
             <thead className="border-b border-gray-100"><tr><th scope="col" className="table-head">Item</th><th scope="col" className="table-head w-40">Quantity</th><th scope="col" className="table-head w-10"><span className="sr-only">Remove</span></th></tr></thead>

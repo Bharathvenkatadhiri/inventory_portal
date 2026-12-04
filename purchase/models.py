@@ -93,6 +93,8 @@ class PurchaseOrderLine(models.Model):
     tax_amount = models.DecimalField(**MONEY)
     # Kept by purchase.services.post_receipt.
     received_quantity = models.DecimalField(max_digits=14, decimal_places=3, default=0)
+    # For part: the customer's part (on the order's job) this line is bought for.
+    job_line = models.ForeignKey('jobs.JobLine', on_delete=models.SET_NULL, null=True, blank=True, related_name='purchase_lines')
 
     class Meta:
         ordering = ['order', 'position', 'id']

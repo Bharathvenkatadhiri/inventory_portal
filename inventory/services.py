@@ -47,12 +47,12 @@ def save_item(company, user, item, data):
     item.hsn_code = (item.hsn_code or '').replace(' ', '')
     if not item.code or not item.name:
         raise InventoryError("Enter the item's code and name.")
-    if item.pk and item.kind == Item.Kind.SERVICE and item.stock_entries.exists():
-        raise InventoryError("This item has stock, so it can't become a service.")
+    if item.pk and not item.tracks_stock and item.stock_entries.exists():
+        raise InventoryError(f"This item has stock, so it can't become {'a service' if item.kind == Item.Kind.SERVICE else 'an asset'}.")
     item.tracking = item.tracking or 'none'
     if item.tracking not in batches.TRACKING:
         raise InventoryError("Choose how the item is tracked: not tracked, by batch or by serial number.")
-    if item.kind == Item.Kind.SERVICE:
+    if not item.tracks_stock:  # services and assets
         item.tracking = 'none'
     if item.tracking != was_tracking:
         if item.tracking != 'none' and not batches.available(company):

@@ -96,8 +96,14 @@ def send(membership, data):
             raise JobWorkError(f"{item.name}: only {on_hand.normalize():f} {item.unit} in {source.name}.")
         wanted.append((item, quantity, inventory.average_cost(company, item, source), row.get('batches') or []))
 
+    job = None
+    if data.get('job_id'):
+        from jobs.models import Job
+        job = Job.objects.filter(company=company, pk=data['job_id']).exclude(status=Job.Status.CANCELLED).first()
+        if job is None:
+            raise JobWorkError("Choose one of your open jobs.")
     challan = Challan.objects.create(
-        company=company, number=next_number(company, 'erp_jw', 'JW', day), job_worker=worker, challan_date=day,
+        company=company, number=next_number(company, 'erp_jw', 'JW', day), job_worker=worker, challan_date=day, job=job,
         process=process[:120], expected_return=data.get('expected_return'), from_warehouse=source,
         vehicle_number=(data.get('vehicle_number') or '').strip().upper()[:20], notes=(data.get('notes') or '').strip()[:300],
         created_by=membership.user,

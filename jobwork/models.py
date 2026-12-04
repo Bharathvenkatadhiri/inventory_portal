@@ -25,6 +25,8 @@ class JobWorkChallan(models.Model):
     notes = models.CharField(max_length=300, blank=True)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.OPEN)
     cancel_reason = models.CharField(max_length=300, blank=True)
+    # The customer order (its job) the work is for; shown on that sales order.
+    job = models.ForeignKey('jobs.Job', on_delete=models.SET_NULL, null=True, blank=True, related_name='challans')
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name='+')
     created_at = models.DateTimeField(auto_now_add=True)
 

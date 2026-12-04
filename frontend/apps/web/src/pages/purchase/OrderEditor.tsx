@@ -9,9 +9,9 @@ import { useCan } from "../../lib/session";
 import { useItems, useWarehouses } from "../inventory/InventoryLayout";
 import { orderKey, todayIso, useOrder } from "./PurchaseLayout";
 
-type Line = { key: number; item_id: number | null; quantity: string; rate: string; gst_rate: string; description: string };
+type Line = { key: number; item_id: number | null; quantity: string; rate: string; gst_rate: string; description: string; job_line_id: number | null };
 let nextKey = 1;
-const blankLine = (): Line => ({ key: nextKey++, item_id: null, quantity: "", rate: "", gst_rate: "", description: "" });
+const blankLine = (): Line => ({ key: nextKey++, item_id: null, quantity: "", rate: "", gst_rate: "", description: "", job_line_id: null });
 
 /** New order (/purchase/orders/new) or editing a draft (/purchase/orders/:id/edit). */
 export function OrderEditor() {
@@ -54,10 +54,17 @@ function OrderForm({ order }: { order: Order | null }) {
   const [notes, setNotes] = useState(order?.notes ?? "");
   const [jobId, setJobId] = useState<number | null>(order?.job_id ?? null);
   // Open jobs, and the order's own job whatever its state now (so saving the draft keeps it).
-  const openJobs = (jobs.data ?? []).filter((j) => j.id === order?.job_id || j.status === "open" || j.status === "in_progress");
+  const openJobs = (jobs.data ?? []).filter((j) => j.id === order?.job_id || !["completed", "cancelled"].includes(j.status));
+  // For part: the parts on the chosen job.
+  const job = useQuery({
+    queryKey: ["job", jobId],
+    enabled: jobId !== null,
+    queryFn: async () => unwrap(await api.GET("/api/v1/jobs/{job_id}", { params: { path: { job_id: jobId! } } })),
+  });
+  const parts = jobId !== null ? job.data?.lines ?? [] : [];
   const [lines, setLines] = useState<Line[]>(
     order
-      ? order.lines.map((l) => ({ key: nextKey++, item_id: l.item_id, quantity: String(Number(l.quantity)), rate: String(Number(l.rate)), gst_rate: String(Number(l.gst_rate)), description: l.description }))
+      ? order.lines.map((l) => ({ key: nextKey++, item_id: l.item_id, quantity: String(Number(l.quantity)), rate: String(Number(l.rate)), gst_rate: String(Number(l.gst_rate)), description: l.description, job_line_id: l.job_line_id ?? null }))
       : [blankLine()],
   );
 
@@ -98,6 +105,7 @@ function OrderForm({ order }: { order: Order | null }) {
         job_id: jobId,
         lines: lines.filter((l) => l.item_id !== null).map((l) => ({
           item_id: l.item_id!, quantity: l.quantity, rate: l.rate === "" ? null : l.rate, gst_rate: l.gst_rate === "" ? null : l.gst_rate, description: l.description,
+          job_line_id: jobId !== null ? l.job_line_id : null,
         })),
       };
       return order
@@ -188,6 +196,13 @@ function OrderForm({ order }: { order: Order | null }) {
                     </select>
                     <input className="field-input mt-1 text-xs" placeholder="Note for the supplier (optional)" aria-label={`Note, line ${index + 1}`}
                       value={l.description} onChange={(e) => setLine(l.key, { description: e.target.value })} maxLength={200} />
+                    {parts.length ? (
+                      <select className="field-input mt-1 text-xs" aria-label={`For part, line ${index + 1}`} value={l.job_line_id ?? ""}
+                        onChange={(e) => setLine(l.key, { job_line_id: e.target.value ? Number(e.target.value) : null })}>
+                        <option value="">For the whole job</option>
+                        {parts.map((p) => <option key={p.id} value={p.id}>For part: {p.item_code ? `${p.item_code} · ` : ""}{p.description}</option>)}
+                      </select>
+                    ) : null}
                   </td>
                   <td className="table-cell">
                     <div className="flex items-center gap-1">

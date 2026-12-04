@@ -59,6 +59,13 @@ class JobLine(models.Model):
         return self.quantity * self.unit_price
 
 
+def document_path(instance, filename):
+    """A random name: the file is only downloaded through the API (document_name keeps the original)."""
+    import os
+    import uuid
+    return f"jobs/costs/{uuid.uuid4().hex}{os.path.splitext(filename)[1].lower()[:10]}"
+
+
 class JobCost(models.Model):
     """One cost charged to a job: a vendor's bill line, material, our own
     hours or an asset bought for it, entered by hand or imported. Amounts
@@ -86,8 +93,32 @@ class JobCost(models.Model):
     non_production_hours = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     weight_kg = models.DecimalField(**QUANTITY, null=True, blank=True)
     source = models.CharField(max_length=80, blank=True)
+    # Asset utilization: the tool or asset (an item) used on the job, and whether it comes back.
+    item = models.ForeignKey('inventory.Item', on_delete=models.PROTECT, null=True, blank=True, related_name='+')
+    returnable = models.BooleanField(default=False)
+    # Vendor invoices: how the invoice came in, and the invoice itself.
+    received_via = models.ForeignKey('organizations.Channel', on_delete=models.PROTECT, null=True, blank=True, related_name='+')
+    received_from = models.CharField(max_length=200, blank=True)
+    document = models.FileField(upload_to=document_path, blank=True)
+    document_name = models.CharField(max_length=255, blank=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name='+')
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ['job', 'cost_date', 'id']
+
+
+class JobCostOperation(models.Model):
+    """An operation on a vendor invoice transaction (Salesforce's
+    Production_Operation_Detail): the process, how many parts, and the hours.
+    The cost's hours are their totals."""
+    cost = models.ForeignKey(JobCost, on_delete=models.CASCADE, related_name='operations')
+    process = models.ForeignKey('production.Process', on_delete=models.PROTECT, related_name='+')
+    quantity = models.DecimalField(**QUANTITY, null=True, blank=True)
+    production_hours = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    non_production_hours = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+
+    class Meta:
+        ordering = ['cost', 'id']
+        constraints = [models.CheckConstraint(condition=models.Q(production_hours__gte=0, non_production_hours__gte=0),
+                                              name='job_cost_operation_hours')]

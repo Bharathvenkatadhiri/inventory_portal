@@ -7093,6 +7093,62 @@
         "title": "JobCancelIn",
         "type": "object"
       },
+      "JobChallanOut": {
+        "properties": {
+          "challan_date": {
+            "format": "date",
+            "title": "Challan Date",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "job_worker": {
+            "title": "Job Worker",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          },
+          "process": {
+            "title": "Process",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "status_label": {
+            "title": "Status Label",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "challan_date",
+          "job_worker",
+          "process",
+          "status",
+          "status_label",
+          "value"
+        ],
+        "title": "JobChallanOut",
+        "type": "object"
+      },
       "JobCompleteIn": {
         "properties": {
           "action_taken": {
@@ -7220,6 +7276,17 @@
             "default": "0",
             "title": "Gst Amount"
           },
+          "item_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Id"
+          },
           "kind": {
             "title": "Kind",
             "type": "string"
@@ -7249,6 +7316,20 @@
             ],
             "title": "Non Production Hours"
           },
+          "operations": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/JobCostOperationIn"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operations"
+          },
           "production_hours": {
             "anyOf": [
               {
@@ -7263,10 +7344,31 @@
             ],
             "title": "Production Hours"
           },
+          "received_from": {
+            "default": "",
+            "title": "Received From",
+            "type": "string"
+          },
+          "received_via_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Received Via Id"
+          },
           "reference": {
             "default": "",
             "title": "Reference",
             "type": "string"
+          },
+          "returnable": {
+            "default": false,
+            "title": "Returnable",
+            "type": "boolean"
           },
           "vendor_id": {
             "anyOf": [
@@ -7301,6 +7403,119 @@
         "title": "JobCostIn",
         "type": "object"
       },
+      "JobCostOperationIn": {
+        "properties": {
+          "non_production_hours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "0",
+            "title": "Non Production Hours"
+          },
+          "process_id": {
+            "title": "Process Id",
+            "type": "integer"
+          },
+          "production_hours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "0",
+            "title": "Production Hours"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          }
+        },
+        "required": [
+          "process_id"
+        ],
+        "title": "JobCostOperationIn",
+        "type": "object"
+      },
+      "JobCostOperationOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "non_production_hours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Non Production Hours"
+          },
+          "process": {
+            "title": "Process",
+            "type": "string"
+          },
+          "process_id": {
+            "title": "Process Id",
+            "type": "integer"
+          },
+          "production_hours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Production Hours"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          }
+        },
+        "required": [
+          "id",
+          "process_id",
+          "process",
+          "quantity",
+          "production_hours",
+          "non_production_hours"
+        ],
+        "title": "JobCostOperationOut",
+        "type": "object"
+      },
       "JobCostOut": {
         "properties": {
           "amount": {
@@ -7323,6 +7538,14 @@
             "title": "Description",
             "type": "string"
           },
+          "document_name": {
+            "title": "Document Name",
+            "type": "string"
+          },
+          "document_url": {
+            "title": "Document Url",
+            "type": "string"
+          },
           "gst_amount": {
             "anyOf": [
               {
@@ -7337,6 +7560,21 @@
           "id": {
             "title": "Id",
             "type": "integer"
+          },
+          "item": {
+            "title": "Item",
+            "type": "string"
+          },
+          "item_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Id"
           },
           "kind": {
             "title": "Kind",
@@ -7371,6 +7609,13 @@
             ],
             "title": "Non Production Hours"
           },
+          "operations": {
+            "items": {
+              "$ref": "#/components/schemas/JobCostOperationOut"
+            },
+            "title": "Operations",
+            "type": "array"
+          },
           "production_hours": {
             "anyOf": [
               {
@@ -7385,9 +7630,32 @@
             ],
             "title": "Production Hours"
           },
+          "received_from": {
+            "title": "Received From",
+            "type": "string"
+          },
+          "received_via": {
+            "title": "Received Via",
+            "type": "string"
+          },
+          "received_via_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Received Via Id"
+          },
           "reference": {
             "title": "Reference",
             "type": "string"
+          },
+          "returnable": {
+            "title": "Returnable",
+            "type": "boolean"
           },
           "source": {
             "title": "Source",
@@ -7426,7 +7694,16 @@
           "production_hours",
           "non_production_hours",
           "weight_kg",
-          "source"
+          "source",
+          "item_id",
+          "item",
+          "returnable",
+          "received_via_id",
+          "received_via",
+          "received_from",
+          "document_name",
+          "document_url",
+          "operations"
         ],
         "title": "JobCostOut",
         "type": "object"
@@ -7859,6 +8136,13 @@
             "title": "Bills",
             "type": "array"
           },
+          "challans": {
+            "items": {
+              "$ref": "#/components/schemas/JobChallanOut"
+            },
+            "title": "Challans",
+            "type": "array"
+          },
           "cost": {
             "anyOf": [
               {
@@ -8073,7 +8357,8 @@
           "costs",
           "bills",
           "production",
-          "work_orders"
+          "work_orders",
+          "challans"
         ],
         "title": "JobOut",
         "type": "object"
@@ -8442,6 +8727,17 @@
             "title": "From Warehouse Id",
             "type": "integer"
           },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
           "job_worker_id": {
             "title": "Job Worker Id",
             "type": "integer"
@@ -8622,6 +8918,21 @@
             "title": "Id",
             "type": "integer"
           },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "job_number": {
+            "title": "Job Number",
+            "type": "string"
+          },
           "job_worker": {
             "$ref": "#/components/schemas/PartyOut"
           },
@@ -8650,6 +8961,10 @@
             },
             "title": "Receipts",
             "type": "array"
+          },
+          "sales_order_number": {
+            "title": "Sales Order Number",
+            "type": "string"
           },
           "status": {
             "title": "Status",
@@ -8690,6 +9005,9 @@
           "status",
           "status_label",
           "cancel_reason",
+          "job_id",
+          "job_number",
+          "sales_order_number",
           "value",
           "lines",
           "receipts",
@@ -12527,6 +12845,17 @@
             "title": "Item Id",
             "type": "integer"
           },
+          "job_line_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Line Id"
+          },
           "quantity": {
             "anyOf": [
               {
@@ -12614,6 +12943,22 @@
           "item_name": {
             "title": "Item Name",
             "type": "string"
+          },
+          "job_line": {
+            "default": "",
+            "title": "Job Line",
+            "type": "string"
+          },
+          "job_line_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Line Id"
           },
           "quantity": {
             "anyOf": [
@@ -14659,6 +15004,82 @@
           "example"
         ],
         "title": "PoNamingOut",
+        "type": "object"
+      },
+      "ProcessIn": {
+        "properties": {
+          "is_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Active"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "rate_per_hour": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Per Hour"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "ProcessIn",
+        "type": "object"
+      },
+      "ProcessOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "rate_per_hour": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Per Hour"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "rate_per_hour",
+          "is_active"
+        ],
+        "title": "ProcessOut",
         "type": "object"
       },
       "ProgressOut": {
@@ -23850,6 +24271,155 @@
         ]
       }
     },
+    "/api/v1/jobs/{job_id}/costs/{cost_id}/document": {
+      "delete": {
+        "operationId": "jobs_api_remove_cost_document",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "cost_id",
+            "required": true,
+            "schema": {
+              "title": "Cost Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Remove Cost Document",
+        "tags": [
+          "jobs"
+        ]
+      },
+      "get": {
+        "operationId": "jobs_api_download_cost_document",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "cost_id",
+            "required": true,
+            "schema": {
+              "title": "Cost Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Download Cost Document",
+        "tags": [
+          "jobs"
+        ]
+      },
+      "post": {
+        "description": "The vendor's invoice, as it came in.",
+        "operationId": "jobs_api_attach_cost_document",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "cost_id",
+            "required": true,
+            "schema": {
+              "title": "Cost Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "format": "binary",
+                    "title": "File",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "file"
+                ],
+                "title": "FileParams",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Attach Cost Document",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
     "/api/v1/jobs/{job_id}/sales-order": {
       "post": {
         "description": "Links the job to its sales order, or unlinks it (no sales_order_id).",
@@ -27210,6 +27780,131 @@
         "summary": "Plans",
         "tags": [
           "public"
+        ]
+      }
+    },
+    "/api/v1/processes": {
+      "get": {
+        "description": "Operations (turning, grinding, plating...) and their hourly rates.",
+        "operationId": "jobs_api_list_processes",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "active",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Active",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProcessOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "List Processes",
+        "tags": [
+          "jobs"
+        ]
+      },
+      "post": {
+        "operationId": "jobs_api_add_process",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProcessIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProcessOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Add Process",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/api/v1/processes/{process_id}": {
+      "put": {
+        "operationId": "jobs_api_update_process",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "process_id",
+            "required": true,
+            "schema": {
+              "title": "Process Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProcessIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProcessOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Update Process",
+        "tags": [
+          "jobs"
         ]
       }
     },

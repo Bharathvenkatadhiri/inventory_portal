@@ -149,7 +149,21 @@ def _order_lines(company, rows):
             position=position, item=item, description=(row.get('description') or '').strip()[:200],
             quantity=quantity, unit=item.unit, rate=rate, gst_rate=gst_rate,
         ))
+        lines[-1].wanted_job_line = row.get('job_line_id')
     return lines
+
+
+def _for_parts(lines, job):
+    """For part: each line can name a part on the order's job."""
+    parts = {l.pk: l for l in job.lines.all()} if job else {}
+    for position, line in enumerate(lines, start=1):
+        wanted = getattr(line, 'wanted_job_line', None)
+        line.job_line = None
+        if wanted:
+            line.job_line = parts.get(wanted)
+            if line.job_line is None:
+                raise PurchaseError(f"Line {position}: choose a part on the order's job"
+                                    + ("." if job else ", after choosing the job."))
 
 
 @transaction.atomic
@@ -187,6 +201,7 @@ def save_order(membership, order, data):
             if job is None:
                 raise PurchaseError("Choose one of your open jobs.")
 
+    _for_parts(lines, job)
     order.company, order.supplier, order.ship_to, order.job = company, supplier, warehouse, job
     order.order_date, order.expected_date = order_date, expected
     terms = data.get('payment_terms_days')
