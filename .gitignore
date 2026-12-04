@@ -161,3 +161,11 @@ nginx/ssl/
 
 # Office lock files (created while a document is open)
 ~$*
+
+# Salesforce schema work, kept local until the ERP enhancement plan is approved
+salesforce_schema.json
+salesforce_schema.html
+inventory/salesforce.py
+inventory/salesforce_report.py
+inventory/test_salesforce.py
+inventory/management/commands/import_salesforce.py
