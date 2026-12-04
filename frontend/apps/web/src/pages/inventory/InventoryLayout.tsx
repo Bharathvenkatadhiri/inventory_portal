@@ -2,13 +2,14 @@ import { api, unwrap } from "@makesetu/api";
 import { useQuery } from "@tanstack/react-query";
 import { Link, Outlet } from "@tanstack/react-router";
 
+import { TabHints } from "../../components/TabHints";
 import { useActive, useCan } from "../../lib/session";
 
 const TABS = [
-  { to: "/inventory/items", label: "Items" },
-  { to: "/inventory/warehouses", label: "Warehouses" },
-  { to: "/inventory/stock", label: "Stock", needs: "stock.view" },
-  { to: "/inventory/batches", label: "Batches", needs: "stock.view", feature: "batch_serial" },
+  { to: "/inventory/items", label: "Items", hint: "The master list of parts, raw materials, tools and services. Purchase orders, sales orders and jobs all pick their lines from here." },
+  { to: "/inventory/warehouses", label: "Warehouses", hint: "Stores, godowns and the shop floor: anywhere stock is kept." },
+  { to: "/inventory/stock", label: "Stock", needs: "stock.view", hint: "What's on hand now. Goods receipts (Purchase) add to it; dispatches (Sales) and production take from it." },
+  { to: "/inventory/batches", label: "Batches", needs: "stock.view", feature: "batch_serial", hint: "Items tracked by batch or serial number, and where each batch came from and went." },
 ] as const;
 
 export function InventoryLayout() {
@@ -28,6 +29,7 @@ export function InventoryLayout() {
           </Link>
         ))}
       </nav>
+      <TabHints tabs={TABS} />
       <Outlet />
     </div>
   );

@@ -3,17 +3,26 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, Outlet } from "@tanstack/react-router";
 import { useState } from "react";
 
+import { TabHints } from "../../components/TabHints";
 import { Badge, ErrorText, Field, Modal } from "../../components/ui";
 import { rupees } from "../../lib/format";
 
 const TABS = [
-  { to: "/purchase/rfqs", label: "RFQs" },
-  { to: "/purchase/quotations-received", label: "Quotations received" },
-  { to: "/purchase/orders", label: "Purchase orders" },
-  { to: "/purchase/receipts", label: "Goods receipts" },
-  { to: "/purchase/bills", label: "Bills" },
-  { to: "/purchase/notes", label: "Supplier notes" },
-  { to: "/purchase/rfq-report", label: "RFQ report" },
+  { to: "/purchase/rfqs", label: "RFQs", hint: "Buying, step 1 (optional): ask suppliers what they'd charge. Awarding an RFQ drafts the purchase orders for you." },
+  { to: "/purchase/quotations-received", label: "Quotations received", hint: "Prices suppliers offered you on MakeSetu. Accept the one you want; the supplier then raises the order. Quotations you send to customers are under Sales → Quotations." },
+  { to: "/purchase/orders", label: "Purchase orders", hint: "Orders YOUR company sends to suppliers, to buy material or get work done. Got a PO from a customer by email or phone? That's a sale: enter it under Sales → Sales orders." },
+  { to: "/purchase/receipts", label: "Goods receipts", hint: "What suppliers delivered against your purchase orders (GRN). Receiving adds the goods to stock. Receive from the purchase order page." },
+  { to: "/purchase/bills", label: "Bills", hint: "The supplier's invoice to you. Bills are what you owe: they feed Accounts → Payables, TDS and MSME. Your invoices to customers are under Sales → Invoices." },
+  { to: "/purchase/notes", label: "Supplier notes", hint: "Credit or debit notes from a supplier against their bill: returns, short supply or rate corrections." },
+  { to: "/purchase/rfq-report", label: "RFQ report", hint: "How your RFQs went: quotes received, what you awarded, and what comparing quotes saved." },
+] as const;
+
+const FLOW = [
+  { to: "/purchase/rfqs", label: "RFQ" },
+  { to: "/purchase/orders", label: "Purchase order" },
+  { to: "/purchase/receipts", label: "Goods receipt" },
+  { to: "/purchase/bills", label: "Bill" },
+  { to: "/accounts/payables", label: "Pay the supplier" },
 ] as const;
 
 export function PurchaseLayout() {
@@ -31,6 +40,7 @@ export function PurchaseLayout() {
           </Link>
         ))}
       </nav>
+      <TabHints tabs={TABS} flow={FLOW} flowLabel="Buying from a supplier" />
       <Outlet />
     </div>
   );

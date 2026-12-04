@@ -1,15 +1,16 @@
 import { Link, Outlet } from "@tanstack/react-router";
 
+import { TabHints } from "../../components/TabHints";
 import { useActive, useCan } from "../../lib/session";
 
 const TABS = [
-  { to: "/accounts/receivables", label: "Receivables", side: "selling" },
-  { to: "/accounts/payables", label: "Payables", side: "buying" },
-  { to: "/accounts/payments", label: "Payments" },
-  { to: "/accounts/tds", label: "TDS", side: "buying" },
-  { to: "/accounts/msme", label: "MSME", side: "buying" },
-  { to: "/accounts/gst-portal", label: "E-invoice & EWB" },
-  { to: "/accounts/gst-returns", label: "GST returns", needs: "ledger.view" },
+  { to: "/accounts/receivables", label: "Receivables", side: "selling", hint: "Money customers owe you, from your sales invoices (Sales → Invoices)." },
+  { to: "/accounts/payables", label: "Payables", side: "buying", hint: "Money you owe suppliers, from their bills (Purchase → Bills)." },
+  { to: "/accounts/payments", label: "Payments", hint: "Money in from customers and out to suppliers. Record a payment from Receivables or Payables." },
+  { to: "/accounts/tds", label: "TDS", side: "buying", hint: "Tax you deduct when paying suppliers, worked out on each bill, and what's due to the government." },
+  { to: "/accounts/msme", label: "MSME", side: "buying", hint: "Bills from micro and small suppliers that must be paid within 45 days at most." },
+  { to: "/accounts/gst-portal", label: "E-invoice & EWB", hint: "E-invoices (IRN) for your sales invoices and e-way bills for goods on the move." },
+  { to: "/accounts/gst-returns", label: "GST returns", needs: "ledger.view", hint: "GSTR-1 and GSTR-3B for a month, from your invoices, notes and bills." },
 ] as const;
 
 export function AccountsLayout() {
@@ -30,6 +31,7 @@ export function AccountsLayout() {
           </Link>
         ))}
       </nav>
+      <TabHints tabs={TABS} />
       <Outlet />
     </div>
   );

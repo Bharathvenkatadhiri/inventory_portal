@@ -1,16 +1,17 @@
 import { Link, Outlet } from "@tanstack/react-router";
 
+import { TabHints } from "../../components/TabHints";
 import { useCan } from "../../lib/session";
 
 const TABS = [
-  { to: "/settings/company", label: "Company" },
-  { to: "/settings/marketplace", label: "Marketplace profile" },
-  { to: "/settings/people", label: "People" },
-  { to: "/settings/roles", label: "Roles" },
-  { to: "/settings/teams", label: "Teams" },
-  { to: "/settings/billing", label: "Billing", needs: "billing.manage" },
-  { to: "/settings/approvals", label: "Approvals", needs: "org.manage" },
-  { to: "/settings/audit", label: "Audit log", needs: "audit.view" },
+  { to: "/settings/company", label: "Company", hint: "Your company's name, GST registration and address, printed on every document." },
+  { to: "/settings/marketplace", label: "Marketplace profile", hint: "How buyers and suppliers see your company on MakeSetu." },
+  { to: "/settings/people", label: "People", hint: "Everyone who can sign in to your company, each with a role." },
+  { to: "/settings/roles", label: "Roles", hint: "What each role can see and do." },
+  { to: "/settings/teams", label: "Teams", hint: "Departments such as Purchase, Store or QC, for approvals, alerts and reports." },
+  { to: "/settings/billing", label: "Billing", needs: "billing.manage", hint: "Your MakeSetu plan and what it costs." },
+  { to: "/settings/approvals", label: "Approvals", needs: "org.manage", hint: "Which documents need approval before they go out, and who approves them." },
+  { to: "/settings/audit", label: "Audit log", needs: "audit.view", hint: "Who changed what, and when. Entries can't be edited." },
 ] as const;
 
 export function SettingsLayout() {
@@ -29,6 +30,7 @@ export function SettingsLayout() {
           </Link>
         ))}
       </nav>
+      <TabHints tabs={TABS} />
       <Outlet />
     </div>
   );

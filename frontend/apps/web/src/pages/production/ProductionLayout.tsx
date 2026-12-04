@@ -1,16 +1,17 @@
 import { Link, Navigate, Outlet } from "@tanstack/react-router";
 
+import { TabHints } from "../../components/TabHints";
 import { useCan } from "../../lib/session";
 
 const TABS = [
-  { to: "/production/work-orders", label: "Work orders", needs: ["work_order.manage", "production.record"] },
-  { to: "/production/entries", label: "Production entries", needs: ["production.record"] },
-  { to: "/production/boms", label: "Bills of materials", needs: ["bom.manage", "production.record"] },
-  { to: "/production/job-work", label: "Job work", needs: ["job_work.manage"] },
-  { to: "/production/costing", label: "Costing", needs: ["costing.manage"] },
-  { to: "/production/mrp", label: "MRP", needs: ["mrp.plan"] },
-  { to: "/production/jobs", label: "Jobs", needs: ["job.manage"] },
-  { to: "/production/maintenance", label: "Maintenance", needs: ["maintenance.manage", "breakdown.report"] },
+  { to: "/production/work-orders", label: "Work orders", needs: ["work_order.manage", "production.record"], hint: "Plans to make items in your own factory: what, how many, by when. Not an order to a supplier (Purchase → Purchase orders) or from a customer (Sales → Sales orders)." },
+  { to: "/production/entries", label: "Production entries", needs: ["production.record"], hint: "Record what was made in-house. Materials come out of stock and the finished items go in." },
+  { to: "/production/boms", label: "Bills of materials", needs: ["bom.manage", "production.record"], hint: "The recipe for an item you make: which materials and parts, and how many of each." },
+  { to: "/production/job-work", label: "Job work", needs: ["job_work.manage"], hint: "Material you send to a vendor for processing (plating, heat treatment, machining) on a delivery challan. It stays your stock until it comes back." },
+  { to: "/production/costing", label: "Costing", needs: ["costing.manage"], hint: "Rates for labour, machines and overheads, added to the cost of what you make in-house." },
+  { to: "/production/mrp", label: "MRP", needs: ["mrp.plan"], hint: "What to buy and what to make, worked out from confirmed sales orders, stock and orders already open." },
+  { to: "/production/jobs", label: "Jobs", needs: ["job.manage"], hint: "The cost sheet of a customer's order: each sales order has one job with its parts, vendor invoices, material and labour, so you can see the margin." },
+  { to: "/production/maintenance", label: "Maintenance", needs: ["maintenance.manage", "breakdown.report"], hint: "Planned upkeep of machines, breakdowns, downtime and spares used." },
 ] as const;
 
 /** /production: the first tab this person can use. */
@@ -36,6 +37,7 @@ export function ProductionLayout() {
           </Link>
         ))}
       </nav>
+      <TabHints tabs={TABS} />
       <Outlet />
     </div>
   );

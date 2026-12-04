@@ -2,18 +2,27 @@ import { api, unwrap } from "@makesetu/api";
 import { useQuery } from "@tanstack/react-query";
 import { Link, Outlet } from "@tanstack/react-router";
 
+import { TabHints } from "../../components/TabHints";
 import { useCan } from "../../lib/session";
 
 const TABS = [
-  { to: "/sales/find-work", label: "Find work", needs: "marketplace.quote" },
-  { to: "/sales/rfqs-received", label: "RFQs received" },
-  { to: "/sales/quotations", label: "Quotations" },
-  { to: "/sales/orders-received", label: "Orders received" },
-  { to: "/sales/orders", label: "Sales orders" },
-  { to: "/sales/dispatches", label: "Dispatches" },
-  { to: "/sales/invoices", label: "Invoices" },
-  { to: "/sales/notes", label: "Credit / debit notes" },
-  { to: "/sales/quote-report", label: "Quote report" },
+  { to: "/sales/find-work", label: "Find work", needs: "marketplace.quote", hint: "RFQs buyers have put on the MakeSetu marketplace. Quote on one to win new customers." },
+  { to: "/sales/rfqs-received", label: "RFQs received", hint: "Customers asking YOU for a price. Reply with your rates; if they award you, their PO follows." },
+  { to: "/sales/quotations", label: "Quotations", hint: "Selling, step 1 (optional): prices you offer a customer. An accepted quotation becomes a sales order. Prices suppliers offer you are under Purchase → Quotations received." },
+  { to: "/sales/orders-received", label: "Orders received", hint: "POs customers sent you on MakeSetu. Accept one and it becomes a sales order. A PO that came by email or phone isn't here: enter it under Sales orders → New sales order." },
+  { to: "/sales/orders", label: "Sales orders", hint: "A customer's PO to YOUR company is a sales order. If it came by email or phone, enter it here with New sales order and put their PO number on it. Its job (Production → Jobs) tracks the cost and margin." },
+  { to: "/sales/dispatches", label: "Dispatches", hint: "Goods sent to customers on a delivery challan. Dispatching takes the goods out of stock. Dispatch from the sales order page." },
+  { to: "/sales/invoices", label: "Invoices", hint: "Your GST invoices to customers for what you dispatched. They're what customers owe you: Accounts → Receivables and GST returns. Suppliers' invoices to you are Purchase → Bills." },
+  { to: "/sales/notes", label: "Credit / debit notes", hint: "Corrections you issue against your own invoices: returns, discounts or rate changes." },
+  { to: "/sales/quote-report", label: "Quote report", hint: "How your quotes went: what you quoted, what you won, and how far off the winning rate you were." },
+] as const;
+
+const FLOW = [
+  { to: "/sales/quotations", label: "Quotation" },
+  { to: "/sales/orders", label: "Sales order (customer's PO)" },
+  { to: "/sales/dispatches", label: "Dispatch" },
+  { to: "/sales/invoices", label: "Invoice" },
+  { to: "/accounts/receivables", label: "Get paid" },
 ] as const;
 
 export function SalesLayout() {
@@ -32,6 +41,7 @@ export function SalesLayout() {
           </Link>
         ))}
       </nav>
+      <TabHints tabs={TABS} flow={FLOW} flowLabel="Selling to a customer" />
       <Outlet />
     </div>
   );
