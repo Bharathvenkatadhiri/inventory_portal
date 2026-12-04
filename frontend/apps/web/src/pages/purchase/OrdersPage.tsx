@@ -3,6 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
+import { SentViaFilter } from "../../components/SentVia";
+
 import { Card, Empty, ErrorText, Loading, PageHeader } from "../../components/ui";
 import { day, rupees } from "../../lib/format";
 import { useCan, useWritable } from "../../lib/session";
@@ -23,9 +25,12 @@ export function OrdersPage() {
   const writable = useWritable();
   const [status, setStatus] = useState("");
   const [q, setQ] = useState("");
+  const [sentVia, setSentVia] = useState("");
   const orders = useQuery({
-    queryKey: ["purchase-orders", status, q],
-    queryFn: async () => unwrap(await api.GET("/api/v1/purchase-orders", { params: { query: { status, q } } })),
+    queryKey: ["purchase-orders", status, q, sentVia],
+    queryFn: async () => unwrap(await api.GET("/api/v1/purchase-orders", {
+      params: { query: { status, q, sent_via_id: sentVia ? Number(sentVia) : undefined } },
+    })),
   });
 
   return (
@@ -41,6 +46,7 @@ export function OrdersPage() {
         <select className="field-input max-w-[220px]" aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)}>
           {FILTERS.map((f) => <option key={f.key} value={f.key}>{f.label}</option>)}
         </select>
+        <SentViaFilter value={sentVia} onChange={setSentVia} />
       </div>
       <Card className="overflow-x-auto p-0">
         {orders.isLoading ? (
@@ -48,7 +54,7 @@ export function OrdersPage() {
         ) : orders.error ? (
           <div className="p-5"><ErrorText error={orders.error} /></div>
         ) : (orders.data ?? []).length === 0 ? (
-          <div className="p-5"><Empty title={status || q ? "No orders match" : "No purchase orders yet"} /></div>
+          <div className="p-5"><Empty title={status || q || sentVia ? "No orders match" : "No purchase orders yet"} /></div>
         ) : (
           <table className="w-full min-w-[720px]">
             <thead className="border-b border-gray-100">
@@ -69,7 +75,7 @@ export function OrdersPage() {
                     </Link>
                     <p className="text-xs text-gray-500">{day(o.order_date)} · to {o.ship_to}</p>
                   </td>
-                  <td className="table-cell text-sm">{o.supplier.name}</td>
+                  <td className="table-cell text-sm">{o.supplier.name}{o.sent_via ? <p className="text-xs text-gray-500">Sent via {o.sent_via}</p> : null}</td>
                   <td className="table-cell">
                     <StatusBadge status={o.status} label={o.status_label} />
                     {o.supplier_on_network && ["issued", "partially_received"].includes(o.status) ? (

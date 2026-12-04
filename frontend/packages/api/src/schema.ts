@@ -787,6 +787,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/job-work/{challan_id}/sent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Record Challan Sent
+         * @description How the challan went to the job worker, and to whom (recorded only).
+         */
+        put: operations["jobwork_api_record_challan_sent"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/job-work/{document_id}/eway-bill": {
         parameters: {
             query?: never;
@@ -2638,6 +2658,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/purchase-orders/{order_id}/sent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Record Order Sent
+         * @description How the order went to the supplier, and to whom (recorded only).
+         */
+        put: operations["purchase_api_record_order_sent"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/purchase-orders/{order_id}/submit": {
         parameters: {
             query?: never;
@@ -3450,6 +3490,26 @@ export interface paths {
         put?: never;
         /** Post Invoice */
         post: operations["sales_api_post_invoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-invoices/{invoice_id}/sent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Record Invoice Sent
+         * @description How the invoice went to the customer, and to whom (recorded only).
+         */
+        put: operations["sales_api_record_invoice_sent"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6769,6 +6829,14 @@ export interface components {
             /** Round Off */
             round_off: number | string;
             seller: components["schemas"]["PartyOut"];
+            /** Sent At */
+            sent_at: string | null;
+            /** Sent To */
+            sent_to: string;
+            /** Sent Via */
+            sent_via: string;
+            /** Sent Via Id */
+            sent_via_id: number | null;
             /** Sgst */
             sgst: number | string;
             /** Ship To */
@@ -7492,6 +7560,14 @@ export interface components {
             receipts: components["schemas"]["JobWorkReceiptOut"][];
             /** Sales Order Number */
             sales_order_number: string;
+            /** Sent At */
+            sent_at: string | null;
+            /** Sent To */
+            sent_to: string;
+            /** Sent Via */
+            sent_via: string;
+            /** Sent Via Id */
+            sent_via_id: number | null;
             /** Status */
             status: string;
             /** Status Label */
@@ -8862,6 +8938,14 @@ export interface components {
             rejection_reason: string;
             /** Round Off */
             round_off: number | string;
+            /** Sent At */
+            sent_at: string | null;
+            /** Sent To */
+            sent_to: string;
+            /** Sent Via */
+            sent_via: string;
+            /** Sent Via Id */
+            sent_via_id: number | null;
             /** Sgst */
             sgst: number | string;
             /** Ship To */
@@ -8915,6 +8999,14 @@ export interface components {
             place_of_supply: string;
             /** Round Off */
             round_off: number | string;
+            /** Sent At */
+            sent_at: string | null;
+            /** Sent To */
+            sent_to: string;
+            /** Sent Via */
+            sent_via: string;
+            /** Sent Via Id */
+            sent_via_id: number | null;
             /** Sgst */
             sgst: number | string;
             /** Ship To */
@@ -9941,6 +10033,14 @@ export interface components {
             sales_order_id: number | null;
             /** Sales Order Number */
             sales_order_number: string;
+            /** Sent At */
+            sent_at: string | null;
+            /** Sent To */
+            sent_to: string;
+            /** Sent Via */
+            sent_via: string;
+            /** Sent Via Id */
+            sent_via_id: number | null;
             /** Sgst */
             sgst: number | string;
             /** Ship To */
@@ -10945,6 +11045,21 @@ export interface components {
             tax: number | string;
             /** Taxable */
             taxable: number | string;
+        };
+        /**
+         * SentIn
+         * @description How an outgoing document went (recorded only: nothing is sent). No sent_via_id: not recorded.
+         */
+        SentIn: {
+            /** Sent At */
+            sent_at?: string | null;
+            /**
+             * Sent To
+             * @default
+             */
+            sent_to: string;
+            /** Sent Via Id */
+            sent_via_id?: number | null;
         };
         /** ShipmentOut */
         ShipmentOut: {
@@ -12481,6 +12596,7 @@ export interface operations {
         parameters: {
             query?: {
                 status?: string;
+                sent_via_id?: number | null;
             };
             header?: never;
             path?: never;
@@ -12603,6 +12719,32 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["JobWorkReceiveIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobWorkChallanOut"];
+                };
+            };
+        };
+    };
+    jobwork_api_record_challan_sent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                challan_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SentIn"];
             };
         };
         responses: {
@@ -15505,6 +15647,7 @@ export interface operations {
             query?: {
                 status?: string;
                 q?: string;
+                sent_via_id?: number | null;
             };
             header?: never;
             path?: never;
@@ -15808,6 +15951,32 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ReasonIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+        };
+    };
+    purchase_api_record_order_sent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SentIn"];
             };
         };
         responses: {
@@ -16905,6 +17074,7 @@ export interface operations {
         parameters: {
             query?: {
                 status?: string;
+                sent_via_id?: number | null;
             };
             header?: never;
             path?: never;
@@ -17143,6 +17313,32 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceOut"];
+                };
+            };
+        };
+    };
+    sales_api_record_invoice_sent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SentIn"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {

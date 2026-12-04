@@ -609,6 +609,9 @@ def post_invoice(membership, invoice):
     invoice.number = next_number(invoice.company, 'erp_inv', 'INV', invoice.invoice_date)
     invoice.status = Invoice.Status.POSTED
     invoice.posted_by, invoice.posted_at = membership.user, timezone.now()
+    from organizations import naming
+    if invoice.order.purchase_order_id:  # the customer sees posted invoices on their PO
+        naming.sent_on_makesetu(invoice.company, invoice, invoice.customer)
     invoice.save()
     return invoice
 

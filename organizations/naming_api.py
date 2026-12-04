@@ -1,6 +1,7 @@
 """/api/v1 endpoints for Settings → Names and sources (organizations.naming).
 Anyone in the organization can read them (the sales order form needs
 them); changing them needs org.manage."""
+from datetime import datetime
 from typing import List, Optional
 
 from django.shortcuts import get_object_or_404
@@ -12,6 +13,28 @@ from .app_api import membership_for
 from .models import Channel, CustomField
 
 router = Router(tags=['names and sources'])
+
+
+class SentIn(Schema):
+    """How an outgoing document went (recorded only: nothing is sent). No sent_via_id: not recorded."""
+    sent_via_id: Optional[int] = None
+    sent_to: str = ''  # the email address or phone number
+    sent_at: Optional[datetime] = None  # defaults to now
+
+
+class SentOut(Schema):
+    sent_via_id: Optional[int]
+    sent_via: str
+    sent_to: str
+    sent_at: Optional[datetime]
+
+
+def record_sent(fn, *args):
+    """Runs naming.record_sent (or a service calling it), turning its errors into a 400."""
+    try:
+        return fn(*args)
+    except naming.NamingError as exc:
+        raise HttpError(400, str(exc))
 
 
 def _run(fn, *args, **kwargs):

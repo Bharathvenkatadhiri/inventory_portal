@@ -6,6 +6,7 @@ from django.conf import settings
 from django.db import models
 from django.db.models import Q
 
+from organizations.models import SentVia
 from purchase.models import MONEY, QUANTITY, TaxTotals
 
 from .currency import FOREIGN_RATE, DocumentCurrency
@@ -141,7 +142,7 @@ class DispatchLine(models.Model):
     quantity = models.DecimalField(**QUANTITY)
 
 
-class SalesInvoice(TaxTotals, DocumentCurrency):
+class SalesInvoice(TaxTotals, DocumentCurrency, SentVia):
     """A GST tax invoice. Its number is given when it's posted, so drafts
     never leave gaps in the series GST requires."""
 

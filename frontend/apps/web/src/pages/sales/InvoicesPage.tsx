@@ -5,6 +5,8 @@ import { useState } from "react";
 
 import { Badge, Card, Empty, ErrorText, Loading, Modal, Notice, PageHeader } from "../../components/ui";
 import { PdfButton } from "../../components/PdfButton";
+import { SentVia, SentViaFilter } from "../../components/SentVia";
+import { useCan, useWritable } from "../../lib/session";
 import { CurrencySummary, DocTotal } from "../../components/CurrencyFields";
 import { day, money, quantity, rupees } from "../../lib/format";
 import { PAYMENT_TONES } from "../accounts/AccountsLayout";
@@ -26,9 +28,12 @@ export function InvoicesPage() {
   const { invoice: openId } = useSearch({ strict: false }) as { invoice?: number };
   const navigate = useNavigate();
   const [status, setStatus] = useState("");
+  const [sentVia, setSentVia] = useState("");
   const invoices = useQuery({
-    queryKey: ["sales-invoices", status],
-    queryFn: async () => unwrap(await api.GET("/api/v1/sales-invoices", { params: { query: { status } } })),
+    queryKey: ["sales-invoices", status, sentVia],
+    queryFn: async () => unwrap(await api.GET("/api/v1/sales-invoices", {
+      params: { query: { status, sent_via_id: sentVia ? Number(sentVia) : undefined } },
+    })),
   });
   const open = (invoices.data ?? []).find((i) => i.id === openId);
   const show = (id: number | undefined) => navigate({ to: "/sales/invoices", search: id ? { invoice: id } : {} });
@@ -36,16 +41,19 @@ export function InvoicesPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Invoices" description="GST tax invoices to your customers, raised against what you've dispatched. Raise one from the sales order." />
-      <select className="field-input max-w-[200px]" aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)}>
-        {FILTERS.map((f) => <option key={f.key} value={f.key}>{f.label}</option>)}
-      </select>
+      <div className="flex flex-wrap gap-3">
+        <select className="field-input max-w-[200px]" aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)}>
+          {FILTERS.map((f) => <option key={f.key} value={f.key}>{f.label}</option>)}
+        </select>
+        <SentViaFilter value={sentVia} onChange={setSentVia} />
+      </div>
       <Card className="overflow-x-auto p-0">
         {invoices.isLoading ? (
           <Loading />
         ) : invoices.error ? (
           <div className="p-5"><ErrorText error={invoices.error} /></div>
         ) : (invoices.data ?? []).length === 0 ? (
-          <div className="p-5"><Empty title={status ? "No invoices match" : "No invoices yet"} /></div>
+          <div className="p-5"><Empty title={status || sentVia ? "No invoices match" : "No invoices yet"} /></div>
         ) : (
           <table className="w-full min-w-[720px]">
             <thead className="border-b border-gray-100">
@@ -64,7 +72,7 @@ export function InvoicesPage() {
                     <button type="button" className="font-semibold text-navy-900 hover:underline">{i.number || "Draft"}</button>
                     <p className="text-xs text-gray-500">{day(i.invoice_date)} · {i.order_number}</p>
                   </td>
-                  <td className="table-cell text-sm">{i.customer.name}<p className="text-xs text-gray-500">{i.customer.gstin}</p></td>
+                  <td className="table-cell text-sm">{i.customer.name}<p className="text-xs text-gray-500">{i.customer.gstin}{i.sent_via ? ` · sent via ${i.sent_via}` : ""}</p></td>
                   <td className="table-cell">
                     <StatusBadge status={i.status} label={i.status_label} />
                     {i.payment_status ? <div className="mt-1"><Badge tone={PAYMENT_TONES[i.payment_status] ?? "gray"}>{i.payment_status_label}</Badge></div> : null}
@@ -84,6 +92,8 @@ export function InvoicesPage() {
 
 function InvoiceDetail({ invoice: inv, onClose }: { invoice: Invoice; onClose: () => void }) {
   const queryClient = useQueryClient();
+  const can = useCan();
+  const writable = useWritable();
   const [cancelling, setCancelling] = useState(false);
   const [noting, setNoting] = useState<Kind | null>(null);
   const navigate = useNavigate();
@@ -158,6 +168,10 @@ function InvoiceDetail({ invoice: inv, onClose }: { invoice: Invoice; onClose: (
       </table>
       <TotalsTable totals={inv} />
       <CurrencySummary doc={inv} />
+      {inv.status === "posted" ? (
+        <SentVia doc={inv} canRecord={writable && can("invoice.create")} onSaved={refresh}
+          save={async (body) => unwrap(await api.PUT("/api/v1/sales-invoices/{invoice_id}/sent", { ...path, body }))} />
+      ) : null}
       {inv.status === "posted" ? <DocumentNotes side="sales" documentId={inv.id} adjustedTotal={inv.adjusted_total} total={inv.total} /> : null}
       {inv.status === "posted" ? (
         <p className="text-sm">Received {rupees(inv.paid)} · outstanding <strong>{rupees(inv.outstanding)}</strong> <Badge tone={PAYMENT_TONES[inv.payment_status] ?? "gray"}>{inv.payment_status_label}</Badge></p>

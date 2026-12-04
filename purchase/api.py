@@ -15,7 +15,9 @@ from ninja.errors import HttpError
 from organizations import access
 from inventory.api import BatchIn, BatchPickIn, BatchQtyOut, batch_rows
 from inventory import batches as batch_tracking
+from organizations import naming
 from organizations.app_api import membership_for
+from organizations.naming_api import SentIn, SentOut, record_sent
 
 from . import services
 from .models import GoodsReceipt, PurchaseBill, PurchaseOrder
@@ -139,7 +141,7 @@ class OrderLineOut(Schema):
     billable_quantity: Decimal
 
 
-class OrderSummaryOut(TotalsOut):
+class OrderSummaryOut(TotalsOut, SentOut):
     id: int
     number: str
     status: str
@@ -204,7 +206,7 @@ def _summary(order):
         'status_label': order.get_status_display(), 'order_date': order.order_date, 'expected_date': order.expected_date,
         'supplier': _party(order.supplier), 'ship_to': order.ship_to.name,
         'supplier_on_network': on_network(order.supplier), 'supplier_response': order.supplier_response,
-        'supplier_response_label': order.get_supplier_response_display(),
+        'supplier_response_label': order.get_supplier_response_display(), **naming.sent_out(order),
     }
 
 
@@ -298,9 +300,11 @@ def _order(membership, order_id):
 
 
 @router.get('/purchase-orders', response=List[OrderSummaryOut])
-def list_orders(request, status: str = '', q: str = ''):
+def list_orders(request, status: str = '', q: str = '', sent_via_id: Optional[int] = None):
     membership = viewer(request)
-    orders = Order.objects.filter(company=membership.company).select_related('supplier', 'ship_to')
+    orders = Order.objects.filter(company=membership.company).select_related('supplier', 'ship_to', 'sent_via')
+    if sent_via_id:
+        orders = orders.filter(sent_via_id=sent_via_id)
     if status == 'open':
         orders = orders.filter(status__in=[Order.Status.ISSUED, Order.Status.PARTIALLY_RECEIVED])
     elif status:
@@ -369,6 +373,18 @@ def approve_order(request, order_id: int):
 @router.post('/purchase-orders/{order_id}/reject', response=OrderOut)
 def reject_order(request, order_id: int, payload: ReasonIn):
     return _order_action(request, order_id, 'po.approve', services.reject_order, payload.reason)
+
+
+@router.put('/purchase-orders/{order_id}/sent', response=OrderOut)
+def record_order_sent(request, order_id: int, payload: SentIn):
+    """How the order went to the supplier, and to whom (recorded only)."""
+    membership = _create_or_approve(request)
+    order = _order(membership, order_id)
+    if order.status in (Order.Status.DRAFT, Order.Status.PENDING_APPROVAL, Order.Status.CANCELLED):
+        raise HttpError(400, "Record how it went once the order is issued.")
+    record_sent(naming.record_sent, membership.company, order, payload.dict(), order.supplier)
+    order.save(update_fields=['sent_via', 'sent_to', 'sent_at', 'updated_at'])
+    return _order_out(_order(membership, order.pk), membership)
 
 
 def _create_or_approve(request):

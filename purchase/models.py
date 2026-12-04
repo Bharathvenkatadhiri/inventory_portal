@@ -9,6 +9,8 @@ from django.conf import settings
 from django.db import models
 from django.db.models import Q
 
+from organizations.models import SentVia
+
 MONEY = dict(max_digits=14, decimal_places=2, default=0)
 QUANTITY = dict(max_digits=14, decimal_places=3)
 
@@ -28,7 +30,7 @@ class TaxTotals(models.Model):
         abstract = True
 
 
-class PurchaseOrder(TaxTotals):
+class PurchaseOrder(TaxTotals, SentVia):
     class Status(models.TextChoices):
         DRAFT = 'draft', 'Draft'
         PENDING_APPROVAL = 'pending_approval', 'Waiting for approval'

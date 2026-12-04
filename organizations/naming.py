@@ -16,7 +16,9 @@ from django.db import transaction
 from .models import Channel, CustomField, DocumentName
 
 CUSTOMER_PO = DocumentName.Document.CUSTOMER_PO
-BUILT_IN = (('Email', Channel.AsksFor.EMAIL), ('Phone', Channel.AsksFor.PHONE), ('MakeSetu', Channel.AsksFor.PARTNER))
+BUILT_IN = (('Email', Channel.AsksFor.EMAIL, Channel.Direction.BOTH), ('Phone', Channel.AsksFor.PHONE, Channel.Direction.BOTH),
+            ('MakeSetu', Channel.AsksFor.PARTNER, Channel.Direction.BOTH),
+            ('With the goods', Channel.AsksFor.NOTE, Channel.Direction.OUT))
 MAKESETU = 'MakeSetu'
 MAX_CHANNELS = 30
 MAX_FIELDS = 20
@@ -34,10 +36,13 @@ class NamingError(ValueError):
 def ensure_channels(company):
     """Email, Phone and MakeSetu, for every company (added on first use)."""
     have = set(Channel.objects.filter(company=company, built_in=True).values_list('name', flat=True))
-    for name, asks_for in BUILT_IN:
+    for name, asks_for, direction in BUILT_IN:
         if name not in have:
-            Channel.objects.get_or_create(company=company, name=name,
-                                          defaults={'asks_for': asks_for, 'built_in': True})
+            channel, made = Channel.objects.get_or_create(company=company, name=name,
+                                                          defaults={'asks_for': asks_for, 'direction': direction, 'built_in': True})
+            if not made and not channel.built_in:  # a company's own source of the same name becomes the built-in one
+                channel.built_in, channel.is_active = True, True
+                channel.save(update_fields=['built_in', 'is_active', 'updated_at'])
 
 
 def channels(company, direction=None, active_only=False):
@@ -88,6 +93,55 @@ def save_channel(company, channel, data):
         channel.is_active = bool(data['is_active'])
     channel.save()
     return channel
+
+
+# --- Sent via / to (outgoing documents) ------------------------------------------------------
+
+def record_sent(company, document, data, counterparty):
+    """How an outgoing document (purchase order, invoice, challan) went, and
+    to whom. Recorded only: nothing is sent from here. MakeSetu only when the
+    other company works on MakeSetu."""
+    from django.core.exceptions import ValidationError
+    from django.core.validators import validate_email
+    from django.utils import timezone
+    from .partners import on_network
+    channel = channel_for(company, data.get('sent_via_id'), Channel.Direction.OUT)
+    sent_to = ' '.join((data.get('sent_to') or '').split())[:200]
+    if channel is None:
+        document.sent_via, document.sent_to, document.sent_at = None, '', None
+        return document
+    if channel.built_in and channel.name == MAKESETU:
+        if not on_network(counterparty):
+            raise NamingError(f"{counterparty.name or counterparty.legal_name} isn't on MakeSetu: choose another way.")
+        sent_to = sent_to or (counterparty.name or counterparty.legal_name or '')[:200]
+    elif channel.asks_for == Channel.AsksFor.EMAIL:
+        try:
+            validate_email(sent_to)
+        except ValidationError:
+            raise NamingError("Enter the email address it was sent to.")
+    elif channel.asks_for == Channel.AsksFor.PHONE and not sent_to:
+        raise NamingError("Enter the phone number it was sent to.")
+    document.sent_via, document.sent_to = channel, sent_to
+    document.sent_at = data.get('sent_at') or timezone.now()
+    return document
+
+
+def sent_on_makesetu(company, document, counterparty):
+    """A document the other company sees on MakeSetu (an issued PO, a posted
+    invoice) went via MakeSetu, unless someone already recorded otherwise."""
+    from django.utils import timezone
+    from .partners import on_network
+    if document.sent_via_id or not on_network(counterparty):
+        return False
+    document.sent_via = makesetu(company)
+    document.sent_to = (counterparty.name or counterparty.legal_name or '')[:200]
+    document.sent_at = timezone.now()
+    return True
+
+
+def sent_out(document):
+    return {'sent_via_id': document.sent_via_id, 'sent_via': document.sent_via.name if document.sent_via_id else '',
+            'sent_to': document.sent_to, 'sent_at': document.sent_at}
 
 
 # --- PO names ----------------------------------------------------------------------------

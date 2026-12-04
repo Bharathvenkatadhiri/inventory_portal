@@ -3,11 +3,13 @@ through jobwork.services."""
 from django.conf import settings
 from django.db import models
 
+from organizations.models import SentVia
+
 QUANTITY = dict(max_digits=14, decimal_places=3)
 MONEY = dict(max_digits=14, decimal_places=2, default=0)
 
 
-class JobWorkChallan(models.Model):
+class JobWorkChallan(SentVia):
     class Status(models.TextChoices):
         OPEN = 'open', 'With job worker'
         PARTLY = 'partly', 'Partly back'

@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { PdfButton } from "../../components/PdfButton";
+import { SentVia, SentViaFilter } from "../../components/SentVia";
 import { Badge, Card, Empty, ErrorText, Field, Loading, Modal, Notice, PageHeader } from "../../components/ui";
 import { day, quantity, rupees } from "../../lib/format";
 import { useCan, useWritable } from "../../lib/session";
@@ -18,9 +19,12 @@ const STATUS_TONE: Record<string, string> = { open: "issued", partly: "partially
 export function JobWorkPage() {
   const writable = useWritable();
   const [status, setStatus] = useState("open");
+  const [sentVia, setSentVia] = useState("");
   const challans = useQuery({
-    queryKey: ["job-work", status],
-    queryFn: async () => unwrap(await api.GET("/api/v1/job-work", { params: { query: { status } } })),
+    queryKey: ["job-work", status, sentVia],
+    queryFn: async () => unwrap(await api.GET("/api/v1/job-work", {
+      params: { query: { status, sent_via_id: sentVia ? Number(sentVia) : undefined } },
+    })),
   });
   const [sending, setSending] = useState(false);
   const [openId, setOpenId] = useState<number | null>(null);
@@ -39,11 +43,14 @@ export function JobWorkPage() {
           </div>
         }
       />
-      <select className="field-input max-w-[220px]" aria-label="Show" value={status} onChange={(e) => setStatus(e.target.value)}>
-        <option value="open">With job workers</option>
-        <option value="closed">All back</option>
-        <option value="">All</option>
-      </select>
+      <div className="flex flex-wrap gap-3">
+        <select className="field-input max-w-[220px]" aria-label="Show" value={status} onChange={(e) => setStatus(e.target.value)}>
+          <option value="open">With job workers</option>
+          <option value="closed">All back</option>
+          <option value="">All</option>
+        </select>
+        <SentViaFilter value={sentVia} onChange={setSentVia} />
+      </div>
       <Card className="overflow-x-auto p-0">
         {challans.isLoading ? <Loading /> : challans.error ? <div className="p-5"><ErrorText error={challans.error} /></div> : (challans.data ?? []).length === 0 ? (
           <div className="p-5"><Empty title={status === "open" ? "Nothing with job workers" : "No challans"} /></div>
@@ -192,6 +199,7 @@ export function SendForm({ onClose, jobId: forJob = null, onSent }: { onClose: (
 
 function ChallanDetail({ challan: c, onClose }: { challan: Challan; onClose: () => void }) {
   const queryClient = useQueryClient();
+  const writable = useWritable();
   const [receiving, setReceiving] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   return (
@@ -203,7 +211,9 @@ function ChallanDetail({ challan: c, onClose }: { challan: Challan; onClose: () 
         <button type="button" className="btn-secondary" onClick={onClose}>Close</button>
       </>
     }>
-      <p className="text-sm">{c.process} · sent {day(c.challan_date)} from {c.from_warehouse}{c.vehicle_number ? ` · ${c.vehicle_number}` : ""} · back by {day(c.due_back)}</p>
+      <p className="text-sm">{c.process} · sent {day(c.challan_date)} from {c.from_warehouse}{c.vehicle_number ? ` · ${c.vehicle_number}` : ""} · back by {day(c.due_back)}{c.sales_order_number ? ` · for ${c.sales_order_number}` : ""}</p>
+      <SentVia doc={c} canRecord={c.status !== "cancelled" && writable} onSaved={() => refreshAll(queryClient)}
+        save={async (body) => unwrap(await api.PUT("/api/v1/job-work/{challan_id}/sent", { params: { path: { challan_id: c.id } }, body }))} />
       {c.age_flag === "overdue" ? <Notice tone="red">These inputs have been away over a year: under s.143 they're treated as supplied on the challan date, and GST is payable on them.</Notice> : null}
       {c.status === "cancelled" ? <Notice tone="red">Cancelled: {c.cancel_reason}</Notice> : null}
       {c.status !== "cancelled" ? <EwayBillPanel kind="job-work" id={c.id} vehicle={c.vehicle_number} /> : null}

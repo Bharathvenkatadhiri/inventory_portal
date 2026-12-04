@@ -5,6 +5,8 @@ import { useState } from "react";
 
 import { Card, ErrorText, Field, Loading, Modal, Notice, PageHeader } from "../../components/ui";
 import { PdfButton } from "../../components/PdfButton";
+import { SentVia } from "../../components/SentVia";
+import { useCan, useWritable } from "../../lib/session";
 import { day, quantity, rupees } from "../../lib/format";
 import { useHidden } from "../../lib/options";
 import { useWarehouses } from "../inventory/InventoryLayout";
@@ -24,6 +26,8 @@ export function OrderDetailPage() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [modal, setModal] = useState<"receive" | "bill" | "reject" | null>(null);
+  const can = useCan();
+  const writable = useWritable();
   const refresh = (data?: Order) => {
     if (data) queryClient.setQueryData(orderKey(orderId), data);
     else queryClient.invalidateQueries({ queryKey: orderKey(orderId) });
@@ -56,6 +60,7 @@ export function OrderDetailPage() {
   if (order.isLoading) return <Loading />;
   if (order.error || !order.data) return <ErrorText error={order.error} />;
   const o = order.data;
+  const recordSent = writable && (can("po.create") || can("po.approve"));
   const a = o.actions;
   const confirmThen = (message: string, action: Action) => () => { if (window.confirm(message)) act.mutate(action); };
 
@@ -98,6 +103,12 @@ export function OrderDetailPage() {
           {o.approved_by ? <div><dt className="text-gray-500">Issued by</dt><dd>{o.approved_by}</dd></div> : null}
         </dl>
         {o.notes ? <p className="mt-4 whitespace-pre-line text-sm text-gray-700">{o.notes}</p> : null}
+        {!["draft", "pending_approval"].includes(o.status) ? (
+          <div className="mt-4 border-t border-gray-100 pt-3">
+            <SentVia doc={o} canRecord={recordSent && o.status !== "cancelled"} onSaved={(data: Order) => refresh(data)}
+              save={async (body) => unwrap(await api.PUT("/api/v1/purchase-orders/{order_id}/sent", { params: { path: { order_id: o.id } }, body }))} />
+          </div>
+        ) : null}
       </Card>
 
       {o.status !== "draft" && o.status !== "pending_approval" && !hidden.option("orders.progress_panel") ? <SupplierProgressCard poId={o.id} /> : null}

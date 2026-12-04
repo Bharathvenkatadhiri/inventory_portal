@@ -34,7 +34,7 @@ class CustomerPoTestCase(SalesTestCase):
 
 class SourcesTests(CustomerPoTestCase):
     def test_email_phone_and_makesetu_are_built_in_and_stay(self):
-        self.assertEqual(list(self.sources), ['Email', 'MakeSetu', 'Phone'])
+        self.assertEqual(list(self.sources), ['Email', 'MakeSetu', 'Phone', 'With the goods'])
         email = self.sources['Email']
         self.assertIn("built in", self.refused(self.api('put', f"/settings/channels/{email['id']}", {'is_active': False})))
 

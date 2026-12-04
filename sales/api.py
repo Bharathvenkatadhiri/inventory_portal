@@ -18,6 +18,7 @@ from organizations import access, naming
 from inventory.api import BatchIn, BatchPickIn, BatchQtyOut, batch_rows
 from inventory import batches as batch_tracking
 from organizations.app_api import membership_for
+from organizations.naming_api import SentIn, SentOut, record_sent
 from purchase.api import DocRefOut, OrderLineOut, OrderSummaryOut, PartyOut, _name, _party, _summary, _totals, _writes_allowed
 from purchase.models import PurchaseOrder
 from purchase.services import approvals_on, orders_received
@@ -720,7 +721,7 @@ class InvoiceActionsOut(Schema):
     cancel: bool
 
 
-class InvoiceOut(CurrencyOut):
+class InvoiceOut(CurrencyOut, SentOut):
     id: int
     number: str
     status: str
@@ -769,7 +770,7 @@ def _invoice_out(invoice, membership):
         'customer_po_number': invoice.order.customer_po_number, 'seller': _party(invoice.company),
         'customer': _party(invoice.customer), 'ship_to': invoice.order.ship_to, 'invoice_date': invoice.invoice_date,
         'due_date': invoice.due_date, 'notes': invoice.notes, 'cancel_reason': invoice.cancel_reason,
-        'created_by': _name(invoice.created_by), 'posted_by': _name(invoice.posted_by),
+        'created_by': _name(invoice.created_by), 'posted_by': _name(invoice.posted_by), **naming.sent_out(invoice),
         'lines': [{
             'order_line_id': l.order_line_id, 'item_code': l.item.code, 'item_name': l.item.name, 'hsn_code': l.hsn_code,
             'quantity': l.quantity, 'unit': l.unit, 'rate': l.rate, 'foreign_rate': l.foreign_rate, 'gst_rate': l.gst_rate,
@@ -787,12 +788,27 @@ def _invoice(membership, invoice_id):
 
 
 @router.get('/sales-invoices', response=List[InvoiceOut])
-def list_invoices(request, status: str = ''):
+def list_invoices(request, status: str = '', sent_via_id: Optional[int] = None):
     membership = viewer(request)
-    invoices = Invoice.objects.filter(company=membership.company).select_related('customer', 'company', 'order', 'created_by', 'posted_by')
+    invoices = Invoice.objects.filter(company=membership.company).select_related('customer', 'company', 'order', 'created_by', 'posted_by',
+                                                                                 'sent_via')
     if status:
         invoices = invoices.filter(status=status)
+    if sent_via_id:
+        invoices = invoices.filter(sent_via_id=sent_via_id)
     return [_invoice_out(i, membership) for i in invoices[:LIST_LIMIT]]
+
+
+@router.put('/sales-invoices/{invoice_id}/sent', response=InvoiceOut)
+def record_invoice_sent(request, invoice_id: int, payload: SentIn):
+    """How the invoice went to the customer, and to whom (recorded only)."""
+    membership = _actor(request, 'invoice.create')
+    invoice = _invoice(membership, invoice_id)
+    if invoice.status != Invoice.Status.POSTED:
+        raise HttpError(400, "Record how it went once the invoice is posted.")
+    record_sent(naming.record_sent, membership.company, invoice, payload.dict(), invoice.customer)
+    invoice.save(update_fields=['sent_via', 'sent_to', 'sent_at'])
+    return _invoice_out(_invoice(membership, invoice.pk), membership)
 
 
 @router.get('/sales-invoices/{invoice_id}', response=InvoiceOut)

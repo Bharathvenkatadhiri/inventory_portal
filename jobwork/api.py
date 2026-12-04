@@ -3,7 +3,7 @@ PDF, and ITC-04 rows as CSV. All need job_work.manage (Store, Production
 Planner, Org Admin), on plans with job work."""
 import csv
 import io
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from typing import List, Optional
 
@@ -14,7 +14,9 @@ from ninja.errors import HttpError
 
 from inventory import batches as batch_tracking
 from inventory.api import BatchIn, BatchPickIn, BatchQtyOut, batch_rows
+from organizations import naming
 from organizations.app_api import membership_for
+from organizations.naming_api import SentIn, record_sent
 from purchase.api import PartyOut, _name, _party, _writes_allowed
 
 from . import services
@@ -101,6 +103,10 @@ class JobWorkChallanOut(Schema):
     status: str
     status_label: str
     cancel_reason: str
+    sent_via_id: Optional[int]  # how the challan went (recorded only)
+    sent_via: str
+    sent_to: str
+    sent_at: Optional[datetime]
     job_id: Optional[int]
     job_number: str
     sales_order_number: str
@@ -117,7 +123,7 @@ def _challan_out(c, membership):
         'id': c.pk, 'number': c.number, 'job_worker': _party(c.job_worker), 'challan_date': c.challan_date, 'process': c.process,
         'expected_return': c.expected_return, 'due_back': services.due_back(c), 'age_flag': services.age_flag(c),
         'from_warehouse': c.from_warehouse.name, 'vehicle_number': c.vehicle_number, 'notes': c.notes, 'status': c.status,
-        'status_label': c.get_status_display(), 'cancel_reason': c.cancel_reason,
+        'status_label': c.get_status_display(), 'cancel_reason': c.cancel_reason, **naming.sent_out(c),
         'job_id': c.job_id, 'job_number': c.job.number if c.job_id else '',
         'sales_order_number': c.job.sales_order.number if c.job_id and c.job.sales_order_id else '',
         'value': sum((l.quantity * l.rate for l in lines), Decimal('0')).quantize(Decimal('0.01')),
@@ -141,18 +147,20 @@ def _member(request, write=False):
 
 
 def _challan(membership, challan_id):
-    return get_object_or_404(Challan.objects.select_related('job_worker', 'from_warehouse', 'job__sales_order'), pk=challan_id, company=membership.company)
+    return get_object_or_404(Challan.objects.select_related('job_worker', 'from_warehouse', 'job__sales_order', 'sent_via'), pk=challan_id, company=membership.company)
 
 
 @router.get('/job-work', response=List[JobWorkChallanOut])
-def list_challans(request, status: str = ''):
+def list_challans(request, status: str = '', sent_via_id: Optional[int] = None):
     """status: 'open' (with the job worker), or a status, or '' for all."""
     membership = _member(request)
-    challans = Challan.objects.filter(company=membership.company).select_related('job_worker', 'from_warehouse', 'job__sales_order')
+    challans = Challan.objects.filter(company=membership.company).select_related('job_worker', 'from_warehouse', 'job__sales_order', 'sent_via')
     if status == 'open':
         challans = challans.filter(status__in=[Challan.Status.OPEN, Challan.Status.PARTLY])
     elif status:
         challans = challans.filter(status=status)
+    if sent_via_id:
+        challans = challans.filter(sent_via_id=sent_via_id)
     return [_challan_out(c, membership) for c in challans[:LIST_LIMIT]]
 
 
@@ -199,6 +207,18 @@ def cancel(request, challan_id: int, payload: ReasonIn):
     membership = _member(request, write=True)
     _run(services.cancel, membership, _challan(membership, challan_id), payload.reason)
     return _challan_out(_challan(membership, challan_id), membership)
+
+
+@router.put('/job-work/{challan_id}/sent', response=JobWorkChallanOut)
+def record_challan_sent(request, challan_id: int, payload: SentIn):
+    """How the challan went to the job worker, and to whom (recorded only)."""
+    membership = _member(request, write=True)
+    challan = _challan(membership, challan_id)
+    if challan.status == Challan.Status.CANCELLED:
+        raise HttpError(400, "This challan is cancelled.")
+    record_sent(naming.record_sent, membership.company, challan, payload.dict(), challan.job_worker)
+    challan.save(update_fields=['sent_via', 'sent_to', 'sent_at'])
+    return _challan_out(_challan(membership, challan.pk), membership)
 
 
 @router.get('/job-work/{challan_id}/pdf')

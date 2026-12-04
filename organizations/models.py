@@ -442,3 +442,14 @@ class CustomField(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class SentVia(models.Model):
+    """How an outgoing document went (Send via / Send to), recorded by hand or
+    set to MakeSetu when the other company sees it there (organizations.naming)."""
+    sent_via = models.ForeignKey('organizations.Channel', on_delete=models.PROTECT, null=True, blank=True, related_name='+')
+    sent_to = models.CharField(max_length=200, blank=True)
+    sent_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        abstract = True

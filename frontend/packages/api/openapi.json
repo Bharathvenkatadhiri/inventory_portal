@@ -6627,6 +6627,37 @@
           "seller": {
             "$ref": "#/components/schemas/PartyOut"
           },
+          "sent_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent At"
+          },
+          "sent_to": {
+            "title": "Sent To",
+            "type": "string"
+          },
+          "sent_via": {
+            "title": "Sent Via",
+            "type": "string"
+          },
+          "sent_via_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent Via Id"
+          },
           "sgst": {
             "anyOf": [
               {
@@ -6674,6 +6705,10 @@
           }
         },
         "required": [
+          "sent_via_id",
+          "sent_via",
+          "sent_to",
+          "sent_at",
           "currency",
           "exchange_rate",
           "is_export",
@@ -8966,6 +9001,37 @@
             "title": "Sales Order Number",
             "type": "string"
           },
+          "sent_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent At"
+          },
+          "sent_to": {
+            "title": "Sent To",
+            "type": "string"
+          },
+          "sent_via": {
+            "title": "Sent Via",
+            "type": "string"
+          },
+          "sent_via_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent Via Id"
+          },
           "status": {
             "title": "Status",
             "type": "string"
@@ -9005,6 +9071,10 @@
           "status",
           "status_label",
           "cancel_reason",
+          "sent_via_id",
+          "sent_via",
+          "sent_to",
+          "sent_at",
           "job_id",
           "job_number",
           "sales_order_number",
@@ -13188,6 +13258,37 @@
             ],
             "title": "Round Off"
           },
+          "sent_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent At"
+          },
+          "sent_to": {
+            "title": "Sent To",
+            "type": "string"
+          },
+          "sent_via": {
+            "title": "Sent Via",
+            "type": "string"
+          },
+          "sent_via_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent Via Id"
+          },
           "sgst": {
             "anyOf": [
               {
@@ -13276,6 +13377,10 @@
           }
         },
         "required": [
+          "sent_via_id",
+          "sent_via",
+          "sent_to",
+          "sent_at",
           "place_of_supply",
           "is_interstate",
           "taxable_value",
@@ -13385,6 +13490,37 @@
             ],
             "title": "Round Off"
           },
+          "sent_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent At"
+          },
+          "sent_to": {
+            "title": "Sent To",
+            "type": "string"
+          },
+          "sent_via": {
+            "title": "Sent Via",
+            "type": "string"
+          },
+          "sent_via_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent Via Id"
+          },
           "sgst": {
             "anyOf": [
               {
@@ -13447,6 +13583,10 @@
           }
         },
         "required": [
+          "sent_via_id",
+          "sent_via",
+          "sent_to",
+          "sent_at",
           "place_of_supply",
           "is_interstate",
           "taxable_value",
@@ -16462,6 +16602,37 @@
             "title": "Sales Order Number",
             "type": "string"
           },
+          "sent_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent At"
+          },
+          "sent_to": {
+            "title": "Sent To",
+            "type": "string"
+          },
+          "sent_via": {
+            "title": "Sent Via",
+            "type": "string"
+          },
+          "sent_via_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent Via Id"
+          },
           "sgst": {
             "anyOf": [
               {
@@ -16533,6 +16704,10 @@
           }
         },
         "required": [
+          "sent_via_id",
+          "sent_via",
+          "sent_to",
+          "sent_at",
           "place_of_supply",
           "is_interstate",
           "taxable_value",
@@ -19672,6 +19847,41 @@
           "tax"
         ],
         "title": "SectionOut",
+        "type": "object"
+      },
+      "SentIn": {
+        "description": "How an outgoing document went (recorded only: nothing is sent). No sent_via_id: not recorded.",
+        "properties": {
+          "sent_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent At"
+          },
+          "sent_to": {
+            "default": "",
+            "title": "Sent To",
+            "type": "string"
+          },
+          "sent_via_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent Via Id"
+          }
+        },
+        "title": "SentIn",
         "type": "object"
       },
       "ShipmentOut": {
@@ -23312,6 +23522,22 @@
               "title": "Status",
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "sent_via_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sent Via Id"
+            }
           }
         ],
         "responses": {
@@ -23547,6 +23773,54 @@
           }
         ],
         "summary": "Receive",
+        "tags": [
+          "job-work"
+        ]
+      }
+    },
+    "/api/v1/job-work/{challan_id}/sent": {
+      "put": {
+        "description": "How the challan went to the job worker, and to whom (recorded only).",
+        "operationId": "jobwork_api_record_challan_sent",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "challan_id",
+            "required": true,
+            "schema": {
+              "title": "Challan Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobWorkChallanOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Record Challan Sent",
         "tags": [
           "job-work"
         ]
@@ -28588,6 +28862,22 @@
               "title": "Q",
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "sent_via_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sent Via Id"
+            }
           }
         ],
         "responses": {
@@ -29116,6 +29406,54 @@
           }
         ],
         "summary": "Reject Order",
+        "tags": [
+          "purchase"
+        ]
+      }
+    },
+    "/api/v1/purchase-orders/{order_id}/sent": {
+      "put": {
+        "description": "How the order went to the supplier, and to whom (recorded only).",
+        "operationId": "purchase_api_record_order_sent",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Record Order Sent",
         "tags": [
           "purchase"
         ]
@@ -31070,6 +31408,22 @@
               "title": "Status",
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "sent_via_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sent Via Id"
+            }
           }
         ],
         "responses": {
@@ -31485,6 +31839,54 @@
           }
         ],
         "summary": "Post Invoice",
+        "tags": [
+          "sales"
+        ]
+      }
+    },
+    "/api/v1/sales-invoices/{invoice_id}/sent": {
+      "put": {
+        "description": "How the invoice went to the customer, and to whom (recorded only).",
+        "operationId": "sales_api_record_invoice_sent",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "invoice_id",
+            "required": true,
+            "schema": {
+              "title": "Invoice Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Record Invoice Sent",
         "tags": [
           "sales"
         ]

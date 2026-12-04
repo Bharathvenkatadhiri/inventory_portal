@@ -236,6 +236,8 @@ def _issue(order, user):
     order.status = Order.Status.ISSUED
     order.approved_by, order.approved_at, order.issued_at = user, now, now
     order.rejection_reason = ''
+    from organizations import naming
+    naming.sent_on_makesetu(order.company, order, order.supplier)  # the supplier sees it under Orders received
     customer = order.company.name or order.company.legal_name
     notify(order.supplier, ('so.create', 'so.approve'), 'order_received', f"Purchase order {order.number} from {customer}",
            '', '/sales/orders-received')
