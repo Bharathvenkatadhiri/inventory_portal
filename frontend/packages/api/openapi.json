@@ -150,6 +150,13 @@
             "title": "Granted",
             "type": "array"
           },
+          "hidden": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Hidden",
+            "type": "array"
+          },
           "role": {
             "$ref": "#/components/schemas/RoleRef"
           },
@@ -167,7 +174,8 @@
           "allowed",
           "subscription",
           "seats",
-          "features"
+          "features",
+          "hidden"
         ],
         "title": "ActiveOut",
         "type": "object"
@@ -2421,6 +2429,22 @@
             "title": "Legal Name",
             "type": "string"
           },
+          "lut_reference": {
+            "title": "Lut Reference",
+            "type": "string"
+          },
+          "lut_valid_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lut Valid Until"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -2490,7 +2514,9 @@
           "plan_label",
           "tan",
           "tds_194q",
-          "einvoice_applicable"
+          "einvoice_applicable",
+          "lut_reference",
+          "lut_valid_until"
         ],
         "title": "CompanyOut",
         "type": "object"
@@ -3174,6 +3200,10 @@
             "title": "Address",
             "type": "string"
           },
+          "country": {
+            "title": "Country",
+            "type": "string"
+          },
           "customer_code": {
             "title": "Customer Code",
             "type": "string"
@@ -3213,7 +3243,8 @@
           "state",
           "payment_terms_days",
           "customer_code",
-          "address"
+          "address",
+          "country"
         ],
         "title": "CustomerOut",
         "type": "object"
@@ -5895,6 +5926,20 @@
       },
       "InvoiceIn": {
         "properties": {
+          "exchange_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange Rate"
+          },
           "invoice_date": {
             "anyOf": [
               {
@@ -5958,6 +6003,20 @@
       },
       "InvoiceLineOut": {
         "properties": {
+          "foreign_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Foreign Rate"
+          },
           "gst_rate": {
             "anyOf": [
               {
@@ -6042,6 +6101,7 @@
           "quantity",
           "unit",
           "rate",
+          "foreign_rate",
           "gst_rate",
           "taxable_value",
           "tax_amount"
@@ -6084,6 +6144,10 @@
             "title": "Created By",
             "type": "string"
           },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
           "customer": {
             "$ref": "#/components/schemas/PartyOut"
           },
@@ -6102,6 +6166,39 @@
               }
             ],
             "title": "Due Date"
+          },
+          "exchange_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Exchange Rate"
+          },
+          "foreign_taxable_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Foreign Taxable Value"
+          },
+          "foreign_total": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Foreign Total"
           },
           "id": {
             "title": "Id",
@@ -6122,6 +6219,10 @@
             "format": "date",
             "title": "Invoice Date",
             "type": "string"
+          },
+          "is_export": {
+            "title": "Is Export",
+            "type": "boolean"
           },
           "is_interstate": {
             "title": "Is Interstate",
@@ -6271,6 +6372,11 @@
           }
         },
         "required": [
+          "currency",
+          "exchange_rate",
+          "is_export",
+          "foreign_taxable_value",
+          "foreign_total",
           "id",
           "number",
           "status",
@@ -12649,6 +12755,29 @@
             ],
             "title": "Findable"
           },
+          "lut_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lut Reference"
+          },
+          "lut_valid_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lut Valid Until"
+          },
           "name": {
             "anyOf": [
               {
@@ -12781,10 +12910,47 @@
         "title": "OutstandingOut",
         "type": "object"
       },
+      "OverseasCustomerIn": {
+        "properties": {
+          "address": {
+            "default": "",
+            "title": "Address",
+            "type": "string"
+          },
+          "city": {
+            "default": "",
+            "title": "City",
+            "type": "string"
+          },
+          "country": {
+            "title": "Country",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "pincode": {
+            "default": "",
+            "title": "Pincode",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "country"
+        ],
+        "title": "OverseasCustomerIn",
+        "type": "object"
+      },
       "PartnerCompanyOut": {
         "properties": {
           "city": {
             "title": "City",
+            "type": "string"
+          },
+          "country": {
+            "title": "Country",
             "type": "string"
           },
           "gstin": {
@@ -12819,7 +12985,8 @@
           "gstin",
           "city",
           "state",
-          "on_network"
+          "on_network",
+          "country"
         ],
         "title": "PartnerCompanyOut",
         "type": "object"
@@ -13993,6 +14160,11 @@
       },
       "QuotationIn": {
         "properties": {
+          "currency": {
+            "default": "INR",
+            "title": "Currency",
+            "type": "string"
+          },
           "customer_id": {
             "title": "Customer Id",
             "type": "integer"
@@ -14016,6 +14188,20 @@
             "default": "",
             "title": "Enquiry Reference",
             "type": "string"
+          },
+          "exchange_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange Rate"
           },
           "lines": {
             "items": {
@@ -14083,6 +14269,10 @@
           "actions": {
             "$ref": "#/components/schemas/QuoteActionsOut"
           },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
           "customer": {
             "$ref": "#/components/schemas/PartyOut"
           },
@@ -14109,13 +14299,50 @@
             "title": "Enquiry Reference",
             "type": "string"
           },
+          "exchange_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Exchange Rate"
+          },
           "expired": {
             "title": "Expired",
             "type": "boolean"
           },
+          "foreign_taxable_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Foreign Taxable Value"
+          },
+          "foreign_total": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Foreign Total"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
+          },
+          "is_export": {
+            "title": "Is Export",
+            "type": "boolean"
           },
           "lines": {
             "items": {
@@ -14226,6 +14453,11 @@
           }
         },
         "required": [
+          "currency",
+          "exchange_rate",
+          "is_export",
+          "foreign_taxable_value",
+          "foreign_total",
           "id",
           "number",
           "revision",
@@ -14370,6 +14602,20 @@
             "title": "Description",
             "type": "string"
           },
+          "foreign_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Foreign Rate"
+          },
           "gst_rate": {
             "anyOf": [
               {
@@ -14460,6 +14706,7 @@
           "quantity",
           "unit",
           "rate",
+          "foreign_rate",
           "gst_rate",
           "taxable_value",
           "tax_amount"
@@ -14469,6 +14716,21 @@
       },
       "QuoteListOut": {
         "properties": {
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "foreign_total": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Foreign Total"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -14523,6 +14785,8 @@
           "quote_date",
           "valid_until",
           "total",
+          "currency",
+          "foreign_total",
           "sales_order_number"
         ],
         "title": "QuoteListOut",
@@ -17313,6 +17577,20 @@
             ],
             "title": "Dispatched Quantity"
           },
+          "foreign_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Foreign Rate"
+          },
           "gst_rate": {
             "anyOf": [
               {
@@ -17440,6 +17718,7 @@
           "quantity",
           "unit",
           "rate",
+          "foreign_rate",
           "gst_rate",
           "taxable_value",
           "tax_amount",
@@ -17453,6 +17732,11 @@
       },
       "SalesOrderIn": {
         "properties": {
+          "currency": {
+            "default": "INR",
+            "title": "Currency",
+            "type": "string"
+          },
           "customer_id": {
             "title": "Customer Id",
             "type": "integer"
@@ -17477,6 +17761,20 @@
           "dispatch_from_id": {
             "title": "Dispatch From Id",
             "type": "integer"
+          },
+          "exchange_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange Rate"
           },
           "lines": {
             "items": {
@@ -17555,6 +17853,10 @@
             "title": "Created By",
             "type": "string"
           },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
           "customer": {
             "$ref": "#/components/schemas/PartyOut"
           },
@@ -17589,6 +17891,39 @@
             "title": "Dispatches",
             "type": "array"
           },
+          "exchange_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Exchange Rate"
+          },
+          "foreign_taxable_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Foreign Taxable Value"
+          },
+          "foreign_total": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Foreign Total"
+          },
           "from_purchase_order": {
             "title": "From Purchase Order",
             "type": "boolean"
@@ -17614,6 +17949,10 @@
             },
             "title": "Invoices",
             "type": "array"
+          },
+          "is_export": {
+            "title": "Is Export",
+            "type": "boolean"
           },
           "is_interstate": {
             "title": "Is Interstate",
@@ -17720,6 +18059,11 @@
           }
         },
         "required": [
+          "currency",
+          "exchange_rate",
+          "is_export",
+          "foreign_taxable_value",
+          "foreign_total",
           "id",
           "number",
           "status",
@@ -17757,6 +18101,10 @@
       },
       "SalesSummaryOut": {
         "properties": {
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
           "customer": {
             "$ref": "#/components/schemas/PartyOut"
           },
@@ -17780,6 +18128,39 @@
             "title": "Dispatch From",
             "type": "string"
           },
+          "exchange_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Exchange Rate"
+          },
+          "foreign_taxable_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Foreign Taxable Value"
+          },
+          "foreign_total": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Foreign Total"
+          },
           "from_purchase_order": {
             "title": "From Purchase Order",
             "type": "boolean"
@@ -17787,6 +18168,10 @@
           "id": {
             "title": "Id",
             "type": "integer"
+          },
+          "is_export": {
+            "title": "Is Export",
+            "type": "boolean"
           },
           "number": {
             "title": "Number",
@@ -17829,6 +18214,11 @@
           }
         },
         "required": [
+          "currency",
+          "exchange_rate",
+          "is_export",
+          "foreign_taxable_value",
+          "foreign_total",
           "id",
           "number",
           "status",
@@ -25305,6 +25695,44 @@
           }
         ],
         "summary": "Connect Partner",
+        "tags": [
+          "partners"
+        ]
+      }
+    },
+    "/api/v1/partners/overseas-customers": {
+      "post": {
+        "description": "A customer outside India (no GSTIN). Sales to them are exports, zero-rated under your LUT.",
+        "operationId": "organizations_app_api_add_overseas_customer",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OverseasCustomerIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Add Overseas Customer",
         "tags": [
           "partners"
         ]

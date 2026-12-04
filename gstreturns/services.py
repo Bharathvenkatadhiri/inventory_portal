@@ -200,8 +200,18 @@ def _doc_range(numbers, cancelled, doc_type):
                                            'cancel': cancelled, 'net_issue': len(ordered) - cancelled}]}
 
 
+def _export_items(lines):
+    """GSTR-1 Table 6A 'itms': one entry per tax rate (rate 0 under LUT)."""
+    by_rate = defaultdict(lambda: [ZERO, ZERO])
+    for l in lines:
+        by_rate[l.gst_rate][0] += l.taxable_value
+        by_rate[l.gst_rate][1] += l.tax_amount
+    return [{'txval': _f(t), 'rt': _rate(rate), 'iamt': _f(tax), 'csamt': 0} for rate, (t, tax) in sorted(by_rate.items())]
+
+
 def gstr1(period):
     p = period
+    exports = defaultdict(list)  # Table 6A, by WPAY (IGST paid) / WOPAY (under LUT)
     b2b, b2cl = defaultdict(list), defaultdict(list)
     b2cs = defaultdict(lambda: [ZERO, ZERO, ZERO, ZERO])  # taxable, igst, cgst, sgst
     hsn_b2b, hsn_b2c = [], []
@@ -210,6 +220,12 @@ def gstr1(period):
         customer = inv.customer
         entry = {'inum': inv.number, 'idt': _gst_date(inv.invoice_date), 'val': _f(inv.total), 'pos': inv.place_of_supply,
                  'rchrg': 'N', 'itms': _items_by_rate(lines, inv.is_interstate)}
+        if inv.is_export:
+            # Shipping bill details are added on the portal once the bill is filed.
+            exports['WPAY' if any(l.tax_amount for l in lines) else 'WOPAY'].append({
+                'inum': inv.number, 'idt': _gst_date(inv.invoice_date), 'val': _f(inv.total), 'itms': _export_items(lines)})
+            hsn_b2c += [(l, inv.is_interstate, 1) for l in lines]
+            continue
         if registered(customer):
             b2b[customer.gstin].append({**entry, 'inv_typ': 'R'})
             hsn_b2b += [(l, inv.is_interstate, 1) for l in lines]
@@ -230,7 +246,10 @@ def gstr1(period):
         entry = {'ntty': 'D' if note.kind == CreditDebitNote.Kind.DEBIT else 'C', 'nt_num': note.number,
                  'nt_dt': _gst_date(note.note_date), 'val': _f(note.total), 'pos': note.place_of_supply, 'rchrg': 'N',
                  'itms': _items_by_rate(lines, note.is_interstate)}
-        if registered(note.party):
+        if note.sales_invoice_id and note.sales_invoice.is_export:
+            cdnur.append({**entry, 'typ': 'EXPWP' if any(l.tax_amount for l in lines) else 'EXPWOP'})
+            hsn_b2c += [(l, note.is_interstate, sign) for l in lines]
+        elif registered(note.party):
             cdnr[note.party.gstin].append({**entry, 'inv_typ': 'R'})
             hsn_b2b += [(l, note.is_interstate, sign) for l in lines]
         else:
@@ -254,6 +273,8 @@ def gstr1(period):
         for (supply, pos, rate), (taxable, igst, cgst, sgst) in sorted(b2cs.items()):
             data['b2cs'].append({'sply_ty': supply, 'pos': pos, 'typ': 'OE', 'rt': _rate(rate), 'txval': _f(taxable),
                                  'iamt': _f(igst), 'camt': _f(cgst), 'samt': _f(sgst), 'csamt': 0})
+    if exports:
+        data['exp'] = [{'exp_typ': kind, 'inv': invs} for kind, invs in sorted(exports.items())]
     if cdnr:
         data['cdnr'] = [{'ctin': gstin, 'nt': notes} for gstin, notes in sorted(cdnr.items())]
     if cdnur:
@@ -298,11 +319,15 @@ def _num(t, keys=('txval', 'iamt', 'camt', 'samt')):
 
 def gstr3b(period):
     p = period
-    taxable_out, nil_out, unregistered_inter = [], [], defaultdict(lambda: [ZERO, ZERO])
+    taxable_out, nil_out, zero_out, unregistered_inter = [], [], [], defaultdict(lambda: [ZERO, ZERO])
     sales_docs = [(inv, 1) for inv in p.posted_invoices] + [
         (n, 1 if n.kind == CreditDebitNote.Kind.DEBIT else -1) for n in p.posted_notes]
     for doc, sign in sales_docs:
         party = doc.customer if isinstance(doc, SalesInvoice) else doc.party
+        invoice = doc if isinstance(doc, SalesInvoice) else doc.sales_invoice
+        if invoice is not None and invoice.is_export:
+            zero_out += [(l, True, sign) for l in doc.lines.all()]
+            continue
         for l in doc.lines.all():
             (nil_out if l.gst_rate == 0 else taxable_out).append((l, doc.is_interstate, sign))
             if doc.is_interstate and not registered(party) and l.gst_rate:
@@ -310,6 +335,7 @@ def gstr3b(period):
                 unregistered_inter[doc.place_of_supply][1] += sign * l.tax_amount
     out_t = _tax_totals(taxable_out)
     nil_t = _tax_totals(nil_out)
+    zero_t = _tax_totals(zero_out)  # exports: 3.1(b)
 
     itc_lines = [(l, b.is_interstate, 1) for b in p.bills for l in b.lines.all()]
     itc_lines += [(l, n.is_interstate, 1 if n.kind == CreditDebitNote.Kind.DEBIT else -1) for n in p.supplier_notes for l in n.lines.all()]
@@ -321,7 +347,7 @@ def gstr3b(period):
         'gstin': p.company.gstin, 'ret_period': fp(p.start),
         'sup_details': {
             'osup_det': _num(out_t),
-            'osup_zero': {'txval': 0, 'iamt': 0, 'csamt': 0},
+            'osup_zero': {'txval': _f(zero_t['txval']), 'iamt': _f(zero_t['iamt']), 'csamt': 0},
             'osup_nil_exmp': {'txval': _f(nil_t['txval'])},
             'isup_rev': {'txval': 0, **zero},
             'osup_nongst': {'txval': 0},
@@ -348,7 +374,10 @@ def checks(period):
         missing = [l.item.code for l in inv.lines.all() if not (l.hsn_code or l.item.hsn_code)]
         if missing:
             out.append(('error', f"{inv.number}: no HSN/SAC for {', '.join(missing)}. Add it to the item; GSTR-1 Table 12 needs it."))
-        if not registered(inv.customer):
+        if inv.is_export:
+            out.append(('info', f"{inv.number}: an export to {inv.customer.name}, reported in Table 6A. Add the shipping "
+                                "bill number and date on the GST portal once it's filed."))
+        elif not registered(inv.customer):
             out.append(('info', f"{inv.number}: {inv.customer.name} has no valid GSTIN, so it's reported as B2C."))
     short = sorted({l.hsn_code for inv in p.posted_invoices for l in inv.lines.all() if l.hsn_code and len(l.hsn_code) < 6})
     if short:

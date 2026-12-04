@@ -4,7 +4,8 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { Badge, Card, Empty, ErrorText, Loading, PageHeader } from "../../components/ui";
-import { day, rupees } from "../../lib/format";
+import { DocTotal } from "../../components/CurrencyFields";
+import { day } from "../../lib/format";
 import { useCan, useWritable } from "../../lib/session";
 import { StatusBadge } from "../purchase/PurchaseLayout";
 
@@ -73,7 +74,7 @@ export function SalesOrdersPage() {
                   </td>
                   <td className="table-cell"><StatusBadge status={o.status} label={o.status_label} /></td>
                   <td className="table-cell text-sm">{day(o.delivery_date)}</td>
-                  <td className="table-cell text-right text-sm">{rupees(o.total)}</td>
+                  <td className="table-cell text-right text-sm"><DocTotal total={o.total} currency={o.currency} foreignTotal={o.foreign_total} /></td>
                 </tr>
               ))}
             </tbody>

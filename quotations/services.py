@@ -14,6 +14,7 @@ from organizations import access
 from purchase import services as purchase
 from purchase.models import PurchaseOrder
 from purchase.services import _decimal, apply_totals, is_interstate, next_number, place_of_supply
+from sales import currency
 from sales import services as sales
 from sales.models import SalesOrder
 
@@ -93,12 +94,14 @@ def save_quotation(membership, q, data):
     q.notes = (data.get('notes') or '').strip()
     q.place_of_supply = purchase._state_of(customer)
     q.is_interstate = is_interstate(company, q.place_of_supply)
+    lines = [QuotationLine(position=l.position, item=l.item, description=l.description, quantity=l.quantity, unit=l.unit,
+                           rate=l.rate, gst_rate=l.gst_rate) for l in order_lines]
+    _wrap(sales._currency, q, customer, data, lines)
     if q.pk is None:
         q.number = next_number(company, 'erp_qt', 'QT', quote_date)
         q.created_by = membership.user
-    lines = [QuotationLine(position=l.position, item=l.item, description=l.description, quantity=l.quantity, unit=l.unit,
-                           rate=l.rate, gst_rate=l.gst_rate) for l in order_lines]
     apply_totals(q, lines)
+    currency.finish(q, lines)
     q.save()
     q.lines.all().delete()
     for line in lines:
@@ -227,7 +230,10 @@ def convert(membership, q):
         'delivery_date': timezone.localdate() + timedelta(days=q.delivery_days) if q.delivery_days else None,
         'customer_po_number': q.enquiry_reference[:40], 'payment_terms_days': q.payment_terms_days,
         'notes': '\n'.join(p for p in (f"Against quotation {q.display_number}.", q.terms) if p),
-        'lines': [{'item_id': l.item_id, 'quantity': l.quantity, 'rate': l.rate, 'gst_rate': l.gst_rate, 'description': l.description}
+        'currency': q.currency, 'exchange_rate': q.exchange_rate,
+        # In the quotation's currency: the foreign price, else the rupee rate.
+        'lines': [{'item_id': l.item_id, 'quantity': l.quantity, 'rate': l.foreign_rate if q.currency != 'INR' else l.rate,
+                   'gst_rate': l.gst_rate, 'description': l.description}
                   for l in q.lines.all()],
     })
     q.status, q.sales_order = Q.Status.CONVERTED, order

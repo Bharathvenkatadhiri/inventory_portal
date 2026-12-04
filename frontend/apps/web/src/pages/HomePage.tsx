@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 
 import { Badge, Card, Meter } from "../components/ui";
 import { day, rupees } from "../lib/format";
+import { useHidden } from "../lib/options";
 import { useActive, useCan, useMe } from "../lib/session";
 
 function greeting(now = new Date()): string {
@@ -22,6 +23,7 @@ export function HomePage() {
   const { data: me } = useMe();
   const active = useActive();
   const can = useCan();
+  const hidden = useHidden();
   const partners = useQuery({ queryKey: ["partners"], queryFn: async () => unwrap(await api.GET("/api/v1/partners")) });
   const permissions = useQuery({
     queryKey: ["permissions"],
@@ -34,7 +36,7 @@ export function HomePage() {
     { done: seats.full + seats.light > 1 || seats.full_invited + seats.light_invited > 0, label: "Invite your team",
       detail: "Office staff as full users, shop-floor staff as light users.", to: "/settings/people", show: can("users.manage") },
     { done: seats.teams > 0, label: "Set up teams", detail: "Purchase, Store, QC… so approvals and alerts reach the right people.",
-      to: "/settings/teams", show: can("users.manage") },
+      to: "/settings/teams", show: can("users.manage") && !hidden.option("settings.teams") },
     { done: (partners.data?.length ?? 0) > 0, label: "Connect customers and suppliers",
       detail: "Find them on MakeSetu, or add them by GSTIN.", to: "/partners", show: can("partners.manage") },
     { done: sub.status === "active", label: "Choose how to pay",

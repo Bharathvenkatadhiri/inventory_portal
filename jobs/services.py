@@ -245,13 +245,39 @@ def from_sales_order(membership, sales_order_id):
     order = _sales_order(company, sales_order_id)
     if Job.objects.filter(sales_order=order).exists():
         raise JobError(f"{order.number} already has a job.")
+    return _create_for(order, membership.user)
+
+
+def _create_for(order, user):
     customer = order.customer
     job = Job.objects.create(
-        company=company, number=next_number(company, 'erp_job', 'JOB', order.order_date), sales_order=order,
+        company=order.company, number=next_number(order.company, 'erp_job', 'JOB', order.order_date), sales_order=order,
         title=f"{order.number} for {customer.name or customer.legal_name}"[:200], customer=customer,
         customer_po_number=order.customer_po_number, order_date=order.order_date, due_date=order.delivery_date,
-        status=_status_for(order), created_by=membership.user)
+        status=_status_for(order), created_by=user)
     _copy_lines(job, order)
+    return job
+
+
+def open_for_order(order, user):
+    """Every customer PO gets its job: called when a sales order is
+    confirmed, so its costs and margin can be kept from day one. Only on
+    plans with job costing; an order that already has a job keeps it.
+    Call inside the transaction that confirms the order."""
+    if not available(order.company) or Job.objects.filter(sales_order=order).exists():
+        return None
+    return _create_for(order, user)
+
+
+def close_for_cancelled_order(order, reason):
+    """A cancelled sales order's job is cancelled too, unless costs were
+    already charged to it (then someone has to decide what happens to them)."""
+    job = Job.objects.select_for_update().filter(sales_order=order).first()
+    if job is None or job.status == Job.Status.CANCELLED or job.costs.exists():
+        return None
+    job.status = Job.Status.CANCELLED
+    job.notes = (job.notes + f"\nCancelled with {order.number}" + (f": {reason}" if reason else '.')).strip()
+    job.save(update_fields=['status', 'notes'])
     return job
 
 

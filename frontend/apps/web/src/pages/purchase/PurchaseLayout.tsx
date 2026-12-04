@@ -6,6 +6,7 @@ import { useState } from "react";
 import { TabHints } from "../../components/TabHints";
 import { Badge, ErrorText, Field, Modal } from "../../components/ui";
 import { rupees } from "../../lib/format";
+import { useHidden } from "../../lib/options";
 
 const TABS = [
   { to: "/purchase/rfqs", label: "RFQs", hint: "Buying, step 1 (optional): ask suppliers what they'd charge. Awarding an RFQ drafts the purchase orders for you." },
@@ -26,10 +27,12 @@ const FLOW = [
 ] as const;
 
 export function PurchaseLayout() {
+  const hidden = useHidden();
+  const tabs = TABS.filter((tab) => !hidden.path(tab.to));
   return (
     <div>
       <nav className="mb-6 flex gap-1 overflow-x-auto border-b border-gray-200" aria-label="Purchase">
-        {TABS.map((tab) => (
+        {tabs.map((tab) => (
           <Link
             key={tab.to}
             to={tab.to}
@@ -40,7 +43,7 @@ export function PurchaseLayout() {
           </Link>
         ))}
       </nav>
-      <TabHints tabs={TABS} flow={FLOW} flowLabel="Buying from a supplier" />
+      <TabHints tabs={tabs} flow={FLOW.filter((step) => !hidden.path(step.to))} flowLabel="Buying from a supplier" />
       <Outlet />
     </div>
   );

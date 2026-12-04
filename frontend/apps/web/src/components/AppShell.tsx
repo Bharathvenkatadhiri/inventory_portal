@@ -1,9 +1,11 @@
 import { csrfToken, tab, watchSessionInOtherTabs } from "@makesetu/api";
-import { Link, Outlet } from "@tanstack/react-router";
+import { Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { day } from "../lib/format";
+import { hiddenOptionAt } from "../lib/options";
 import { useMe, useSwitchOrganization, type Active, type Me } from "../lib/session";
+import { PRODUCTION_TABS } from "../pages/production/ProductionLayout";
 import { MessagesLink, NotificationBell } from "./Messaging";
 import { ErrorText, Loading, Notice } from "./ui";
 
@@ -27,7 +29,8 @@ const NAV: NavItem[] = [
   },
   {
     to: "/production", label: "Production", exact: false,
-    show: (a) => PRODUCTION_ROLES.some((code) => a.allowed.includes(code)),
+    // Shown when one of its tabs is visible and allowed.
+    show: (a) => PRODUCTION_TABS.some((tab) => !hiddenOptionAt(a.hidden, tab.to) && tab.needs.some((code) => a.allowed.includes(code))),
   },
   { to: "/qc", label: "QC", exact: false, show: (a) => a.allowed.includes("inspection.record") },
   { to: "/inventory", label: "Inventory", exact: false, show: (a) => INVENTORY_ROLES.some((code) => a.allowed.includes(code)) },
@@ -39,7 +42,26 @@ const NAV: NavItem[] = [
 
 // The modules the ERP is growing into, shown so people know what's coming.
 const COMING: string[] = [];
-const PRODUCTION_ROLES = ["bom.manage", "production.record", "job_work.manage", "work_order.manage", "costing.manage", "maintenance.manage", "breakdown.report", "mrp.plan"];
+
+/**
+ * The page, or a short notice when it's one the MakeSetu team has hidden for
+ * everyone (an old bookmark or a notification link). Its data isn't touched.
+ */
+export function PageOrHiddenNotice({ hidden }: { hidden: readonly string[] }) {
+  const path = useRouterState({ select: (s) => s.location.pathname });
+  if (!hiddenOptionAt(hidden, path)) return <Outlet />;
+  return (
+    <div className="mx-auto max-w-lg py-10">
+      <Notice>
+        <p className="font-semibold">This page isn't available</p>
+        <p className="mt-1 text-gray-600">
+          It isn't part of MakeSetu at the moment. Nothing recorded here has been deleted.
+        </p>
+        <Link to="/" className="btn-link mt-3">Go to Home →</Link>
+      </Notice>
+    </div>
+  );
+}
 
 export function AppShell() {
   const { data: me, error, isLoading } = useMe();
@@ -72,7 +94,7 @@ export function AppShell() {
           </a>
         </div>
         <nav className="flex-1 space-y-1 px-3 py-2">
-          {NAV.filter((item) => !item.show || item.show(me.active!)).map((item) => (
+          {NAV.filter((item) => !hiddenOptionAt(me.active!.hidden, item.to) && (!item.show || item.show(me.active!))).map((item) => (
             <Link
               key={item.to}
               to={item.to}
@@ -118,7 +140,7 @@ export function AppShell() {
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:py-8">
           {notice ? <div className="mb-4"><Notice tone="amber">{notice}</Notice></div> : null}
           <SubscriptionBanner active={me.active} />
-          <Outlet />
+          <PageOrHiddenNotice hidden={me.active.hidden} />
         </main>
       </div>
     </div>

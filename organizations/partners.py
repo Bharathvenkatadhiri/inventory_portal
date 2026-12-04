@@ -134,6 +134,29 @@ def connect(company, user, relation, *, target=None, gstin='', email=''):
     return relationship, joined_email_sent
 
 
+@transaction.atomic
+def add_overseas_customer(company, user, *, name, country, address='', city='', pincode=''):
+    """A customer outside India, who has no GSTIN: added straight to our
+    list (they aren't on MakeSetu). Selling to them is an export
+    (sales.currency)."""
+    _side_enabled(company, CUSTOMER)
+    name = ' '.join((name or '').split())[:255]
+    country = (country or '').strip().upper()
+    if not name:
+        raise PartnerError("Enter the customer's name.")
+    if len(country) != 2 or not country.isalpha():
+        raise PartnerError("Choose the customer's country.")
+    if country == 'IN':
+        raise PartnerError("Customers in India are added by their GSTIN.")
+    if BusinessRelationship.objects.filter(supplier=company, buyer__gstin__isnull=True, buyer__country=country,
+                                           buyer__legal_name__iexact=name).exists():
+        raise PartnerError(f"{name} is already on your list.")
+    other = Company.objects.create(name=name, legal_name=name, country=country, principal_address=(address or '').strip(),
+                                   city=(city or '').strip()[:100], pincode=(pincode or '').strip()[:10])
+    return BusinessRelationship.objects.create(buyer=other, supplier=company, initiated_by=company, status=Status.ACTIVE,
+                                               created_by=user, activated_at=timezone.now())
+
+
 def _their_side(relationship, company):
     return relationship.supplier if relationship.buyer_id == company.pk else relationship.buyer
 
@@ -253,6 +276,7 @@ def describe(relationship, company):
         'partner': {
             'id': other.pk, 'name': _display_name(other), 'legal_name': other.legal_name, 'gstin': other.gstin or '',
             'city': other.city, 'state': other.state, 'on_network': on_network(other),
+            'country': other.country or 'IN',
         },
         'payment_terms_days': relationship.payment_terms_days,
         'credit_limit': relationship.credit_limit,

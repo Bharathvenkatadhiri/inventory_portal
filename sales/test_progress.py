@@ -136,7 +136,7 @@ class ProductionMovesTheStageTests(SalesTestCase):
                                   rate=1, entry_date=timezone.localdate())
         production.save_bom(kaveri, BillOfMaterials(), {'item_id': self.s_bolt.pk, 'output_quantity': '1',
                                                         'components': [{'item_id': wire.pk, 'quantity': '0.05'}]})
-        job = jobs.from_sales_order(kaveri, order['id'])
+        job = jobs.Job.objects.get(sales_order_id=order['id'])  # opened when the order was accepted
         wo = production.save_work_order(kaveri, WorkOrder(), {
             'item_id': self.s_bolt.pk, 'quantity': '200', 'source_warehouse_id': self.fs.pk, 'target_warehouse_id': self.fs.pk,
             'job_id': job.pk})

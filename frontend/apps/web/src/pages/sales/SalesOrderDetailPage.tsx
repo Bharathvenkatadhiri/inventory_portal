@@ -5,7 +5,9 @@ import { useState } from "react";
 
 import { Badge, Card, ErrorText, Field, Loading, Modal, Notice, PageHeader } from "../../components/ui";
 import { PdfButton } from "../../components/PdfButton";
-import { day, quantity, rupees } from "../../lib/format";
+import { CurrencyFields, CurrencySummary } from "../../components/CurrencyFields";
+import { day, money, quantity, rupees } from "../../lib/format";
+import { useHidden } from "../../lib/options";
 import { useWarehouses } from "../inventory/InventoryLayout";
 import { BatchPicker, picksIn, useLineBatches, useTracking } from "../inventory/batches";
 import { ReasonModal, StatusBadge, todayIso, TotalsTable } from "../purchase/PurchaseLayout";
@@ -20,6 +22,7 @@ type Action = "submit" | "approve" | "close";
 export function SalesOrderDetailPage() {
   const { orderId } = useParams({ strict: false }) as { orderId: string };
   const order = useSalesOrder(orderId);
+  const hidden = useHidden();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [modal, setModal] = useState<"dispatch" | "invoice" | "reject" | "cancel" | null>(null);
@@ -63,7 +66,7 @@ export function SalesOrderDetailPage() {
     <div className="space-y-6">
       <PageHeader
         title={o.number}
-        description={<span className="flex flex-wrap items-center gap-2"><StatusBadge status={o.status} label={o.status_label} /> {o.customer.name} · {day(o.order_date)}{o.from_purchase_order ? <Badge tone="navy">From their PO {o.customer_po_number}</Badge> : null}</span>}
+        description={<span className="flex flex-wrap items-center gap-2"><StatusBadge status={o.status} label={o.status_label} /> {o.customer.name} · {day(o.order_date)}{o.from_purchase_order ? <Badge tone="navy">From their PO {o.customer_po_number}</Badge> : null}{o.currency !== "INR" ? <Badge tone="orange">{o.currency}</Badge> : null}{o.is_export ? <Badge tone="navy">Export</Badge> : null}</span>}
         actions={
           <div className="flex flex-wrap gap-2">
             {a.edit ? <Link to="/sales/orders/$orderId/edit" params={{ orderId }} className="btn-secondary">Edit</Link> : null}
@@ -98,7 +101,7 @@ export function SalesOrderDetailPage() {
         {o.notes ? <p className="mt-4 whitespace-pre-line text-sm text-gray-700">{o.notes}</p> : null}
       </Card>
 
-      {o.status !== "draft" && o.status !== "cancelled" ? <OrderProgressCard orderId={o.id} hasCustomerPo={o.from_purchase_order} /> : null}
+      {o.status !== "draft" && o.status !== "cancelled" && !hidden.option("orders.progress_panel") ? <OrderProgressCard orderId={o.id} hasCustomerPo={o.from_purchase_order} /> : null}
 
       <Card title="Items" className="overflow-x-auto">
         <table className="w-full min-w-[760px]">
@@ -109,7 +112,7 @@ export function SalesOrderDetailPage() {
               <th scope="col" className="table-head text-right">Dispatched</th>
               <th scope="col" className="table-head text-right">Invoiced</th>
               <th scope="col" className="table-head text-right">Rate · GST</th>
-              <th scope="col" className="table-head text-right">Amount</th>
+              <th scope="col" className="table-head text-right">Amount{o.currency !== "INR" ? " (₹)" : ""}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
@@ -125,13 +128,18 @@ export function SalesOrderDetailPage() {
                 <td className="table-cell text-right text-sm">{quantity(l.quantity, l.unit)}</td>
                 <td className="table-cell text-right text-sm">{quantity(l.dispatched_quantity)}</td>
                 <td className="table-cell text-right text-sm">{quantity(l.invoiced_quantity)}</td>
-                <td className="table-cell text-right text-sm">{rupees(l.rate)} · {Number(l.gst_rate)}%</td>
+                <td className="table-cell text-right text-sm">
+                  {o.currency !== "INR" && l.foreign_rate != null
+                    ? <>{money(l.foreign_rate, o.currency)} <span className="text-xs text-gray-500">({rupees(l.rate)})</span></>
+                    : rupees(l.rate)} · {Number(l.gst_rate)}%
+                </td>
                 <td className="table-cell text-right text-sm">{rupees(l.taxable_value)}</td>
               </tr>
             ))}
           </tbody>
         </table>
         <div className="mt-4"><TotalsTable totals={o} /></div>
+        <CurrencySummary doc={o} />
       </Card>
 
       <div className="grid gap-6 md:grid-cols-2">
@@ -266,10 +274,13 @@ function InvoiceModal({ order, onClose, onDone }: { order: Order; onClose: () =>
   const ready = order.lines.filter((l) => Number(l.invoiceable_quantity) > 0);
   const [quantities, setQuantities] = useState<Record<number, string>>(Object.fromEntries(ready.map((l) => [l.id, String(Number(l.invoiceable_quantity))])));
   const [invoiceDate, setInvoiceDate] = useState(todayIso());
+  // GST is worked out at the rate on the invoice date; it starts at the order's.
+  const [exchangeRate, setExchangeRate] = useState(String(Number(order.exchange_rate)));
   const save = useMutation({
     mutationFn: async (post: boolean) => {
       const invoice = unwrap(await api.POST("/api/v1/sales-invoices", {
-        body: { order_id: order.id, invoice_date: invoiceDate, notes: "", lines: ready.map((l) => ({ order_line_id: l.id, quantity: quantities[l.id] || "0" })) },
+        body: { order_id: order.id, invoice_date: invoiceDate, notes: "",
+          exchange_rate: order.currency === "INR" ? null : exchangeRate, lines: ready.map((l) => ({ order_line_id: l.id, quantity: quantities[l.id] || "0" })) },
       }));
       return post ? unwrap(await api.POST("/api/v1/sales-invoices/{invoice_id}/post", { params: { path: { invoice_id: invoice.id } } })) : invoice;
     },
@@ -283,7 +294,10 @@ function InvoiceModal({ order, onClose, onDone }: { order: Order; onClose: () =>
         <button type="button" className="btn-primary" disabled={save.isPending} onClick={() => save.mutate(true)}>Post invoice</button>
       </>
     }>
-      <Field label="Invoice date">{(id) => <input id={id} type="date" className="field-input max-w-xs" value={invoiceDate} max={todayIso()} onChange={(e) => setInvoiceDate(e.target.value)} />}</Field>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Invoice date">{(id) => <input id={id} type="date" className="field-input" value={invoiceDate} max={todayIso()} onChange={(e) => setInvoiceDate(e.target.value)} />}</Field>
+        <CurrencyFields rateOnly currency={order.currency} rate={exchangeRate} onRate={setExchangeRate} overseas={order.is_export} />
+      </div>
       <table className="w-full">
         <thead className="border-b border-gray-100">
           <tr><th scope="col" className="table-head">Item</th><th scope="col" className="table-head text-right">Dispatched, not invoiced</th><th scope="col" className="table-head text-right">Rate</th><th scope="col" className="table-head w-36">Invoice now</th></tr>
@@ -293,14 +307,16 @@ function InvoiceModal({ order, onClose, onDone }: { order: Order; onClose: () =>
             <tr key={l.id}>
               <td className="table-cell text-sm">{l.item_name} <span className="text-gray-500">HSN {l.hsn_code || "—"}</span></td>
               <td className="table-cell text-right text-sm">{quantity(l.invoiceable_quantity, l.unit)}</td>
-              <td className="table-cell text-right text-sm">{rupees(l.rate)} + {Number(l.gst_rate)}%</td>
+              <td className="table-cell text-right text-sm">
+                {order.currency !== "INR" && l.foreign_rate != null ? money(l.foreign_rate, order.currency) : rupees(l.rate)} + {Number(l.gst_rate)}%
+              </td>
               <td className="table-cell"><input className="field-input" inputMode="decimal" aria-label={`Invoice now, ${l.item_name}`} value={quantities[l.id]} onChange={(e) => setQuantities({ ...quantities, [l.id]: e.target.value })} /></td>
             </tr>
           ))}
         </tbody>
       </table>
       <p className="text-xs text-gray-500">
-        {order.is_interstate ? "IGST: the customer is in another state." : "CGST + SGST: the customer is in your state."} The invoice number is given when you post it, so drafts never leave gaps in the series.
+        {order.is_export ? "Export: zero-rated under your LUT (add it in Settings → Company)." : order.is_interstate ? "IGST: the customer is in another state." : "CGST + SGST: the customer is in your state."} The invoice number is given when you post it, so drafts never leave gaps in the series.
       </p>
       <ErrorText error={save.error} />
     </Modal>

@@ -1856,6 +1856,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/partners/overseas-customers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Overseas Customer
+         * @description A customer outside India (no GSTIN). Sales to them are exports, zero-rated under your LUT.
+         */
+        post: operations["organizations_app_api_add_overseas_customer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/partners/search": {
         parameters: {
             query?: never;
@@ -4277,6 +4297,8 @@ export interface components {
             features: string[];
             /** Granted */
             granted: string[];
+            /** Hidden */
+            hidden: string[];
             role: components["schemas"]["RoleRef"];
             seats: components["schemas"]["SeatsOut"];
             subscription: components["schemas"]["SubscriptionOut"];
@@ -5081,6 +5103,10 @@ export interface components {
             id: number;
             /** Legal Name */
             legal_name: string;
+            /** Lut Reference */
+            lut_reference: string;
+            /** Lut Valid Until */
+            lut_valid_until: string | null;
             /** Name */
             name: string;
             /** Pan */
@@ -5280,6 +5306,8 @@ export interface components {
         CustomerOut: {
             /** Address */
             address: string;
+            /** Country */
+            country: string;
             /** Customer Code */
             customer_code: string;
             /** Gstin */
@@ -6224,6 +6252,8 @@ export interface components {
         };
         /** InvoiceIn */
         InvoiceIn: {
+            /** Exchange Rate */
+            exchange_rate?: number | string | null;
             /** Invoice Date */
             invoice_date?: string | null;
             /** Lines */
@@ -6245,6 +6275,8 @@ export interface components {
         };
         /** InvoiceLineOut */
         InvoiceLineOut: {
+            /** Foreign Rate */
+            foreign_rate: number | string | null;
             /** Gst Rate */
             gst_rate: number | string;
             /** Hsn Code */
@@ -6277,11 +6309,19 @@ export interface components {
             cgst: number | string;
             /** Created By */
             created_by: string;
+            /** Currency */
+            currency: string;
             customer: components["schemas"]["PartyOut"];
             /** Customer Po Number */
             customer_po_number: string;
             /** Due Date */
             due_date: string | null;
+            /** Exchange Rate */
+            exchange_rate: number | string;
+            /** Foreign Taxable Value */
+            foreign_taxable_value: number | string;
+            /** Foreign Total */
+            foreign_total: number | string;
             /** Id */
             id: number;
             /** Igst */
@@ -6291,6 +6331,8 @@ export interface components {
              * Format: date
              */
             invoice_date: string;
+            /** Is Export */
+            is_export: boolean;
             /** Is Interstate */
             is_interstate: boolean;
             /** Lines */
@@ -8359,6 +8401,10 @@ export interface components {
             einvoice_applicable?: boolean | null;
             /** Findable */
             findable?: boolean | null;
+            /** Lut Reference */
+            lut_reference?: string | null;
+            /** Lut Valid Until */
+            lut_valid_until?: string | null;
             /** Name */
             name?: string | null;
             /** Selling Enabled */
@@ -8392,10 +8438,34 @@ export interface components {
             /** Total */
             total: number | string;
         };
+        /** OverseasCustomerIn */
+        OverseasCustomerIn: {
+            /**
+             * Address
+             * @default
+             */
+            address: string;
+            /**
+             * City
+             * @default
+             */
+            city: string;
+            /** Country */
+            country: string;
+            /** Name */
+            name: string;
+            /**
+             * Pincode
+             * @default
+             */
+            pincode: string;
+        };
         /** PartnerCompanyOut */
         PartnerCompanyOut: {
             /** City */
             city: string;
+            /** Country */
+            country: string;
             /** Gstin */
             gstin: string;
             /** Id */
@@ -8781,6 +8851,11 @@ export interface components {
         };
         /** QuotationIn */
         QuotationIn: {
+            /**
+             * Currency
+             * @default INR
+             */
+            currency: string;
             /** Customer Id */
             customer_id: number;
             /** Delivery Days */
@@ -8792,6 +8867,8 @@ export interface components {
              * @default
              */
             enquiry_reference: string;
+            /** Exchange Rate */
+            exchange_rate?: number | string | null;
             /** Lines */
             lines: components["schemas"]["QuoteLineIn"][];
             /**
@@ -8814,6 +8891,8 @@ export interface components {
         /** QuotationOut */
         QuotationOut: {
             actions: components["schemas"]["QuoteActionsOut"];
+            /** Currency */
+            currency: string;
             customer: components["schemas"]["PartyOut"];
             /** Delivery Days */
             delivery_days: number | null;
@@ -8823,10 +8902,18 @@ export interface components {
             dispatch_from_id: number;
             /** Enquiry Reference */
             enquiry_reference: string;
+            /** Exchange Rate */
+            exchange_rate: number | string;
             /** Expired */
             expired: boolean;
+            /** Foreign Taxable Value */
+            foreign_taxable_value: number | string;
+            /** Foreign Total */
+            foreign_total: number | string;
             /** Id */
             id: number;
+            /** Is Export */
+            is_export: boolean;
             /** Lines */
             lines: components["schemas"]["QuoteLineOut"][];
             /** Notes */
@@ -8911,6 +8998,8 @@ export interface components {
         QuoteLineOut: {
             /** Description */
             description: string;
+            /** Foreign Rate */
+            foreign_rate: number | string | null;
             /** Gst Rate */
             gst_rate: number | string;
             /** Hsn Code */
@@ -8936,6 +9025,10 @@ export interface components {
         };
         /** QuoteListOut */
         QuoteListOut: {
+            /** Currency */
+            currency: string;
+            /** Foreign Total */
+            foreign_total: number | string;
             /** Id */
             id: number;
             /** Number */
@@ -9909,6 +10002,8 @@ export interface components {
             description: string;
             /** Dispatched Quantity */
             dispatched_quantity: number | string;
+            /** Foreign Rate */
+            foreign_rate: number | string | null;
             /** Gst Rate */
             gst_rate: number | string;
             /** Hsn Code */
@@ -9940,6 +10035,11 @@ export interface components {
         };
         /** SalesOrderIn */
         SalesOrderIn: {
+            /**
+             * Currency
+             * @default INR
+             */
+            currency: string;
             /** Customer Id */
             customer_id: number;
             /**
@@ -9951,6 +10051,8 @@ export interface components {
             delivery_date?: string | null;
             /** Dispatch From Id */
             dispatch_from_id: number;
+            /** Exchange Rate */
+            exchange_rate?: number | string | null;
             /** Lines */
             lines: components["schemas"]["SalesLineIn"][];
             /**
@@ -9979,6 +10081,8 @@ export interface components {
             cgst: number | string;
             /** Created By */
             created_by: string;
+            /** Currency */
+            currency: string;
             customer: components["schemas"]["PartyOut"];
             /** Customer Po Number */
             customer_po_number: string;
@@ -9990,6 +10094,12 @@ export interface components {
             dispatch_from_id: number;
             /** Dispatches */
             dispatches: components["schemas"]["DocRefOut"][];
+            /** Exchange Rate */
+            exchange_rate: number | string;
+            /** Foreign Taxable Value */
+            foreign_taxable_value: number | string;
+            /** Foreign Total */
+            foreign_total: number | string;
             /** From Purchase Order */
             from_purchase_order: boolean;
             /** Id */
@@ -9998,6 +10108,8 @@ export interface components {
             igst: number | string;
             /** Invoices */
             invoices: components["schemas"]["DocRefOut"][];
+            /** Is Export */
+            is_export: boolean;
             /** Is Interstate */
             is_interstate: boolean;
             /** Lines */
@@ -10036,6 +10148,8 @@ export interface components {
         };
         /** SalesSummaryOut */
         SalesSummaryOut: {
+            /** Currency */
+            currency: string;
             customer: components["schemas"]["PartyOut"];
             /** Customer Po Number */
             customer_po_number: string;
@@ -10043,10 +10157,18 @@ export interface components {
             delivery_date: string | null;
             /** Dispatch From */
             dispatch_from: string;
+            /** Exchange Rate */
+            exchange_rate: number | string;
+            /** Foreign Taxable Value */
+            foreign_taxable_value: number | string;
+            /** Foreign Total */
+            foreign_total: number | string;
             /** From Purchase Order */
             from_purchase_order: boolean;
             /** Id */
             id: number;
+            /** Is Export */
+            is_export: boolean;
             /** Number */
             number: string;
             /**
@@ -13713,6 +13835,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConnectOut"];
+                };
+            };
+        };
+    };
+    organizations_app_api_add_overseas_customer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OverseasCustomerIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerOut"];
                 };
             };
         };

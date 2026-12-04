@@ -5,7 +5,8 @@ import { useState } from "react";
 
 import { Badge, Card, Empty, ErrorText, Loading, Modal, Notice, PageHeader } from "../../components/ui";
 import { PdfButton } from "../../components/PdfButton";
-import { day, quantity, rupees } from "../../lib/format";
+import { CurrencySummary, DocTotal } from "../../components/CurrencyFields";
+import { day, money, quantity, rupees } from "../../lib/format";
 import { PAYMENT_TONES } from "../accounts/AccountsLayout";
 import { NoteForm, type Kind } from "../notes/NoteForm";
 import { DocumentNotes } from "../notes/DocumentNotes";
@@ -69,7 +70,7 @@ export function InvoicesPage() {
                     {i.payment_status ? <div className="mt-1"><Badge tone={PAYMENT_TONES[i.payment_status] ?? "gray"}>{i.payment_status_label}</Badge></div> : null}
                   </td>
                   <td className="table-cell text-sm">{day(i.due_date)}</td>
-                  <td className="table-cell text-right text-sm">{rupees(i.total)}</td>
+                  <td className="table-cell text-right text-sm"><DocTotal total={i.total} currency={i.currency} foreignTotal={i.foreign_total} /></td>
                 </tr>
               ))}
             </tbody>
@@ -144,7 +145,11 @@ function InvoiceDetail({ invoice: inv, onClose }: { invoice: Invoice; onClose: (
               <td className="table-cell text-sm">{l.item_name} <span className="text-gray-500">{l.item_code}</span></td>
               <td className="table-cell text-sm">{l.hsn_code || "—"}</td>
               <td className="table-cell text-right text-sm">{quantity(l.quantity, l.unit)}</td>
-              <td className="table-cell text-right text-sm">{rupees(l.rate)}</td>
+              <td className="table-cell text-right text-sm">
+                {inv.currency !== "INR" && l.foreign_rate != null
+                  ? <>{money(l.foreign_rate, inv.currency)} <span className="text-xs text-gray-500">({rupees(l.rate)})</span></>
+                  : rupees(l.rate)}
+              </td>
               <td className="table-cell text-right text-sm">{rupees(l.taxable_value)}</td>
               <td className="table-cell text-right text-sm">{Number(l.gst_rate)}% · {rupees(l.tax_amount)}</td>
             </tr>
@@ -152,6 +157,7 @@ function InvoiceDetail({ invoice: inv, onClose }: { invoice: Invoice; onClose: (
         </tbody>
       </table>
       <TotalsTable totals={inv} />
+      <CurrencySummary doc={inv} />
       {inv.status === "posted" ? <DocumentNotes side="sales" documentId={inv.id} adjustedTotal={inv.adjusted_total} total={inv.total} /> : null}
       {inv.status === "posted" ? (
         <p className="text-sm">Received {rupees(inv.paid)} · outstanding <strong>{rupees(inv.outstanding)}</strong> <Badge tone={PAYMENT_TONES[inv.payment_status] ?? "gray"}>{inv.payment_status_label}</Badge></p>

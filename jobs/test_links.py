@@ -17,8 +17,12 @@ class SalesOrderJobTests(SalesTestCase):
         super().setUp()
         self.po, self.order = self.accepted()  # signed in as Kaveri
 
-    def test_a_job_from_the_sales_order(self):
-        job = self.ok(self.api('post', '/jobs/from-sales-order', {'sales_order_id': self.order['id']}))
+    def auto_job(self):
+        from .models import Job
+        return self.ok(self.api('get', f"/jobs/{Job.objects.get(sales_order_id=self.order['id']).pk}"))
+
+    def test_accepting_the_order_opens_its_job(self):
+        job = self.auto_job()
         self.assertEqual((job['customer_id'], job['sales_order_number'], job['customer_po_number'], len(job['lines'])),
                          (self.company.pk, self.order['number'], self.order['customer_po_number'], 2))
         self.assertEqual(Decimal(job['value']), Decimal(self.order['taxable_value']))
@@ -34,13 +38,16 @@ class SalesOrderJobTests(SalesTestCase):
         self.assertEqual((Decimal(job['delivered_value']), Decimal(job['invoiced'])), (expected, expected))
 
     def test_link_and_unlink(self):
-        first = self.ok(self.api('post', '/jobs/from-sales-order', {'sales_order_id': self.order['id']}))
+        first = self.auto_job()
         blank = self.ok(self.api('post', '/jobs', {'title': 'Bolts for Vaigai'}))
         path = f"/jobs/{blank['id']}/sales-order"
         self.assertIn("already has a job", self.refused(self.api('post', path, {'sales_order_id': self.order['id']})))
         self.ok(self.api('post', f"/jobs/{first['id']}/sales-order", {'sales_order_id': None}))
         linked = self.ok(self.api('post', path, {'sales_order_id': self.order['id']}))
         self.assertEqual((linked['sales_order_id'], linked['customer_id'], len(linked['lines'])), (self.order['id'], self.company.pk, 2))
+        self.ok(self.api('post', path, {'sales_order_id': None}))
+        made = self.ok(self.api('post', '/jobs/from-sales-order', {'sales_order_id': self.order['id']}))
+        self.assertEqual((made['sales_order_number'], len(made['lines'])), (self.order['number'], 2))
 
     def test_only_confirmed_orders_of_ours(self):
         self.login(self.admin.user)  # Vaigai, on Growth too, has no such sales order

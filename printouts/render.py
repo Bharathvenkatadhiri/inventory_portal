@@ -8,6 +8,11 @@ its state, whether tax is on reverse charge, and a signature. Invoices add
 an HSN-wise tax summary, the total in words and bank details.
 
 The built-in PDF fonts have no rupee sign, so amounts are headed "INR".
+
+Quotations and invoices in another currency (sales.currency) show the
+customer's prices and total in that currency; GST values stay in rupees, at
+the exchange rate shown. Export invoices carry the LUT endorsement rule 46
+asks for.
 """
 import io
 from decimal import Decimal
@@ -15,7 +20,7 @@ from decimal import Decimal
 from django.utils import timezone
 
 from gst.services.providers.base import STATE_NAMES
-from core.documents import amount_in_words, indian_money
+from core.documents import amount_in_words, indian_money, money, money_in_words
 
 COPIES = ['Original for recipient', 'Duplicate for transporter', 'Triplicate for supplier']
 
@@ -30,7 +35,43 @@ def _qty(value):
 
 
 def _state(code):
+    if code == '96':
+        return 'Outside India (96)'
     return f"{STATE_NAMES.get(code, '')} ({code})" if code else ''
+
+
+def _foreign(doc):
+    """The document's currency when it isn't rupees, else None."""
+    code = getattr(doc, 'currency', 'INR')
+    return None if code == 'INR' else code
+
+
+def _customer_tax_id(customer):
+    """What goes in a party box's GSTIN line: overseas customers have none."""
+    if (customer.country or 'IN') != 'IN':
+        return f"None (outside India, {customer.country})"
+    return customer.gstin
+
+
+def _currency_note(kit, doc):
+    """Under the totals of a foreign-currency document: what the customer pays, and the rate GST used."""
+    code = _foreign(doc)
+    if not code:
+        return []
+    from reportlab.platypus import Spacer
+    rows = [(f'Taxable value ({code})', money(doc.foreign_taxable_value, code)), (f'Total ({code})', money(doc.foreign_total, code))]
+    t = kit.table([[kit.P(_esc(a), kit.right_bold if i == 1 else kit.right), kit.P(b, kit.right_bold if i == 1 else kit.right)]
+                   for i, (a, b) in enumerate(rows)], [50 * kit.mm, 34 * kit.mm], [('LINEABOVE', (0, 1), (-1, 1), 0.8, kit.navy)])
+    t.hAlign = 'RIGHT'
+    return [Spacer(1, 2 * kit.mm), t,
+            kit.P(f"Exchange rate: 1 {code} = INR {doc.exchange_rate.normalize():f}. GST values are in INR at this rate.", kit.small)]
+
+
+def _export_note(kit, doc, company):
+    if not getattr(doc, 'is_export', False):
+        return []
+    lut = f" (LUT ARN {_esc(company.lut_reference)})" if company.lut_reference else ''
+    return [kit.P(f"<b>SUPPLY MEANT FOR EXPORT UNDER LETTER OF UNDERTAKING WITHOUT PAYMENT OF INTEGRATED TAX</b>{lut}", kit.small)]
 
 
 def _state_code(company):
@@ -218,26 +259,30 @@ def tax_invoice(invoice, copies=1):
         ]), Spacer(1, 4 * mm)]
         if irn is not None:
             story += [_irn_block(kit, irn), Spacer(1, 3 * mm)]
-        bill_to = kit.party('Bill to', customer.legal_name or customer.name, customer.principal_address, customer.gstin,
+        bill_to = kit.party('Bill to', customer.legal_name or customer.name, customer.principal_address, _customer_tax_id(customer),
                             _state_code(customer),
                             [f"Your order: {order.customer_po_number}" if order.customer_po_number else '', f"Our order: {order.number}"])
         ship_to = kit.party('Ship to', customer.legal_name or customer.name, order.ship_to or customer.principal_address,
-                            customer.gstin, invoice.place_of_supply)
+                            _customer_tax_id(customer), invoice.place_of_supply)
         story += [kit.two_boxes(bill_to, ship_to), Spacer(1, 4 * mm)]
 
         tax_heads = ['IGST'] if invoice.is_interstate else ['CGST', 'SGST']
+        code = _foreign(invoice)
         head = [kit.P(h, kit.label if i < 2 else kit.label_right) for i, h in enumerate(
-            ['#', 'DESCRIPTION', 'HSN/SAC', 'QTY', 'RATE', 'TAXABLE', 'GST %', 'TAX'])]
+            ['#', 'DESCRIPTION', 'HSN/SAC', 'QTY', f'RATE ({code})' if code else 'RATE', 'TAXABLE (INR)' if code else 'TAXABLE',
+             'GST %', 'TAX'])]
         rows = [head]
         for i, l in enumerate(lines, start=1):
             rows.append([kit.P(str(i)), [kit.P(_esc(l.item.name)), kit.P(_esc(l.item.code), kit.small)],
                          kit.P(_esc(l.hsn_code), kit.right), kit.P(f"{_qty(l.quantity)} {l.unit}", kit.right),
-                         kit.P(indian_money(l.rate), kit.right), kit.P(indian_money(l.taxable_value), kit.right),
+                         kit.P(money(l.foreign_rate, code) if code else indian_money(l.rate), kit.right),
+                         kit.P(indian_money(l.taxable_value), kit.right),
                          kit.P(f"{l.gst_rate.normalize():f}%", kit.right), kit.P(indian_money(l.tax_amount), kit.right)])
         story += [kit.table(rows, [7 * mm, kit.width - 133 * mm, 17 * mm, 22 * mm, 22 * mm, 26 * mm, 14 * mm, 25 * mm],
                             [('LINEBELOW', (0, 0), (-1, 0), 0.8, kit.navy), ('LINEBELOW', (0, 1), (-1, -1), 0.3, kit.rule)], repeat=1),
-                  Spacer(1, 3 * mm), kit.totals(invoice), Spacer(1, 2 * mm),
-                  kit.P(f"<b>Amount in words:</b> {_esc(amount_in_words(invoice.total))}"), Spacer(1, 4 * mm)]
+                  Spacer(1, 3 * mm), kit.totals(invoice), *_currency_note(kit, invoice), Spacer(1, 2 * mm),
+                  kit.P(f"<b>Amount in words:</b> {_esc(money_in_words(invoice.foreign_total, code) if code else amount_in_words(invoice.total))}"),
+                  *_export_note(kit, invoice, seller), Spacer(1, 4 * mm)]
 
         # HSN-wise summary, as GST returns report it.
         summary = {}
@@ -535,22 +580,29 @@ def quotation(q):
         ('Payment terms', f"{q.payment_terms_days} days" if q.payment_terms_days is not None else '—'),
         ('Your enquiry', q.enquiry_reference or '—'),
     ]), Spacer(1, 4 * mm)]
-    to = kit.party('To', customer.legal_name or customer.name, customer.principal_address, customer.gstin, _state_code(customer))
+    to = kit.party('To', customer.legal_name or customer.name, customer.principal_address, _customer_tax_id(customer),
+                   _state_code(customer))
     supply = [kit.P('PLACE OF SUPPLY', kit.label), kit.P(f"<b>{_esc(_state(q.place_of_supply))}</b>"),
-              kit.P('IGST applies (inter-state)' if q.is_interstate else 'CGST + SGST apply (within the state)', kit.small)]
+              kit.P('Export: zero-rated, no GST' if q.is_export else
+                    'IGST applies (inter-state)' if q.is_interstate else 'CGST + SGST apply (within the state)', kit.small)]
+    code = _foreign(q)
     story += [kit.two_boxes(to, supply), Spacer(1, 4 * mm)]
-    head = [kit.P(h, kit.label if i < 2 else kit.label_right) for i, h in enumerate(['#', 'DESCRIPTION', 'QTY', 'RATE', 'GST %', 'AMOUNT'])]
+    head = [kit.P(h, kit.label if i < 2 else kit.label_right) for i, h in enumerate(
+        ['#', 'DESCRIPTION', 'QTY', f'RATE ({code})' if code else 'RATE', 'GST %', f'AMOUNT ({code})' if code else 'AMOUNT'])]
     rows = [head]
     for i, l in enumerate(q.lines.select_related('item'), start=1):
         desc = [kit.P(_esc(l.item.name)), kit.P(_esc(' · '.join(p for p in (l.item.code, f"HSN {l.item.hsn_code}" if l.item.hsn_code else '') if p)), kit.small)]
         if l.description:
             desc.append(kit.P(_esc(l.description), kit.small))
-        rows.append([kit.P(str(i)), desc, kit.P(f"{_qty(l.quantity)} {l.unit}", kit.right), kit.P(indian_money(l.rate), kit.right),
-                     kit.P(f"{l.gst_rate.normalize():f}%", kit.right), kit.P(indian_money(l.taxable_value), kit.right)])
+        price = money(l.foreign_rate, code) if code else indian_money(l.rate)
+        amount = money((l.quantity * l.foreign_rate).quantize(Decimal('0.01')), code) if code else indian_money(l.taxable_value)
+        rows.append([kit.P(str(i)), desc, kit.P(f"{_qty(l.quantity)} {l.unit}", kit.right), kit.P(price, kit.right),
+                     kit.P(f"{l.gst_rate.normalize():f}%", kit.right), kit.P(amount, kit.right)])
     story += [kit.table(rows, [7 * mm, kit.width - 100 * mm, 25 * mm, 25 * mm, 15 * mm, 28 * mm],
                         [('LINEBELOW', (0, 0), (-1, 0), 0.8, kit.navy), ('LINEBELOW', (0, 1), (-1, -1), 0.3, kit.rule)], repeat=1),
-              Spacer(1, 3 * mm), kit.totals(q), Spacer(1, 2 * mm),
-              kit.P(f"<b>Amount in words:</b> {_esc(amount_in_words(q.total))}"), Spacer(1, 4 * mm)]
+              Spacer(1, 3 * mm), kit.totals(q), *_currency_note(kit, q), Spacer(1, 2 * mm),
+              kit.P(f"<b>Amount in words:</b> {_esc(money_in_words(q.foreign_total, code) if code else amount_in_words(q.total))}"),
+              Spacer(1, 4 * mm)]
     terms = [kit.P('TERMS', kit.label)]
     if q.terms:
         terms.append(kit.P(_esc(q.terms).replace('\n', '<br/>')))

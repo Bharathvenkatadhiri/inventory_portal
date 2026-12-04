@@ -1,6 +1,7 @@
 import { Link, Navigate, Outlet } from "@tanstack/react-router";
 
 import { TabHints } from "../../components/TabHints";
+import { useHidden } from "../../lib/options";
 import { useCan } from "../../lib/session";
 
 const TABS = [
@@ -14,19 +15,25 @@ const TABS = [
   { to: "/production/maintenance", label: "Maintenance", needs: ["maintenance.manage", "breakdown.report"], hint: "Planned upkeep of machines, breakdowns, downtime and spares used." },
 ] as const;
 
+/** Production's tabs and the permissions that show each (the main menu uses them too). */
+export const PRODUCTION_TABS = TABS;
+
 /** /production: the first tab this person can use. */
 export function ProductionIndex() {
   const can = useCan();
-  const first = TABS.find((tab) => tab.needs.some((code) => can(code)));
-  return <Navigate to={first?.to ?? "/production/entries"} replace />;
+  const hidden = useHidden();
+  const first = TABS.find((tab) => !hidden.path(tab.to) && tab.needs.some((code) => can(code)));
+  return <Navigate to={first?.to ?? "/production/jobs"} replace />;
 }
 
 export function ProductionLayout() {
   const can = useCan();
+  const hidden = useHidden();
+  const tabs = TABS.filter((tab) => !hidden.path(tab.to) && tab.needs.some((code) => can(code)));
   return (
     <div>
       <nav className="mb-6 flex gap-1 overflow-x-auto border-b border-gray-200" aria-label="Production">
-        {TABS.filter((tab) => tab.needs.some((code) => can(code))).map((tab) => (
+        {tabs.map((tab) => (
           <Link
             key={tab.to}
             to={tab.to}
@@ -37,7 +44,7 @@ export function ProductionLayout() {
           </Link>
         ))}
       </nav>
-      <TabHints tabs={TABS} />
+      <TabHints tabs={tabs} />
       <Outlet />
     </div>
   );

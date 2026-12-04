@@ -11,5 +11,6 @@ class OrganizationsConfig(AppConfig):
     name = "organizations"
 
     def ready(self):
+        from . import hidden_options  # noqa: F401 — registers the HIDDEN_OPTIONS check
         from .catalog import sync_permissions
         post_migrate.connect(sync_permissions, sender=self)

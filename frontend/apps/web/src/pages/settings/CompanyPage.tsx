@@ -44,6 +44,8 @@ function Profile({ company, manage }: { company: Company; manage: boolean }) {
   const queryClient = useQueryClient();
   const [name, setName] = useState(company.name);
   const [tan, setTan] = useState(company.tan);
+  const [lut, setLut] = useState(company.lut_reference);
+  const [lutUntil, setLutUntil] = useState(company.lut_valid_until ?? "");
   const update = useMutation({
     mutationFn: async (body: Schemas["OrganizationIn"]) => unwrap(await api.PATCH("/api/v1/organization", { body })),
     onSuccess: (data) => {
@@ -91,6 +93,22 @@ function Profile({ company, manage }: { company: Company; manage: boolean }) {
           </div>
           {manage ? <button type="submit" className="btn-secondary mb-5" disabled={update.isPending || tan === company.tan}>Save</button> : null}
         </form>
+        <form
+          className="grid items-end gap-2 sm:grid-cols-[1fr_10rem_auto]"
+          onSubmit={(event) => {
+            event.preventDefault();
+            update.mutate({ lut_reference: lut, lut_valid_until: lutUntil || null });
+          }}
+        >
+          <Field label="LUT ARN" hint="Letter of Undertaking, filed on the GST portal each year. Exports to customers outside India are zero-rated under it.">
+            {(id) => <input id={id} className="field-input font-mono uppercase" maxLength={30} value={lut} disabled={!manage} onChange={(e) => setLut(e.target.value)} />}
+          </Field>
+          <Field label="Valid until">
+            {(id) => <input id={id} type="date" className="field-input" value={lutUntil} disabled={!manage} onChange={(e) => setLutUntil(e.target.value)} />}
+          </Field>
+          {manage ? <button type="submit" className="btn-secondary mb-5" disabled={update.isPending || (lut === company.lut_reference && lutUntil === (company.lut_valid_until ?? ""))}>Save</button> : null}
+        </form>
+        <ErrorText error={update.error} />
       </Card>
 
       <Card title="How you use MakeSetu">

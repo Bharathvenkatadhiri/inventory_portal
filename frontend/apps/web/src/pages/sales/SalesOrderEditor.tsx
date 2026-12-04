@@ -3,8 +3,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useState } from "react";
 
+import { CurrencyFields } from "../../components/CurrencyFields";
 import { Card, Empty, ErrorText, Field, Loading, PageHeader } from "../../components/ui";
-import { rupees } from "../../lib/format";
+import { money } from "../../lib/format";
 import { useItems, useWarehouses } from "../inventory/InventoryLayout";
 import { todayIso } from "../purchase/PurchaseLayout";
 import { salesOrderKey, useSalesOrder } from "./SalesLayout";
@@ -44,20 +45,30 @@ function SalesOrderForm({ order }: { order: Order | null }) {
   const [shipTo, setShipTo] = useState(order?.ship_to ?? "");
   const [terms, setTerms] = useState(order?.payment_terms_days != null ? String(order.payment_terms_days) : "");
   const [notes, setNotes] = useState(order?.notes ?? "");
+  const [currency, setCurrency] = useState(order?.currency ?? "INR");
+  const [exchangeRate, setExchangeRate] = useState(order && order.currency !== "INR" ? String(Number(order.exchange_rate)) : "");
   const [lines, setLines] = useState<Line[]>(
     order
-      ? order.lines.map((l) => ({ key: nextKey++, item_id: l.item_id, quantity: String(Number(l.quantity)), rate: String(Number(l.rate)), gst_rate: String(Number(l.gst_rate)), description: l.description }))
+      ? order.lines.map((l) => ({
+        key: nextKey++, item_id: l.item_id, quantity: String(Number(l.quantity)),
+        // Prices are entered in the order's currency.
+        rate: String(Number(order.currency !== "INR" && l.foreign_rate != null ? l.foreign_rate : l.rate)),
+        gst_rate: String(Number(l.gst_rate)), description: l.description,
+      }))
       : [blankLine()],
   );
+  const customer = (customers.data ?? []).find((c) => c.id === customerId);
+  const overseas = !!customer && customer.country !== "IN";
   const warehouseId = fromId ?? activeWarehouses.find((w) => w.is_default)?.id ?? activeWarehouses[0]?.id ?? null;
   const setLine = (key: number, patch: Partial<Line>) => setLines(lines.map((l) => (l.key === key ? { ...l, ...patch } : l)));
   const pickItem = (key: number, itemId: number | null) => {
     const item = activeItems.find((i) => i.id === itemId);
-    setLine(key, { item_id: itemId, rate: item?.sale_price != null ? String(Number(item.sale_price)) : "", gst_rate: item ? String(Number(item.gst_rate)) : "" });
+    // The item's sale price is in rupees: only a rupee order starts from it.
+    setLine(key, { item_id: itemId, rate: currency === "INR" && item?.sale_price != null ? String(Number(item.sale_price)) : "", gst_rate: item ? String(Number(item.gst_rate)) : "" });
   };
   const preview = lines.reduce((sum, l) => {
     const taxable = (Number(l.quantity) || 0) * (Number(l.rate) || 0);
-    return { taxable: sum.taxable + taxable, tax: sum.tax + (taxable * (Number(l.gst_rate) || 0)) / 100 };
+    return { taxable: sum.taxable + taxable, tax: sum.tax + (overseas ? 0 : (taxable * (Number(l.gst_rate) || 0)) / 100) };
   }, { taxable: 0, tax: 0 });
 
   const save = useMutation({
@@ -65,6 +76,7 @@ function SalesOrderForm({ order }: { order: Order | null }) {
       const body = {
         customer_id: customerId!, dispatch_from_id: warehouseId!, order_date: orderDate, delivery_date: delivery || null,
         customer_po_number: customerPo, ship_to: shipTo, payment_terms_days: terms.trim() === "" ? null : Number(terms), notes,
+        currency, exchange_rate: currency === "INR" || exchangeRate === "" ? null : exchangeRate,
         lines: lines.filter((l) => l.item_id !== null).map((l) => ({
           item_id: l.item_id!, quantity: l.quantity, rate: l.rate === "" ? null : l.rate, gst_rate: l.gst_rate === "" ? null : l.gst_rate, description: l.description,
         })),
@@ -87,7 +99,9 @@ function SalesOrderForm({ order }: { order: Order | null }) {
   if (activeWarehouses.length === 0 || activeItems.length === 0) {
     return <Empty title="Set up inventory first">A sales order needs items and a warehouse to dispatch from. <Link to="/inventory/items" className="btn-link">Go to Inventory</Link></Empty>;
   }
-  const ready = customerId !== null && warehouseId !== null && lines.some((l) => l.item_id !== null && Number(l.quantity) > 0);
+  const ready = customerId !== null && warehouseId !== null && lines.some((l) => l.item_id !== null && Number(l.quantity) > 0)
+    && (currency === "INR" || Number(exchangeRate) > 0);
+  const rateInr = currency === "INR" ? 1 : Number(exchangeRate) || 0;
 
   return (
     <div className="space-y-6">
@@ -119,6 +133,7 @@ function SalesOrderForm({ order }: { order: Order | null }) {
           <Field label="Order date">{(id) => <input id={id} type="date" className="field-input" value={orderDate} onChange={(e) => setOrderDate(e.target.value)} />}</Field>
           <Field label="Deliver by">{(id) => <input id={id} type="date" className="field-input" value={delivery} onChange={(e) => setDelivery(e.target.value)} />}</Field>
           <Field label="Payment terms (days)">{(id) => <input id={id} className="field-input" inputMode="numeric" value={terms} onChange={(e) => setTerms(e.target.value.replace(/\D/g, ""))} />}</Field>
+          <CurrencyFields currency={currency} rate={exchangeRate} onCurrency={setCurrency} onRate={setExchangeRate} overseas={overseas} />
           <div className="sm:col-span-3">
             <Field label="Ship to" hint="The customer's delivery address. Their state sets the place of supply for GST.">
               {(id) => <textarea id={id} className="field-input" rows={2} value={shipTo} onChange={(e) => setShipTo(e.target.value)} />}
@@ -133,7 +148,7 @@ function SalesOrderForm({ order }: { order: Order | null }) {
             <tr>
               <th scope="col" className="table-head">Item</th>
               <th scope="col" className="table-head w-32">Quantity</th>
-              <th scope="col" className="table-head w-32">Rate (₹)</th>
+              <th scope="col" className="table-head w-32">Rate ({currency === "INR" ? "₹" : currency})</th>
               <th scope="col" className="table-head w-28">GST %</th>
               <th scope="col" className="table-head w-32 text-right">Amount</th>
               <th scope="col" className="table-head w-10"><span className="sr-only">Remove</span></th>
@@ -157,8 +172,12 @@ function SalesOrderForm({ order }: { order: Order | null }) {
                     </div>
                   </td>
                   <td className="table-cell"><input className="field-input" inputMode="decimal" aria-label={`Rate, line ${index + 1}`} value={l.rate} onChange={(e) => setLine(l.key, { rate: e.target.value })} /></td>
-                  <td className="table-cell"><input className="field-input" inputMode="decimal" aria-label={`GST rate, line ${index + 1}`} value={l.gst_rate} onChange={(e) => setLine(l.key, { gst_rate: e.target.value })} /></td>
-                  <td className="table-cell text-right text-sm">{rupees((Number(l.quantity) || 0) * (Number(l.rate) || 0))}</td>
+                  <td className="table-cell">
+                    {overseas
+                      ? <span className="text-sm text-gray-500" title="Exports are zero-rated">0 (export)</span>
+                      : <input className="field-input" inputMode="decimal" aria-label={`GST rate, line ${index + 1}`} value={l.gst_rate} onChange={(e) => setLine(l.key, { gst_rate: e.target.value })} />}
+                  </td>
+                  <td className="table-cell text-right text-sm">{money((Number(l.quantity) || 0) * (Number(l.rate) || 0), currency)}</td>
                   <td className="table-cell">
                     {lines.length > 1 ? <button type="button" className="text-gray-400 hover:text-red-600" aria-label={`Remove line ${index + 1}`} onClick={() => setLines(lines.filter((x) => x.key !== l.key))}>✕</button> : null}
                   </td>
@@ -169,9 +188,12 @@ function SalesOrderForm({ order }: { order: Order | null }) {
         </table>
         <button type="button" className="btn-link mt-3" onClick={() => setLines([...lines, blankLine()])}>+ Add a line</button>
         <dl className="ml-auto mt-4 w-full max-w-xs space-y-1 text-sm">
-          <div className="flex justify-between"><dt className="text-gray-500">Taxable value</dt><dd>{rupees(preview.taxable)}</dd></div>
-          <div className="flex justify-between"><dt className="text-gray-500">GST</dt><dd>{rupees(preview.tax)}</dd></div>
-          <div className="flex justify-between border-t border-gray-200 pt-1 font-semibold"><dt>Total (before rounding)</dt><dd>{rupees(preview.taxable + preview.tax)}</dd></div>
+          <div className="flex justify-between"><dt className="text-gray-500">Taxable value</dt><dd>{money(preview.taxable, currency)}</dd></div>
+          <div className="flex justify-between"><dt className="text-gray-500">GST{overseas ? " (export)" : ""}</dt><dd>{money(preview.tax, currency)}</dd></div>
+          <div className="flex justify-between border-t border-gray-200 pt-1 font-semibold"><dt>Total (before rounding)</dt><dd>{money(preview.taxable + preview.tax, currency)}</dd></div>
+          {currency !== "INR" && rateInr > 0 ? (
+            <div className="flex justify-between text-xs text-gray-500"><dt>In rupees, for GST and accounts</dt><dd>{money((preview.taxable + preview.tax) * rateInr)}</dd></div>
+          ) : null}
         </dl>
       </Card>
       <Card><Field label="Notes">{(id) => <textarea id={id} className="field-input" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} />}</Field></Card>

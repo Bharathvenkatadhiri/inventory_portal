@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Card, ErrorText, Field, Loading, Modal, Notice, PageHeader } from "../../components/ui";
 import { PdfButton } from "../../components/PdfButton";
 import { day, quantity, rupees } from "../../lib/format";
+import { useHidden } from "../../lib/options";
 import { useWarehouses } from "../inventory/InventoryLayout";
 import { BatchesIn, batchesIn, useLineBatches, useTracking } from "../inventory/batches";
 import { orderKey, StatusBadge, todayIso, TotalsTable, useOrder } from "./PurchaseLayout";
@@ -19,6 +20,7 @@ type Action = "submit" | "approve" | "cancel" | "close";
 export function OrderDetailPage() {
   const { orderId } = useParams({ strict: false }) as { orderId: string };
   const order = useOrder(orderId);
+  const hidden = useHidden();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [modal, setModal] = useState<"receive" | "bill" | "reject" | null>(null);
@@ -98,7 +100,7 @@ export function OrderDetailPage() {
         {o.notes ? <p className="mt-4 whitespace-pre-line text-sm text-gray-700">{o.notes}</p> : null}
       </Card>
 
-      {o.status !== "draft" && o.status !== "pending_approval" ? <SupplierProgressCard poId={o.id} /> : null}
+      {o.status !== "draft" && o.status !== "pending_approval" && !hidden.option("orders.progress_panel") ? <SupplierProgressCard poId={o.id} /> : null}
 
       <Card title="Items" className="overflow-x-auto">
         <table className="w-full min-w-[760px]">

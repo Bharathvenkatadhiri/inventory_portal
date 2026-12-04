@@ -7,7 +7,7 @@ Every endpoint works on the organization the person is working in
 (organizations.access) and a subscription that isn't lapsed (billing.erp):
 a lapsed organization can read everything and change nothing but its plan.
 """
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from typing import List, Optional
 
@@ -21,7 +21,7 @@ from ninja.errors import HttpError
 from billing import erp as erp_billing
 from plans import erp
 
-from . import access, catalog, partners, people, workspace
+from . import access, catalog, hidden_options, partners, people, workspace
 from .models import Address, BankAccount, Invitation, Membership, Permission, Role, Team
 
 router = Router()
@@ -96,6 +96,9 @@ class CompanyOut(Schema):
     tan: str
     tds_194q: bool
     einvoice_applicable: bool
+    # Letter of Undertaking: exports to customers outside India are zero-rated under it.
+    lut_reference: str
+    lut_valid_until: Optional[date]
 
 
 class SeatsOut(Schema):
@@ -138,6 +141,9 @@ class ActiveOut(Schema):
     seats: SeatsOut
     # Plan feature keys (plans.erp) the organization's plan includes, e.g. 'batch_serial'.
     features: List[str]
+    # Options hidden for every organization (organizations.hidden_options), e.g. 'production.mrp'.
+    # Display only: the web app leaves them out of menus, tabs and buttons.
+    hidden: List[str]
 
 
 class MeOut(Schema):
@@ -166,6 +172,7 @@ def company_out(company):
         'buying_enabled': company.buying_enabled, 'selling_enabled': company.selling_enabled,
         'findable': company.findable, 'plan': company.erp_plan, 'plan_label': plan['label'] if plan else '',
         'tan': company.tan, 'tds_194q': company.tds_194q, 'einvoice_applicable': company.einvoice_applicable,
+        'lut_reference': company.lut_reference, 'lut_valid_until': company.lut_valid_until,
     }
 
 
@@ -204,6 +211,7 @@ def me_out(request):
             'seats': workspace.seat_usage(active.company),
             'features': sorted({k for _label, keys in erp.FEATURE_ROWS for k in keys
                                 if erp.includes(active.company.erp_plan, k)}),
+            'hidden': hidden_options.hidden(),
         }
     return data
 
@@ -252,6 +260,8 @@ class OrganizationIn(Schema):
     tan: Optional[str] = None
     tds_194q: Optional[bool] = None
     einvoice_applicable: Optional[bool] = None
+    lut_reference: Optional[str] = None
+    lut_valid_until: Optional[date] = None
 
 
 @router.get('/organization', response=CompanyOut, tags=['organization'])
@@ -277,6 +287,12 @@ def update_organization(request, payload: OrganizationIn):
         if tan and not re.fullmatch(r'[A-Z]{4}\d{5}[A-Z]', tan):
             raise HttpError(400, "A TAN is 4 letters, 5 digits and a letter, e.g. CHEA12345B.")
         company.tan = tan
+    if 'lut_reference' in changes:
+        company.lut_reference = ' '.join((changes['lut_reference'] or '').split()).upper()[:30]
+    if 'lut_valid_until' in changes:
+        company.lut_valid_until = changes['lut_valid_until']
+    if company.lut_valid_until and not company.lut_reference:
+        raise HttpError(400, "Enter the LUT's ARN as well as its validity.")
     if not company.buying_enabled and not company.selling_enabled:
         raise HttpError(400, "Keep buying, selling or both switched on.")
     company.save()
@@ -876,6 +892,7 @@ class PartnerCompanyOut(Schema):
     city: str
     state: str
     on_network: bool
+    country: str  # ISO 3166; not IN means overseas (no GSTIN)
 
 
 class PartnerOut(Schema):
@@ -914,6 +931,14 @@ class ConnectIn(Schema):
     company_id: Optional[int] = None
     gstin: Optional[str] = None
     email: Optional[str] = None
+
+
+class OverseasCustomerIn(Schema):
+    name: str
+    country: str  # ISO 3166 code, not IN
+    address: str = ''
+    city: str = ''
+    pincode: str = ''
 
 
 class ConnectOut(Schema):
@@ -973,6 +998,17 @@ def connect_partner(request, payload: ConnectIn):
     except partners.PartnerError as exc:
         _bad_request(exc)
     return {'partner': _partner_out(relationship, company), 'invite_email_sent': sent}
+
+
+@router.post('/partners/overseas-customers', response=PartnerOut, tags=['partners'])
+def add_overseas_customer(request, payload: OverseasCustomerIn):
+    """A customer outside India (no GSTIN). Sales to them are exports, zero-rated under your LUT."""
+    company = membership_for(request, 'partners.manage', write=True).company
+    try:
+        relationship = partners.add_overseas_customer(company, request.user, **payload.dict())
+    except partners.PartnerError as exc:
+        _bad_request(exc)
+    return _partner_out(relationship, company)
 
 
 def _relationship(company, relationship_id):

@@ -162,6 +162,10 @@ def register(membership, document):
         raise EInvoiceError("Notes from suppliers are registered by the supplier.")
     if active_irn(document):
         raise EInvoiceError("This document already has an IRN.")
+    invoice = document if hasattr(document, 'is_export') else getattr(document, 'sales_invoice', None)
+    if invoice is not None and getattr(invoice, 'is_export', False):
+        raise EInvoiceError("E-invoices for exports (with the export details the portal needs) aren't supported yet. "
+                            "Register this one on the IRP portal directly.")
     body = payload(document)
     result = _call(get_provider().generate_irn, body)
     field = 'note' if document.__class__.__name__ == 'CreditDebitNote' else 'sales_invoice'

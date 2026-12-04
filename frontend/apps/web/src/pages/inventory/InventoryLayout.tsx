@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, Outlet } from "@tanstack/react-router";
 
 import { TabHints } from "../../components/TabHints";
+import { useHidden } from "../../lib/options";
 import { useActive, useCan } from "../../lib/session";
 
 const TABS = [
@@ -15,10 +16,13 @@ const TABS = [
 export function InventoryLayout() {
   const can = useCan();
   const features = useActive().features;
+  const hidden = useHidden();
+  const tabs = TABS.filter((tab) => (!("needs" in tab) || can(tab.needs)) && (!("feature" in tab) || features.includes(tab.feature))
+    && !hidden.path(tab.to));
   return (
     <div>
       <nav className="mb-6 flex gap-1 overflow-x-auto border-b border-gray-200" aria-label="Inventory">
-        {TABS.filter((tab) => (!("needs" in tab) || can(tab.needs)) && (!("feature" in tab) || features.includes(tab.feature))).map((tab) => (
+        {tabs.map((tab) => (
           <Link
             key={tab.to}
             to={tab.to}
@@ -29,7 +33,7 @@ export function InventoryLayout() {
           </Link>
         ))}
       </nav>
-      <TabHints tabs={TABS} />
+      <TabHints tabs={tabs} />
       <Outlet />
     </div>
   );

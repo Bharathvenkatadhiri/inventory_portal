@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, Outlet } from "@tanstack/react-router";
 
 import { TabHints } from "../../components/TabHints";
+import { useHidden } from "../../lib/options";
 import { useCan } from "../../lib/session";
 
 const TABS = [
@@ -27,10 +28,12 @@ const FLOW = [
 
 export function SalesLayout() {
   const can = useCan();
+  const hidden = useHidden();
+  const tabs = TABS.filter((tab) => (!("needs" in tab) || can(tab.needs)) && !hidden.path(tab.to));
   return (
     <div>
       <nav className="mb-6 flex gap-1 overflow-x-auto border-b border-gray-200" aria-label="Sales">
-        {TABS.filter((tab) => !("needs" in tab) || can(tab.needs)).map((tab) => (
+        {tabs.map((tab) => (
           <Link
             key={tab.to}
             to={tab.to}
@@ -41,7 +44,7 @@ export function SalesLayout() {
           </Link>
         ))}
       </nav>
-      <TabHints tabs={TABS} flow={FLOW} flowLabel="Selling to a customer" />
+      <TabHints tabs={tabs} flow={FLOW.filter((step) => !hidden.path(step.to))} flowLabel="Selling to a customer" />
       <Outlet />
     </div>
   );

@@ -83,6 +83,8 @@ class Company(models.Model):
     state = models.CharField(max_length=100, blank=True)
     state_code = models.CharField(max_length=10, blank=True)
     pincode = models.CharField(max_length=10, blank=True)
+    # ISO 3166 code. Companies outside India have no GSTIN; selling to one is an export (sales.currency).
+    country = models.CharField(max_length=2, default='IN')
     # E-invoicing applies once turnover has crossed Rs 5 crore in any year (einvoice.services).
     einvoice_applicable = models.BooleanField(default=False)
     gst_verified_at = models.DateTimeField(null=True, blank=True)

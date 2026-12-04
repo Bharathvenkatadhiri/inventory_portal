@@ -5,7 +5,8 @@ import { useState } from "react";
 
 import { Card, Empty, ErrorText, Field, Loading, Notice, PageHeader } from "../../components/ui";
 import { PdfButton } from "../../components/PdfButton";
-import { day, quantity, rupees } from "../../lib/format";
+import { CurrencyFields, CurrencySummary, DocTotal } from "../../components/CurrencyFields";
+import { day, money, quantity, rupees } from "../../lib/format";
 import { useCan, useWritable } from "../../lib/session";
 import { useItems, useWarehouses } from "../inventory/InventoryLayout";
 import { ReasonModal, StatusBadge, todayIso, TotalsTable } from "../purchase/PurchaseLayout";
@@ -79,7 +80,7 @@ export function QuoteList({ rows, loading, error, partyLabel, to }: {
                 </td>
                 <td className="table-cell text-sm">{q.party.name}</td>
                 <td className="table-cell text-sm">{day(q.valid_until)}</td>
-                <td className="table-cell text-right text-sm">{rupees(q.total)}</td>
+                <td className="table-cell text-right text-sm"><DocTotal total={q.total} currency={q.currency} foreignTotal={q.foreign_total} /></td>
                 <td className="table-cell"><StatusBadge status={q.status === "expired" ? "declined" : q.status} label={q.status_label} />
                   {q.sales_order_number ? <p className="text-xs text-gray-500">{q.sales_order_number}</p> : null}</td>
               </tr>
@@ -123,7 +124,11 @@ export function QuotationView({ q, seller }: { q: Quotation; seller: boolean }) 
               <tr key={l.id}>
                 <td className="table-cell text-sm">{l.item_name} <span className="text-gray-500">{l.item_code}</span>{l.description ? <p className="text-xs text-gray-500">{l.description}</p> : null}</td>
                 <td className="table-cell text-right text-sm">{quantity(l.quantity, l.unit)}</td>
-                <td className="table-cell text-right text-sm">{rupees(l.rate)}</td>
+                <td className="table-cell text-right text-sm">
+                  {q.currency !== "INR" && l.foreign_rate != null
+                    ? <>{money(l.foreign_rate, q.currency)} <span className="text-xs text-gray-500">({rupees(l.rate)})</span></>
+                    : rupees(l.rate)}
+                </td>
                 <td className="table-cell text-right text-sm">{Number(l.gst_rate)}%</td>
                 <td className="table-cell text-right text-sm">{rupees(l.taxable_value)}</td>
               </tr>
@@ -131,6 +136,7 @@ export function QuotationView({ q, seller }: { q: Quotation; seller: boolean }) 
           </tbody>
         </table>
         <div className="mt-4"><TotalsTable totals={q.totals} /></div>
+        <CurrencySummary doc={q} />
       </Card>
     </>
   );
@@ -254,18 +260,24 @@ function QuotationForm({ q }: { q: Quotation | null }) {
   const [terms, setTerms] = useState(q?.payment_terms_days != null ? String(q.payment_terms_days) : "");
   const [conditions, setConditions] = useState(q?.terms ?? "");
   const [notes, setNotes] = useState(q?.notes ?? "");
+  const [currency, setCurrency] = useState(q?.currency ?? "INR");
+  const [exchangeRate, setExchangeRate] = useState(q && q.currency !== "INR" ? String(Number(q.exchange_rate)) : "");
   const [lines, setLines] = useState<Line[]>(q ? q.lines.map((l) => ({
-    key: nextKey++, item_id: l.item_id, quantity: String(Number(l.quantity)), rate: String(Number(l.rate)), gst_rate: String(Number(l.gst_rate)), description: l.description,
+    key: nextKey++, item_id: l.item_id, quantity: String(Number(l.quantity)),
+    rate: String(Number(q.currency !== "INR" && l.foreign_rate != null ? l.foreign_rate : l.rate)),
+    gst_rate: String(Number(l.gst_rate)), description: l.description,
   })) : [blankLine()]);
+  const customer = (customers.data ?? []).find((c) => c.id === customerId);
+  const overseas = !!customer && customer.country !== "IN";
   const warehouseId = fromId ?? stores.find((w) => w.is_default)?.id ?? stores[0]?.id ?? null;
   const setLine = (key: number, patch: Partial<Line>) => setLines(lines.map((l) => (l.key === key ? { ...l, ...patch } : l)));
   const pickItem = (key: number, itemId: number | null) => {
     const item = activeItems.find((i) => i.id === itemId);
-    setLine(key, { item_id: itemId, rate: item?.sale_price != null ? String(Number(item.sale_price)) : "", gst_rate: item ? String(Number(item.gst_rate)) : "" });
+    setLine(key, { item_id: itemId, rate: currency === "INR" && item?.sale_price != null ? String(Number(item.sale_price)) : "", gst_rate: item ? String(Number(item.gst_rate)) : "" });
   };
   const preview = lines.reduce((sum, l) => {
     const taxable = (Number(l.quantity) || 0) * (Number(l.rate) || 0);
-    return { taxable: sum.taxable + taxable, tax: sum.tax + (taxable * (Number(l.gst_rate) || 0)) / 100 };
+    return { taxable: sum.taxable + taxable, tax: sum.tax + (overseas ? 0 : (taxable * (Number(l.gst_rate) || 0)) / 100) };
   }, { taxable: 0, tax: 0 });
   const save = useMutation({
     mutationFn: async () => {
@@ -273,6 +285,7 @@ function QuotationForm({ q }: { q: Quotation | null }) {
         customer_id: customerId!, dispatch_from_id: warehouseId!, quote_date: dated, valid_until: validUntil || null,
         enquiry_reference: enquiry, delivery_days: delivery ? Number(delivery) : null, payment_terms_days: terms ? Number(terms) : null,
         terms: conditions, notes,
+        currency, exchange_rate: currency === "INR" || exchangeRate === "" ? null : exchangeRate,
         lines: lines.filter((l) => l.item_id !== null).map((l) => ({
           item_id: l.item_id!, quantity: l.quantity, rate: l.rate === "" ? null : l.rate, gst_rate: l.gst_rate === "" ? null : l.gst_rate, description: l.description,
         })),
@@ -290,7 +303,8 @@ function QuotationForm({ q }: { q: Quotation | null }) {
   if ((customers.data ?? []).length === 0) {
     return <Empty title="No customers yet">Add the customer under Partners first (they don't need to be on MakeSetu). <Link to="/partners" className="btn-link">Go to Partners</Link></Empty>;
   }
-  const ready = customerId !== null && warehouseId !== null && lines.some((l) => l.item_id !== null && Number(l.quantity) > 0);
+  const ready = customerId !== null && warehouseId !== null && lines.some((l) => l.item_id !== null && Number(l.quantity) > 0)
+    && (currency === "INR" || Number(exchangeRate) > 0);
   return (
     <div className="space-y-6">
       <PageHeader title={q ? `Edit ${q.number}` : "New quotation"} description="Saved as a draft. Send it from the quotation page." />
@@ -323,6 +337,7 @@ function QuotationForm({ q }: { q: Quotation | null }) {
             <Field label="Delivery (days)">{(id) => <input id={id} className="field-input" inputMode="numeric" value={delivery} onChange={(e) => setDelivery(e.target.value.replace(/\D/g, ""))} />}</Field>
             <Field label="Payment (days)">{(id) => <input id={id} className="field-input" inputMode="numeric" value={terms} onChange={(e) => setTerms(e.target.value.replace(/\D/g, ""))} />}</Field>
           </div>
+          <CurrencyFields currency={currency} rate={exchangeRate} onCurrency={setCurrency} onRate={setExchangeRate} overseas={overseas} />
         </div>
       </Card>
       <Card title="Items" className="overflow-x-auto">
@@ -331,7 +346,7 @@ function QuotationForm({ q }: { q: Quotation | null }) {
             <tr>
               <th scope="col" className="table-head">Item</th>
               <th scope="col" className="table-head w-32">Quantity</th>
-              <th scope="col" className="table-head w-32">Rate (₹)</th>
+              <th scope="col" className="table-head w-32">Rate ({currency === "INR" ? "₹" : currency})</th>
               <th scope="col" className="table-head w-24">GST %</th>
               <th scope="col" className="table-head w-32 text-right">Amount</th>
               <th scope="col" className="table-head w-10"><span className="sr-only">Remove</span></th>
@@ -356,8 +371,12 @@ function QuotationForm({ q }: { q: Quotation | null }) {
                     </div>
                   </td>
                   <td className="table-cell"><input className="field-input" inputMode="decimal" aria-label={`Rate, line ${index + 1}`} value={l.rate} onChange={(e) => setLine(l.key, { rate: e.target.value })} /></td>
-                  <td className="table-cell"><input className="field-input" inputMode="decimal" aria-label={`GST rate, line ${index + 1}`} value={l.gst_rate} onChange={(e) => setLine(l.key, { gst_rate: e.target.value })} /></td>
-                  <td className="table-cell text-right text-sm">{rupees((Number(l.quantity) || 0) * (Number(l.rate) || 0))}</td>
+                  <td className="table-cell">
+                    {overseas
+                      ? <span className="text-sm text-gray-500" title="Exports are zero-rated">0 (export)</span>
+                      : <input className="field-input" inputMode="decimal" aria-label={`GST rate, line ${index + 1}`} value={l.gst_rate} onChange={(e) => setLine(l.key, { gst_rate: e.target.value })} />}
+                  </td>
+                  <td className="table-cell text-right text-sm">{money((Number(l.quantity) || 0) * (Number(l.rate) || 0), currency)}</td>
                   <td className="table-cell">{lines.length > 1 ? <button type="button" className="text-gray-400 hover:text-red-600" aria-label={`Remove line ${index + 1}`} onClick={() => setLines(lines.filter((x) => x.key !== l.key))}>✕</button> : null}</td>
                 </tr>
               );
@@ -366,9 +385,12 @@ function QuotationForm({ q }: { q: Quotation | null }) {
         </table>
         <button type="button" className="btn-link mt-3" onClick={() => setLines([...lines, blankLine()])}>+ Add a line</button>
         <dl className="ml-auto mt-4 w-full max-w-xs space-y-1 text-sm">
-          <div className="flex justify-between"><dt className="text-gray-500">Taxable value</dt><dd>{rupees(preview.taxable)}</dd></div>
-          <div className="flex justify-between"><dt className="text-gray-500">GST</dt><dd>{rupees(preview.tax)}</dd></div>
-          <div className="flex justify-between border-t border-gray-200 pt-1 font-semibold"><dt>Total (before rounding)</dt><dd>{rupees(preview.taxable + preview.tax)}</dd></div>
+          <div className="flex justify-between"><dt className="text-gray-500">Taxable value</dt><dd>{money(preview.taxable, currency)}</dd></div>
+          <div className="flex justify-between"><dt className="text-gray-500">GST{overseas ? " (export)" : ""}</dt><dd>{money(preview.tax, currency)}</dd></div>
+          <div className="flex justify-between border-t border-gray-200 pt-1 font-semibold"><dt>Total (before rounding)</dt><dd>{money(preview.taxable + preview.tax, currency)}</dd></div>
+          {currency !== "INR" && Number(exchangeRate) > 0 ? (
+            <div className="flex justify-between text-xs text-gray-500"><dt>In rupees, for GST and accounts</dt><dd>{money((preview.taxable + preview.tax) * Number(exchangeRate))}</dd></div>
+          ) : null}
         </dl>
       </Card>
       <Card>

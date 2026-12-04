@@ -21,11 +21,12 @@ from django.conf import settings
 from django.db import models
 
 from purchase.models import MONEY, QUANTITY, TaxTotals
+from sales.currency import FOREIGN_RATE, DocumentCurrency
 
 RATE = dict(max_digits=14, decimal_places=2)
 
 
-class Quotation(TaxTotals):
+class Quotation(TaxTotals, DocumentCurrency):
     class Status(models.TextChoices):
         DRAFT = 'draft', 'Draft'
         SENT = 'sent', 'Sent'
@@ -83,6 +84,8 @@ class QuotationLine(models.Model):
     quantity = models.DecimalField(**QUANTITY)
     unit = models.CharField(max_length=3)
     rate = models.DecimalField(**RATE)
+    # The price in the quotation's currency when it isn't rupees (sales.currency); `rate` is it in rupees.
+    foreign_rate = models.DecimalField(**FOREIGN_RATE)
     gst_rate = models.DecimalField(max_digits=5, decimal_places=2)
     taxable_value = models.DecimalField(**MONEY)
     tax_amount = models.DecimalField(**MONEY)

@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { Badge, Card, Empty, ErrorText, Field, Loading, Modal, PageHeader } from "../components/ui";
 import { rupees } from "../lib/format";
+import { useHidden } from "../lib/options";
 import { useCan, useWritable } from "../lib/session";
 
 type Partner = Schemas["PartnerOut"];
@@ -47,6 +48,7 @@ function StatusBadge({ partner }: { partner: Partner }) {
 
 export function PartnersPage() {
   const can = useCan();
+  const hidden = useHidden();
   const writable = useWritable();
   const manage = can("partners.manage") && writable;
   const queryClient = useQueryClient();
@@ -75,7 +77,7 @@ export function PartnersPage() {
         title="Partners"
         description="Your customers and suppliers. On MakeSetu, a purchase order you raise to a connected supplier is the same record they see as an incoming order."
         actions={<>
-          {can("marketplace.rfq") ? <Link to="/partners/discover" className="btn-secondary">Discover suppliers</Link> : null}
+          {can("marketplace.rfq") && !hidden.option("partners.discover") ? <Link to="/partners/discover" className="btn-secondary">Discover suppliers</Link> : null}
           {manage ? <button type="button" className="btn-primary" onClick={() => setAdding(true)}>Add a partner</button> : null}
         </>}
       />
@@ -296,7 +298,98 @@ function AddPartner({ onClose }: { onClose: () => void }) {
           </button>
         </div>
       </form>
+
+      {relation === "customer" ? <AddOverseasCustomer onAdded={setDone} /> : null}
     </Modal>
+  );
+}
+
+const COUNTRIES: [string, string][] = [
+  ["US", "United States"],
+  ["GB", "United Kingdom"],
+  ["AE", "United Arab Emirates"],
+  ["DE", "Germany"],
+  ["FR", "France"],
+  ["IT", "Italy"],
+  ["NL", "Netherlands"],
+  ["SG", "Singapore"],
+  ["AU", "Australia"],
+  ["CA", "Canada"],
+  ["JP", "Japan"],
+  ["SA", "Saudi Arabia"],
+  ["LK", "Sri Lanka"],
+  ["BD", "Bangladesh"],
+  ["NP", "Nepal"],
+];
+
+/** A customer outside India has no GSTIN: orders and invoices to them are exports. */
+function AddOverseasCustomer({ onAdded }: { onAdded: (message: string) => void }) {
+  const queryClient = useQueryClient();
+  const [name, setName] = useState("");
+  const [country, setCountry] = useState("US");
+  const [address, setAddress] = useState("");
+  const [city, setCity] = useState("");
+  const [pincode, setPincode] = useState("");
+
+  const add = useMutation({
+    mutationFn: async () =>
+      unwrap(
+        await api.POST("/api/v1/partners/overseas-customers", {
+          body: { name: name.trim(), country, address: address.trim(), city: city.trim(), pincode: pincode.trim() },
+        }),
+      ),
+    onSuccess: (result) => {
+      queryClient.invalidateQueries({ queryKey: ["partners"] });
+      queryClient.invalidateQueries({ queryKey: ["sales-customers"] });
+      onAdded(
+        `${result.partner.name} is now one of your customers. Orders and invoices to them are exports: ` +
+          "pick their currency on the order, and add your LUT in Settings → Company before invoicing.",
+      );
+    },
+  });
+
+  return (
+    <form
+      className="space-y-3 border-t border-gray-100 pt-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        add.mutate();
+      }}
+    >
+      <p className="text-sm font-semibold text-navy-900">Customer outside India (no GSTIN)</p>
+      <p className="text-xs text-gray-500">Sales to them are exports: zero-rated under your LUT and priced in their currency (USD, EUR…).</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Company name">
+          {(id) => <input id={id} className="field-input" value={name} onChange={(e) => setName(e.target.value)} />}
+        </Field>
+        <Field label="Country">
+          {(id) => (
+            <select id={id} className="field-input" value={country} onChange={(e) => setCountry(e.target.value)}>
+              {COUNTRIES.map(([code, label]) => (
+                <option key={code} value={code}>{label}</option>
+              ))}
+            </select>
+          )}
+        </Field>
+        <Field label="Address (optional)">
+          {(id) => <input id={id} className="field-input" value={address} onChange={(e) => setAddress(e.target.value)} />}
+        </Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="City">
+            {(id) => <input id={id} className="field-input" value={city} onChange={(e) => setCity(e.target.value)} />}
+          </Field>
+          <Field label="Postcode">
+            {(id) => <input id={id} className="field-input" value={pincode} onChange={(e) => setPincode(e.target.value)} />}
+          </Field>
+        </div>
+      </div>
+      <ErrorText error={add.error} />
+      <div className="flex justify-end">
+        <button type="submit" className="btn-primary" disabled={name.trim().length < 2 || add.isPending}>
+          {add.isPending ? "Adding…" : "Add overseas customer"}
+        </button>
+      </div>
+    </form>
   );
 }
 

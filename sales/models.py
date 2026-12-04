@@ -8,8 +8,10 @@ from django.db.models import Q
 
 from purchase.models import MONEY, QUANTITY, TaxTotals
 
+from .currency import FOREIGN_RATE, DocumentCurrency
 
-class SalesOrder(TaxTotals):
+
+class SalesOrder(TaxTotals, DocumentCurrency):
     class Status(models.TextChoices):
         DRAFT = 'draft', 'Draft'
         PENDING_APPROVAL = 'pending_approval', 'Waiting for approval'
@@ -74,6 +76,8 @@ class SalesOrderLine(models.Model):
     quantity = models.DecimalField(**QUANTITY)
     unit = models.CharField(max_length=3)
     rate = models.DecimalField(max_digits=14, decimal_places=2)
+    # The price in the document's currency when it isn't rupees (sales.currency); `rate` is it in rupees.
+    foreign_rate = models.DecimalField(**FOREIGN_RATE)
     gst_rate = models.DecimalField(max_digits=5, decimal_places=2)
     taxable_value = models.DecimalField(**MONEY)
     tax_amount = models.DecimalField(**MONEY)
@@ -115,7 +119,7 @@ class DispatchLine(models.Model):
     quantity = models.DecimalField(**QUANTITY)
 
 
-class SalesInvoice(TaxTotals):
+class SalesInvoice(TaxTotals, DocumentCurrency):
     """A GST tax invoice. Its number is given when it's posted, so drafts
     never leave gaps in the series GST requires."""
 
@@ -157,6 +161,8 @@ class SalesInvoiceLine(models.Model):
     quantity = models.DecimalField(**QUANTITY)
     unit = models.CharField(max_length=3)
     rate = models.DecimalField(max_digits=14, decimal_places=2)
+    # The price in the document's currency when it isn't rupees (sales.currency); `rate` is it in rupees.
+    foreign_rate = models.DecimalField(**FOREIGN_RATE)
     gst_rate = models.DecimalField(max_digits=5, decimal_places=2)
     taxable_value = models.DecimalField(**MONEY)
     tax_amount = models.DecimalField(**MONEY)

@@ -34,6 +34,7 @@ from organizations.models import Address, BankAccount, BusinessRelationship, Inv
 from organizations.services import set_up_organization
 from inventory import services as inventory
 from inventory.models import Batch, Item, StockEntry, Warehouse
+from jobs.models import Job
 from adjustments import services as adjustments
 from adjustments.models import CreditDebitNote
 from finance import services as finance
@@ -633,11 +634,11 @@ class Command(BaseCommand):
         def ago(days):
             return (now - timedelta(days=days)).date()
 
-        # The accepted quotation's sales order, confirmed, as a job.
+        # The accepted quotation's sales order, confirmed: it opened its job.
         order = SalesOrder.objects.filter(company=sri, customer=tejas, status=SalesOrder.Status.DRAFT).order_by('pk').first()
         sales.submit_order(member('sri_lakshmi', 'divya'), order)
         meena = member('sri_lakshmi', 'meena')
-        job = jobs.from_sales_order(meena, order.pk)
+        job = Job.objects.get(sales_order=order)
         plant = Warehouse.objects.get(company=sri, code='PS')
         wo = production.save_work_order(meena, WorkOrder(), {
             'item_id': Item.objects.get(company=sri, code='FG-GS-120').pk, 'quantity': Decimal('200'), 'due_date': ago(-10),
@@ -675,7 +676,7 @@ class Command(BaseCommand):
         # Kaveri: Sri Lakshmi's castings order (accepted, part dispatched and invoiced) as a job.
         castings = SalesOrder.objects.filter(company=kaveri, customer=sri).order_by('pk').first()
         rahul = member('kaveri', 'rahul')
-        kaveri_job = jobs.from_sales_order(rahul, castings.pk)
+        kaveri_job = Job.objects.get(sales_order=castings)  # opened when Kaveri accepted it
         for kind, amount, description in (('material', '205000', 'Pig iron 4.8 t, ferro silicon 120 kg, sand'),
                                           ('labour', '46000', 'Moulding and fettling, 400 castings'),
                                           ('vendor', '28000', 'Radiography (outside lab)')):

@@ -54,3 +54,39 @@ def indian_money(value):
         head = ','.join([head[max(0, i - 2):i] for i in range(len(head), 0, -2)][::-1])
         whole = f"{head},{tail}"
     return f"{sign}{whole}.{cents}"
+
+
+# Currencies other than rupees (sales.currency): their name in words, the
+# hundredth's name, and how amounts are written.
+_FOREIGN_WORDS = {
+    'USD': ('US Dollars', 'Cents'),
+    'EUR': ('Euros', 'Cents'),
+    'GBP': ('Pounds Sterling', 'Pence'),
+    'AED': ('UAE Dirhams', 'Fils'),
+}
+
+
+def money(value, currency='INR'):
+    """Rupees in Indian grouping; other currencies as 1,234,567.50."""
+    if currency == 'INR':
+        return indian_money(value)
+    return f"{Decimal(value):,.2f}"
+
+
+def money_in_words(amount, currency='INR'):
+    """amount_in_words for rupees; "US Dollars One Million Two Hundred Thousand and Fifty Cents Only" for others."""
+    if currency not in _FOREIGN_WORDS:
+        return amount_in_words(amount)
+    name, hundredth = _FOREIGN_WORDS[currency]
+    amount = Decimal(amount).quantize(CENT)
+    whole, fraction = int(amount), int((amount - int(amount)) * 100)
+    words = []
+    for size, label in ((10**9, 'Billion'), (10**6, 'Million'), (1000, 'Thousand')):
+        if whole >= size:
+            words += _words_below_1000(whole // size) + [label]
+            whole %= size
+    words += _words_below_1000(whole)
+    text = f"{name} {' '.join(words) or 'Zero'}"
+    if fraction:
+        text += f" and {' '.join(_words_below_1000(fraction))} {hundredth}"
+    return text + ' Only'

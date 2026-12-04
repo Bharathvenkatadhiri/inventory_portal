@@ -24,6 +24,7 @@ from organizations.app_api import membership_for
 from purchase.api import VIEW_PERMISSIONS as PURCHASE_ROLES
 from purchase.api import PartyOut, TotalsOut, _name, _party, _writes_allowed
 from sales.api import VIEW_PERMISSIONS as SALES_ROLES
+from sales.api import CurrencyOut, _currency_out
 
 from . import services
 from . import marketplace as market
@@ -64,7 +65,7 @@ def _writer(request):
 class QuoteLineIn(Schema):
     item_id: int
     quantity: Decimal
-    rate: Optional[Decimal] = None       # left out: the item's sale price
+    rate: Optional[Decimal] = None       # in the quotation's currency; left out (rupees only): the item's sale price
     gst_rate: Optional[Decimal] = None   # left out: the item's GST rate
     description: str = ''
 
@@ -79,6 +80,8 @@ class QuotationIn(Schema):
     payment_terms_days: Optional[int] = None
     terms: str = ''
     notes: str = ''
+    currency: str = 'INR'
+    exchange_rate: Optional[Decimal] = None  # rupees for 1 unit; needed unless the currency is rupees
     lines: List[QuoteLineIn]
 
 
@@ -92,6 +95,7 @@ class QuoteLineOut(Schema):
     quantity: Decimal
     unit: str
     rate: Decimal
+    foreign_rate: Optional[Decimal]  # the price in the quotation's currency, when it isn't rupees
     gst_rate: Decimal
     taxable_value: Decimal
     tax_amount: Decimal
@@ -115,7 +119,7 @@ class QuoteRevisionOut(Schema):
     status_label: str
 
 
-class QuotationOut(Schema):
+class QuotationOut(CurrencyOut):
     id: int
     number: str
     revision: int
@@ -165,6 +169,7 @@ def _quote_out(q, membership):
     S = Q.Status
     status, label = _status(q)
     return {
+        **_currency_out(q),
         'id': q.pk, 'number': q.display_number, 'revision': q.revision, 'status': status, 'status_label': label,
         'expired': services.expired(q), 'seller': _party(q.company), 'customer': _party(q.customer),
         'quote_date': q.quote_date, 'valid_until': q.valid_until, 'enquiry_reference': q.enquiry_reference,
@@ -180,8 +185,9 @@ def _quote_out(q, membership):
                       if mine or r.status != S.DRAFT],
         'totals': _totals(q),
         'lines': [{'id': l.pk, 'item_id': l.item_id, 'item_code': l.item.code, 'item_name': l.item.name, 'hsn_code': l.item.hsn_code,
-                   'description': l.description, 'quantity': l.quantity, 'unit': l.unit, 'rate': l.rate, 'gst_rate': l.gst_rate,
-                   'taxable_value': l.taxable_value, 'tax_amount': l.tax_amount} for l in q.lines.select_related('item')],
+                   'description': l.description, 'quantity': l.quantity, 'unit': l.unit, 'rate': l.rate, 'foreign_rate': l.foreign_rate,
+                   'gst_rate': l.gst_rate, 'taxable_value': l.taxable_value, 'tax_amount': l.tax_amount}
+                  for l in q.lines.select_related('item')],
         'prepared_by': _name(q.created_by) if mine else '',
         'actions': {
             'edit': sell and q.status == S.DRAFT, 'send': sell and q.status == S.DRAFT,
@@ -214,6 +220,8 @@ class QuoteListOut(Schema):
     quote_date: date
     valid_until: date
     total: Decimal
+    currency: str
+    foreign_total: Decimal
     sales_order_number: str
 
 
@@ -221,6 +229,7 @@ def _quote_row(q, party):
     status, label = _status(q)
     return {'id': q.pk, 'number': q.display_number, 'status': status, 'status_label': label, 'party': _party(party),
             'quote_date': q.quote_date, 'valid_until': q.valid_until, 'total': q.total,
+            'currency': q.currency, 'foreign_total': q.foreign_total,
             'sales_order_number': q.sales_order.number if q.sales_order_id else ''}
 
 

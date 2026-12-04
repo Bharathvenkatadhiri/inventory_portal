@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { active } from "../test/fixtures";
 import { renderApp } from "../test/render";
-import { SubscriptionBanner } from "./AppShell";
+import { PageOrHiddenNotice, SubscriptionBanner } from "./AppShell";
 
 describe("SubscriptionBanner", () => {
   it("says nothing while a trial has plenty of time left", async () => {
@@ -29,5 +29,20 @@ describe("SubscriptionBanner", () => {
     expect(banner).toHaveTextContent("nothing can be changed");
     expect(banner).toHaveTextContent("Ask your Org Admin");
     expect(screen.queryByRole("link")).toBeNull();
+  });
+});
+
+describe("PageOrHiddenNotice", () => {
+  it("shows a notice instead of a page hidden for everyone", async () => {
+    renderApp(<PageOrHiddenNotice hidden={["production.mrp"]} />, "/production/mrp");
+    expect(await screen.findByText("This page isn't available")).toBeInTheDocument();
+    expect(screen.getByText(/Nothing recorded here has been deleted/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Go to Home →" })).toHaveAttribute("href", "/");
+  });
+
+  it("shows other pages as usual", async () => {
+    renderApp(<><p>The page</p><PageOrHiddenNotice hidden={["production.mrp"]} /></>, "/production/jobs");
+    expect(await screen.findByText("The page")).toBeInTheDocument();
+    expect(screen.queryByText("This page isn't available")).toBeNull();
   });
 });

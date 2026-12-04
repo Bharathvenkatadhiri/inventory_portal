@@ -27,6 +27,7 @@ from organizations.models import BusinessRelationship
 from purchase.models import PurchaseOrder
 from purchase.services import _decimal, _state_of, apply_totals, approvals_on, is_interstate, next_number
 
+from . import currency
 from .models import Dispatch, DispatchLine, SalesInvoice, SalesInvoiceLine, SalesOrder, SalesOrderLine
 
 Order, Invoice, PO = SalesOrder, SalesInvoice, PurchaseOrder
@@ -133,6 +134,7 @@ def accept(membership, purchase_order, data):
             rate=po_line.rate, gst_rate=item.gst_rate,
         ))
     apply_totals(order, lines)
+    currency.finish(order, lines)
     order.save()
     for line in lines:
         line.order = order
@@ -142,6 +144,8 @@ def accept(membership, purchase_order, data):
         # Multi-level approvals: confirmed when the chain approves.
         order.status, order.approved_by, order.approved_at = Order.Status.PENDING_APPROVAL, None, None
         order.save(update_fields=['status', 'approved_by', 'approved_at', 'updated_at'])
+    else:
+        _open_job(order, membership.user)
 
     po.supplier_response = PO.SupplierResponse.ACCEPTED
     po.supplier_responded_at, po.supplier_responded_by = timezone.now(), membership.user
@@ -233,16 +237,36 @@ def save_order(membership, order, data):
     # Goods go to the customer: place of supply is their state.
     order.place_of_supply = _state_of(customer)
     order.is_interstate = is_interstate(company, order.place_of_supply)
+    _currency(order, customer, data, lines)
     if order.pk is None:
         order.number = next_number(company, 'erp_so', 'SO', order_date)
         order.created_by = membership.user
     apply_totals(order, lines)
+    currency.finish(order, lines)
     order.save()
     order.lines.all().delete()
     for line in lines:
         line.order = order
     SalesOrderLine.objects.bulk_create(lines)
     return order
+
+
+def _currency(document, customer, data, lines, default_rate=None):
+    """The document's currency and exchange rate; foreign prices from the
+    lines' rates; rupee rates from them; no GST on an export (sales.currency)."""
+    try:
+        code, rate = currency.read(data, default_rate=default_rate)
+        currency.apply(document, customer, code, rate)
+        currency.take_foreign_prices(document, lines, data.get('lines') or [])
+        currency.to_rupees(document, lines)
+    except currency.CurrencyError as exc:
+        raise SalesError(str(exc))
+
+
+def _open_job(order, user):
+    """Every confirmed customer PO gets its job (jobs.services.open_for_order)."""
+    from jobs import services as jobs
+    jobs.open_for_order(order, user)
 
 
 def _locked(order, *statuses):
@@ -270,6 +294,8 @@ def submit_order(membership, order):
     else:
         _confirm(order, membership.user)
     order.save()
+    if order.status == Order.Status.CONFIRMED:
+        _open_job(order, membership.user)
     return order
 
 
@@ -284,6 +310,7 @@ def approve_order(membership, order):
         raise SalesError(str(exc))
     _confirm(order, membership.user)
     order.save()
+    _open_job(order, membership.user)
     return order
 
 
@@ -332,6 +359,8 @@ def cancel_order(membership, order, reason=''):
     order.save()
     from approvals import flow
     flow.withdraw(order.company, 'so', order)
+    from jobs import services as jobs
+    jobs.close_for_cancelled_order(order, reason)
     if order.purchase_order_id:
         po = PO.objects.select_for_update().get(pk=order.purchase_order_id)
         po.supplier_response = PO.SupplierResponse.DECLINED
@@ -485,7 +514,7 @@ def save_invoice(membership, invoice, order, data):
             raise SalesError(f"{line.item.name}: only {open_quantities[line.pk].normalize():f} {line.unit} has been "
                              "dispatched and not invoiced yet.")
         lines.append(SalesInvoiceLine(order_line=line, item=line.item, hsn_code=line.item.hsn_code, quantity=quantity,
-                                      unit=line.unit, rate=line.rate, gst_rate=line.gst_rate))
+                                      unit=line.unit, rate=line.rate, foreign_rate=line.foreign_rate, gst_rate=line.gst_rate))
     if not lines:
         raise SalesError("Enter the quantity to invoice for at least one line.")
 
@@ -494,9 +523,19 @@ def save_invoice(membership, invoice, order, data):
     invoice.due_date = invoice_date + timedelta(days=order.payment_terms_days) if order.payment_terms_days is not None else None
     invoice.notes = (data.get('notes') or '').strip()
     invoice.place_of_supply, invoice.is_interstate = order.place_of_supply, order.is_interstate
+    # The order's currency and prices; the exchange rate on the invoice date (the order's unless given).
+    try:
+        code, rate = currency.read({'currency': order.currency, 'exchange_rate': data.get('exchange_rate')},
+                                   default_currency=order.currency, default_rate=order.exchange_rate)
+        currency.apply(invoice, order.customer, code, rate)
+        currency.to_rupees(invoice, lines)
+        currency.lut_needed(company, invoice, invoice_date)
+    except currency.CurrencyError as exc:
+        raise SalesError(str(exc))
     if invoice.pk is None:
         invoice.created_by = membership.user
     apply_totals(invoice, lines)
+    currency.finish(invoice, lines)
     invoice.save()
     invoice.lines.all().delete()
     for line in lines:
@@ -521,6 +560,10 @@ def post_invoice(membership, invoice):
     for line in invoice.lines.select_related('item'):
         if line.quantity > open_quantities[line.order_line_id]:
             raise SalesError(f"{line.item.name}: more than what's dispatched and not invoiced. Edit the draft.")
+    try:
+        currency.lut_needed(invoice.company, invoice, invoice.invoice_date)
+    except currency.CurrencyError as exc:
+        raise SalesError(str(exc))
     invoice.number = next_number(invoice.company, 'erp_inv', 'INV', invoice.invoice_date)
     invoice.status = Invoice.Status.POSTED
     invoice.posted_by, invoice.posted_at = membership.user, timezone.now()

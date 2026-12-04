@@ -59,13 +59,15 @@ class CustomerOut(PartyOut):
     payment_terms_days: Optional[int]
     customer_code: str
     address: str
+    country: str  # ISO 3166; not IN: an export (zero-rated under LUT)
 
 
 @router.get('/sales/customers', response=List[CustomerOut])
 def list_customers(request):
     membership = viewer(request)
     return [{**_party(r.buyer), 'payment_terms_days': r.payment_terms_days, 'customer_code': r.customer_code,
-             'address': r.buyer.principal_address} for r in services.customers(membership.company)]
+             'address': r.buyer.principal_address, 'country': r.buyer.country or 'IN'}
+            for r in services.customers(membership.company)]
 
 
 # --- Orders received (customers' purchase orders) -------------------------------------------
@@ -163,9 +165,23 @@ def decline_order(request, po_id: int, payload: ReasonIn):
 
 # --- Sales orders -----------------------------------------------------------------------------
 
+class CurrencyOut(Schema):
+    # Rupees unless said otherwise; rupee amounts (taxable_value, total...) are what GST and the books use.
+    currency: str
+    exchange_rate: Decimal  # rupees for 1 unit of the currency
+    is_export: bool  # the customer is outside India: zero-rated under LUT
+    foreign_taxable_value: Decimal  # in `currency`
+    foreign_total: Decimal  # in `currency`: what the customer pays
+
+
+def _currency_out(doc):
+    return {f: getattr(doc, f) for f in ('currency', 'exchange_rate', 'is_export', 'foreign_taxable_value', 'foreign_total')}
+
+
 class SalesLineIn(Schema):
     item_id: int
     quantity: Decimal
+    # In the order's currency. Required when that isn't rupees; in rupees it defaults to the item's sale price.
     rate: Optional[Decimal] = None
     gst_rate: Optional[Decimal] = None
     description: str = ''
@@ -180,6 +196,8 @@ class SalesOrderIn(Schema):
     ship_to: str = ''
     payment_terms_days: Optional[int] = None
     notes: str = ''
+    currency: str = 'INR'
+    exchange_rate: Optional[Decimal] = None  # rupees for 1 unit; needed unless the currency is rupees
     lines: List[SalesLineIn]
 
 
@@ -194,6 +212,7 @@ class SalesLineOut(Schema):
     quantity: Decimal
     unit: str
     rate: Decimal
+    foreign_rate: Optional[Decimal]  # the price in the order's currency, when it isn't rupees
     gst_rate: Decimal
     taxable_value: Decimal
     tax_amount: Decimal
@@ -204,7 +223,7 @@ class SalesLineOut(Schema):
     on_hand: Optional[Decimal]
 
 
-class SalesSummaryOut(Schema):
+class SalesSummaryOut(CurrencyOut):
     id: int
     number: str
     status: str
@@ -256,7 +275,7 @@ def _sales_summary(o):
         'id': o.pk, 'number': o.number, 'status': o.status, 'status_label': o.get_status_display(), 'order_date': o.order_date,
         'delivery_date': o.delivery_date, 'customer': _party(o.customer), 'customer_po_number': o.customer_po_number,
         'from_purchase_order': bool(o.purchase_order_id), 'dispatch_from': o.dispatch_from.name,
-        'taxable_value': o.taxable_value, 'total': o.total,
+        'taxable_value': o.taxable_value, 'total': o.total, **_currency_out(o),
     }
 
 
@@ -271,7 +290,8 @@ def _sales_out(order, membership):
         lines.append({
             'id': l.pk, 'item_id': l.item_id, 'item_code': l.item.code, 'item_name': l.item.name, 'hsn_code': l.item.hsn_code,
             'description': l.description, 'customer_item': f"{l.customer_item.code} {l.customer_item.name}" if l.customer_item else '',
-            'quantity': l.quantity, 'unit': l.unit, 'rate': l.rate, 'gst_rate': l.gst_rate, 'taxable_value': l.taxable_value,
+            'quantity': l.quantity, 'unit': l.unit, 'rate': l.rate, 'foreign_rate': l.foreign_rate, 'gst_rate': l.gst_rate,
+            'taxable_value': l.taxable_value,
             'tax_amount': l.tax_amount, 'dispatched_quantity': l.dispatched_quantity, 'invoiced_quantity': done,
             'invoiceable_quantity': l.dispatched_quantity - done,
             'on_hand': inventory.on_hand(order.company, l.item, order.dispatch_from)[0] if see_stock and l.item.tracks_stock else None,
@@ -480,6 +500,8 @@ class InvoiceIn(Schema):
     order_id: int
     invoice_date: Optional[date] = None
     notes: str = ''
+    # Rupees for 1 unit of the order's currency on the invoice date; defaults to the order's.
+    exchange_rate: Optional[Decimal] = None
     lines: List[InvoiceLineIn]
 
 
@@ -491,6 +513,7 @@ class InvoiceLineOut(Schema):
     quantity: Decimal
     unit: str
     rate: Decimal
+    foreign_rate: Optional[Decimal]
     gst_rate: Decimal
     taxable_value: Decimal
     tax_amount: Decimal
@@ -502,7 +525,7 @@ class InvoiceActionsOut(Schema):
     cancel: bool
 
 
-class InvoiceOut(Schema):
+class InvoiceOut(CurrencyOut):
     id: int
     number: str
     status: str
@@ -546,7 +569,7 @@ def _invoice_out(invoice, membership):
     S = Invoice.Status
     can = _writes_allowed(membership) and _can(membership, 'invoice.create')
     return {
-        **_totals(invoice), 'id': invoice.pk, 'number': invoice.number, 'status': invoice.status,
+        **_totals(invoice), **_currency_out(invoice), 'id': invoice.pk, 'number': invoice.number, 'status': invoice.status,
         'status_label': invoice.get_status_display(), 'order_id': invoice.order_id, 'order_number': invoice.order.number,
         'customer_po_number': invoice.order.customer_po_number, 'seller': _party(invoice.company),
         'customer': _party(invoice.customer), 'ship_to': invoice.order.ship_to, 'invoice_date': invoice.invoice_date,
@@ -554,8 +577,8 @@ def _invoice_out(invoice, membership):
         'created_by': _name(invoice.created_by), 'posted_by': _name(invoice.posted_by),
         'lines': [{
             'order_line_id': l.order_line_id, 'item_code': l.item.code, 'item_name': l.item.name, 'hsn_code': l.hsn_code,
-            'quantity': l.quantity, 'unit': l.unit, 'rate': l.rate, 'gst_rate': l.gst_rate, 'taxable_value': l.taxable_value,
-            'tax_amount': l.tax_amount,
+            'quantity': l.quantity, 'unit': l.unit, 'rate': l.rate, 'foreign_rate': l.foreign_rate, 'gst_rate': l.gst_rate,
+            'taxable_value': l.taxable_value, 'tax_amount': l.tax_amount,
         } for l in invoice.lines.select_related('item')],
         'actions': {'edit': invoice.status == S.DRAFT and can, 'post': invoice.status == S.DRAFT and can,
                     'cancel': invoice.status == S.POSTED and can},

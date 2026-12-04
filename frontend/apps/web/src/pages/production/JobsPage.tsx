@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { Badge, Card, Empty, ErrorText, Field, Loading, Modal, PageHeader } from "../../components/ui";
 import { day, quantity, rupees } from "../../lib/format";
+import { useHidden } from "../../lib/options";
 import { useCan, useWritable } from "../../lib/session";
 import { useItems } from "../inventory/InventoryLayout";
 import { ReasonModal, todayIso } from "../purchase/PurchaseLayout";
@@ -229,6 +230,7 @@ function JobForm({ job, onClose, onSaved }: { job: Job | null; onClose: () => vo
 }
 
 function JobModal({ jobId, manage, onClose }: { jobId: number; manage: boolean; onClose: () => void }) {
+  const hidden = useHidden();
   const queryClient = useQueryClient();
   const job = useQuery({ queryKey: ["jobs", "one", jobId], queryFn: async () => unwrap(await api.GET("/api/v1/jobs/{job_id}", { params: { path: { job_id: jobId } } })) });
   const [editing, setEditing] = useState(false);
@@ -347,7 +349,9 @@ function JobModal({ jobId, manage, onClose }: { jobId: number; manage: boolean; 
             <ErrorText error={remove.error} />
           </section>
           {j.notes ? <p className="whitespace-pre-line text-sm text-gray-600">{j.notes}</p> : null}
-          <p className="text-xs text-gray-500">Charge purchase orders and work orders to this job by picking it on them (<Link to="/purchase/orders/new" className="btn-link">new purchase order</Link>, <Link to="/production/work-orders" className="btn-link">work orders</Link>).</p>
+          {hidden.option("production.work_orders")
+            ? <p className="text-xs text-gray-500">Charge purchase orders to this job by picking it on them (<Link to="/purchase/orders/new" className="btn-link">new purchase order</Link>).</p>
+            : <p className="text-xs text-gray-500">Charge purchase orders and work orders to this job by picking it on them (<Link to="/purchase/orders/new" className="btn-link">new purchase order</Link>, <Link to="/production/work-orders" className="btn-link">work orders</Link>).</p>}
         </div>
       ) : null}
       {editing && j ? <JobForm job={j} onClose={() => setEditing(false)} onSaved={() => setEditing(false)} /> : null}

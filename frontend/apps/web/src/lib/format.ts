@@ -34,3 +34,21 @@ export function quantity(value: string | number | null | undefined, unit = ""): 
   const text = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 3 }).format(n);
   return unit ? `${text} ${unit}` : text;
 }
+
+/** Currencies documents can be in (sales.currency on the server). */
+export const CURRENCIES = [
+  { code: "INR", name: "Indian rupee" },
+  { code: "USD", name: "US dollar" },
+  { code: "EUR", name: "Euro" },
+  { code: "GBP", name: "British pound" },
+  { code: "AED", name: "UAE dirham" },
+] as const;
+
+/** An amount in its currency: rupees as rupees() writes them, others as $1,234.50. */
+export function money(amount: string | number | null | undefined, currency = "INR"): string {
+  if (currency === "INR") return rupees(amount);
+  if (amount === null || amount === undefined || amount === "") return "—";
+  const value = typeof amount === "number" ? amount : Number(amount);
+  if (Number.isNaN(value)) return "—";
+  return new Intl.NumberFormat("en-US", { style: "currency", currency, minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(value);
+}
