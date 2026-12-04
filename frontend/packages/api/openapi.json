@@ -180,6 +180,133 @@
         "title": "ActiveOut",
         "type": "object"
       },
+      "ActivityIn": {
+        "properties": {
+          "contact": {
+            "default": "",
+            "title": "Contact",
+            "type": "string"
+          },
+          "done": {
+            "default": false,
+            "title": "Done",
+            "type": "boolean"
+          },
+          "due_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Date"
+          },
+          "happened_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Happened At"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "subject"
+        ],
+        "title": "ActivityIn",
+        "type": "object"
+      },
+      "ActivityOut": {
+        "properties": {
+          "contact": {
+            "title": "Contact",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "done": {
+            "title": "Done",
+            "type": "boolean"
+          },
+          "due_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Date"
+          },
+          "happened_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Happened At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "kind_label": {
+            "title": "Kind Label",
+            "type": "string"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          },
+          "user": {
+            "title": "User",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "kind_label",
+          "subject",
+          "contact",
+          "happened_at",
+          "due_date",
+          "done",
+          "user",
+          "created_at"
+        ],
+        "title": "ActivityOut",
+        "type": "object"
+      },
       "AddressIn": {
         "properties": {
           "city": {
@@ -2359,6 +2486,86 @@
         "title": "CertificationOut",
         "type": "object"
       },
+      "ChannelIn": {
+        "properties": {
+          "asks_for": {
+            "default": "",
+            "title": "Asks For",
+            "type": "string"
+          },
+          "direction": {
+            "default": "",
+            "title": "Direction",
+            "type": "string"
+          },
+          "is_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Active"
+          },
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "title": "ChannelIn",
+        "type": "object"
+      },
+      "ChannelOut": {
+        "properties": {
+          "asks_for": {
+            "title": "Asks For",
+            "type": "string"
+          },
+          "asks_for_label": {
+            "title": "Asks For Label",
+            "type": "string"
+          },
+          "built_in": {
+            "title": "Built In",
+            "type": "boolean"
+          },
+          "direction": {
+            "title": "Direction",
+            "type": "string"
+          },
+          "direction_label": {
+            "title": "Direction Label",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "asks_for",
+          "asks_for_label",
+          "direction",
+          "direction_label",
+          "built_in",
+          "is_active"
+        ],
+        "title": "ChannelOut",
+        "type": "object"
+      },
       "CheckOut": {
         "properties": {
           "level": {
@@ -3192,6 +3399,101 @@
           "name"
         ],
         "title": "CounterpartyOut",
+        "type": "object"
+      },
+      "CustomFieldIn": {
+        "properties": {
+          "choices": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Choices",
+            "type": "array"
+          },
+          "kind": {
+            "default": "text",
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "required": {
+            "default": false,
+            "title": "Required",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "CustomFieldIn",
+        "type": "object"
+      },
+      "CustomFieldOut": {
+        "properties": {
+          "choices": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Choices",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "required": {
+            "title": "Required",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "choices",
+          "required"
+        ],
+        "title": "CustomFieldOut",
+        "type": "object"
+      },
+      "CustomValueOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "value"
+        ],
+        "title": "CustomValueOut",
         "type": "object"
       },
       "CustomerOut": {
@@ -7972,6 +8274,19 @@
         "title": "JobStartIn",
         "type": "object"
       },
+      "JobStatusIn": {
+        "properties": {
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "JobStatusIn",
+        "type": "object"
+      },
       "JobSummaryOut": {
         "properties": {
           "cost": {
@@ -12097,6 +12412,96 @@
         "title": "OrderIn",
         "type": "object"
       },
+      "OrderJobOut": {
+        "properties": {
+          "can_open": {
+            "title": "Can Open",
+            "type": "boolean"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Cost"
+          },
+          "costs_by_kind": {
+            "additionalProperties": true,
+            "title": "Costs By Kind",
+            "type": "object"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Margin"
+          },
+          "margin_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Percent"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "status_label": {
+            "title": "Status Label",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "status",
+          "status_label",
+          "value",
+          "cost",
+          "margin",
+          "margin_percent",
+          "costs_by_kind",
+          "can_open"
+        ],
+        "title": "OrderJobOut",
+        "type": "object"
+      },
       "OrderLineIn": {
         "properties": {
           "description": {
@@ -14089,6 +14494,171 @@
           "features"
         ],
         "title": "PlanOut",
+        "type": "object"
+      },
+      "PoDetailsIn": {
+        "properties": {
+          "extra": {
+            "additionalProperties": true,
+            "default": {},
+            "title": "Extra",
+            "type": "object"
+          },
+          "po_name": {
+            "default": "",
+            "title": "Po Name",
+            "type": "string"
+          },
+          "po_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Po Value"
+          },
+          "received_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Received At"
+          },
+          "received_from": {
+            "default": "",
+            "title": "Received From",
+            "type": "string"
+          },
+          "received_via_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Received Via Id"
+          }
+        },
+        "title": "PoDetailsIn",
+        "type": "object"
+      },
+      "PoNameOut": {
+        "properties": {
+          "allow_override": {
+            "title": "Allow Override",
+            "type": "boolean"
+          },
+          "automatic": {
+            "title": "Automatic",
+            "type": "boolean"
+          },
+          "po_name": {
+            "title": "Po Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "po_name",
+          "automatic",
+          "allow_override"
+        ],
+        "title": "PoNameOut",
+        "type": "object"
+      },
+      "PoNamingIn": {
+        "properties": {
+          "allow_override": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allow Override"
+          },
+          "format": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Format"
+          },
+          "next_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Number"
+          },
+          "reset_monthly": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reset Monthly"
+          }
+        },
+        "title": "PoNamingIn",
+        "type": "object"
+      },
+      "PoNamingOut": {
+        "properties": {
+          "allow_override": {
+            "title": "Allow Override",
+            "type": "boolean"
+          },
+          "example": {
+            "title": "Example",
+            "type": "string"
+          },
+          "format": {
+            "title": "Format",
+            "type": "string"
+          },
+          "next_number": {
+            "title": "Next Number",
+            "type": "integer"
+          },
+          "reset_monthly": {
+            "title": "Reset Monthly",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "format",
+          "next_number",
+          "reset_monthly",
+          "allow_override",
+          "example"
+        ],
+        "title": "PoNamingOut",
         "type": "object"
       },
       "ProgressOut": {
@@ -17500,6 +18070,11 @@
       },
       "SalesLineIn": {
         "properties": {
+          "comments": {
+            "default": "",
+            "title": "Comments",
+            "type": "string"
+          },
           "description": {
             "default": "",
             "title": "Description",
@@ -17558,6 +18133,10 @@
       },
       "SalesLineOut": {
         "properties": {
+          "comments": {
+            "title": "Comments",
+            "type": "string"
+          },
           "customer_item": {
             "title": "Customer Item",
             "type": "string"
@@ -17723,6 +18302,7 @@
           "taxable_value",
           "tax_amount",
           "dispatched_quantity",
+          "comments",
           "invoiced_quantity",
           "invoiceable_quantity",
           "on_hand"
@@ -17776,6 +18356,12 @@
             ],
             "title": "Exchange Rate"
           },
+          "extra": {
+            "additionalProperties": true,
+            "default": {},
+            "title": "Extra",
+            "type": "object"
+          },
           "lines": {
             "items": {
               "$ref": "#/components/schemas/SalesLineIn"
@@ -17810,6 +18396,53 @@
               }
             ],
             "title": "Payment Terms Days"
+          },
+          "po_name": {
+            "default": "",
+            "title": "Po Name",
+            "type": "string"
+          },
+          "po_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Po Value"
+          },
+          "received_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Received At"
+          },
+          "received_from": {
+            "default": "",
+            "title": "Received From",
+            "type": "string"
+          },
+          "received_via_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Received Via Id"
           },
           "ship_to": {
             "default": "",
@@ -17857,6 +18490,13 @@
             "title": "Currency",
             "type": "string"
           },
+          "custom_fields": {
+            "items": {
+              "$ref": "#/components/schemas/CustomValueOut"
+            },
+            "title": "Custom Fields",
+            "type": "array"
+          },
           "customer": {
             "$ref": "#/components/schemas/PartyOut"
           },
@@ -17891,6 +18531,10 @@
             "title": "Dispatches",
             "type": "array"
           },
+          "edit_po_details": {
+            "title": "Edit Po Details",
+            "type": "boolean"
+          },
           "exchange_rate": {
             "anyOf": [
               {
@@ -17901,6 +18545,11 @@
               }
             ],
             "title": "Exchange Rate"
+          },
+          "extra": {
+            "additionalProperties": true,
+            "title": "Extra",
+            "type": "object"
           },
           "foreign_taxable_value": {
             "anyOf": [
@@ -17958,6 +18607,16 @@
             "title": "Is Interstate",
             "type": "boolean"
           },
+          "job": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrderJobOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "lines": {
             "items": {
               "$ref": "#/components/schemas/SalesLineOut"
@@ -17972,6 +18631,10 @@
           "number": {
             "title": "Number",
             "type": "string"
+          },
+          "open_activities": {
+            "title": "Open Activities",
+            "type": "integer"
           },
           "order_date": {
             "format": "date",
@@ -17993,8 +18656,65 @@
             "title": "Place Of Supply",
             "type": "string"
           },
+          "po_name": {
+            "title": "Po Name",
+            "type": "string"
+          },
+          "po_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Po Value"
+          },
+          "received_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Received At"
+          },
+          "received_from": {
+            "title": "Received From",
+            "type": "string"
+          },
+          "received_via": {
+            "title": "Received Via",
+            "type": "string"
+          },
+          "received_via_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Received Via Id"
+          },
           "rejection_reason": {
             "title": "Rejection Reason",
+            "type": "string"
+          },
+          "request_file_name": {
+            "title": "Request File Name",
+            "type": "string"
+          },
+          "request_file_url": {
+            "title": "Request File Url",
             "type": "string"
           },
           "round_off": {
@@ -18072,6 +18792,9 @@
           "delivery_date",
           "customer",
           "customer_po_number",
+          "po_name",
+          "received_via",
+          "received_from",
           "from_purchase_order",
           "dispatch_from",
           "taxable_value",
@@ -18094,7 +18817,17 @@
           "invoices",
           "actions",
           "submit_needs_approval",
-          "cancel_needs_reason"
+          "cancel_needs_reason",
+          "po_value",
+          "received_via_id",
+          "received_at",
+          "request_file_name",
+          "request_file_url",
+          "extra",
+          "custom_fields",
+          "job",
+          "open_activities",
+          "edit_po_details"
         ],
         "title": "SalesOrderOut",
         "type": "object"
@@ -18182,6 +18915,18 @@
             "title": "Order Date",
             "type": "string"
           },
+          "po_name": {
+            "title": "Po Name",
+            "type": "string"
+          },
+          "received_from": {
+            "title": "Received From",
+            "type": "string"
+          },
+          "received_via": {
+            "title": "Received Via",
+            "type": "string"
+          },
           "status": {
             "title": "Status",
             "type": "string"
@@ -18227,6 +18972,9 @@
           "delivery_date",
           "customer",
           "customer_po_number",
+          "po_name",
+          "received_via",
+          "received_from",
           "from_purchase_order",
           "dispatch_from",
           "taxable_value",
@@ -23145,6 +23893,53 @@
           }
         ],
         "summary": "Link Sales Order",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/api/v1/jobs/{job_id}/status": {
+      "post": {
+        "operationId": "jobs_api_set_job_status",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JobStatusIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Set Job Status",
         "tags": [
           "jobs"
         ]
@@ -30002,6 +30797,7 @@
     },
     "/api/v1/sales-orders": {
       "get": {
+        "description": "q finds the order number, PO name, the customer's PO number, the customer\nand who sent the PO (an email or phone number); received_via_id filters by source.",
         "operationId": "sales_api_list_sales_orders",
         "parameters": [
           {
@@ -30022,6 +30818,22 @@
               "default": "",
               "title": "Q",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "received_via_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Received Via Id"
             }
           }
         ],
@@ -30082,6 +30894,68 @@
           }
         ],
         "summary": "Create Sales Order",
+        "tags": [
+          "sales"
+        ]
+      }
+    },
+    "/api/v1/sales-orders/next-po-name": {
+      "get": {
+        "description": "The name the next customer PO would get, without using it up.",
+        "operationId": "sales_api_next_po_name",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "customer_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Customer Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "order_date",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Order Date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoNameOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Next Po Name",
         "tags": [
           "sales"
         ]
@@ -30192,6 +31066,185 @@
           }
         ],
         "summary": "Update Sales Order",
+        "tags": [
+          "sales"
+        ]
+      }
+    },
+    "/api/v1/sales-orders/{order_id}/activities": {
+      "get": {
+        "operationId": "sales_api_list_activities",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ActivityOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "List Activities",
+        "tags": [
+          "sales"
+        ]
+      },
+      "post": {
+        "operationId": "sales_api_add_activity",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivityIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivityOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Add Activity",
+        "tags": [
+          "sales"
+        ]
+      }
+    },
+    "/api/v1/sales-orders/{order_id}/activities/{activity_id}": {
+      "delete": {
+        "operationId": "sales_api_delete_activity",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "activity_id",
+            "required": true,
+            "schema": {
+              "title": "Activity Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Delete Activity",
+        "tags": [
+          "sales"
+        ]
+      },
+      "put": {
+        "operationId": "sales_api_update_activity",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "activity_id",
+            "required": true,
+            "schema": {
+              "title": "Activity Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivityIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivityOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Update Activity",
         "tags": [
           "sales"
         ]
@@ -30360,6 +31413,54 @@
           }
         ],
         "summary": "Dispatch",
+        "tags": [
+          "sales"
+        ]
+      }
+    },
+    "/api/v1/sales-orders/{order_id}/po-details": {
+      "put": {
+        "description": "How the customer PO came in, its name, value and the company's own\nfields: these can be corrected after the order is confirmed.",
+        "operationId": "sales_api_update_po_details",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PoDetailsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesOrderOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Update Po Details",
         "tags": [
           "sales"
         ]
@@ -30554,6 +31655,128 @@
           }
         ],
         "summary": "Reject Sales Order",
+        "tags": [
+          "sales"
+        ]
+      }
+    },
+    "/api/v1/sales-orders/{order_id}/request-file": {
+      "delete": {
+        "operationId": "sales_api_remove_request_file",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesOrderOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Remove Request File",
+        "tags": [
+          "sales"
+        ]
+      },
+      "get": {
+        "operationId": "sales_api_download_request_file",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Download Request File",
+        "tags": [
+          "sales"
+        ]
+      },
+      "post": {
+        "description": "The PO as it came in (PDF, scan or printout).",
+        "operationId": "sales_api_attach_request_file",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "format": "binary",
+                    "title": "File",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "file"
+                ],
+                "title": "FileParams",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesOrderOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Attach Request File",
         "tags": [
           "sales"
         ]
@@ -31567,6 +32790,335 @@
         "summary": "Supplier Drawing",
         "tags": [
           "quotations"
+        ]
+      }
+    },
+    "/api/v1/settings/channels": {
+      "get": {
+        "description": "Every source; with direction (in or out), the active ones used that way.",
+        "operationId": "organizations_naming_api_list_channels",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "direction",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Direction",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ChannelOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "List Channels",
+        "tags": [
+          "names and sources"
+        ]
+      },
+      "post": {
+        "operationId": "organizations_naming_api_add_channel",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChannelIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Add Channel",
+        "tags": [
+          "names and sources"
+        ]
+      }
+    },
+    "/api/v1/settings/channels/{channel_id}": {
+      "put": {
+        "operationId": "organizations_naming_api_update_channel",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "channel_id",
+            "required": true,
+            "schema": {
+              "title": "Channel Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChannelIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Update Channel",
+        "tags": [
+          "names and sources"
+        ]
+      }
+    },
+    "/api/v1/settings/custom-fields": {
+      "get": {
+        "operationId": "organizations_naming_api_list_custom_fields",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CustomFieldOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "List Custom Fields",
+        "tags": [
+          "names and sources"
+        ]
+      },
+      "post": {
+        "operationId": "organizations_naming_api_add_custom_field",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomFieldIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomFieldOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Add Custom Field",
+        "tags": [
+          "names and sources"
+        ]
+      }
+    },
+    "/api/v1/settings/custom-fields/{field_id}": {
+      "delete": {
+        "description": "Orders keep the values they had, but they're no longer shown.",
+        "operationId": "organizations_naming_api_delete_custom_field",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "field_id",
+            "required": true,
+            "schema": {
+              "title": "Field Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Delete Custom Field",
+        "tags": [
+          "names and sources"
+        ]
+      },
+      "put": {
+        "operationId": "organizations_naming_api_update_custom_field",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "field_id",
+            "required": true,
+            "schema": {
+              "title": "Field Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomFieldIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomFieldOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Update Custom Field",
+        "tags": [
+          "names and sources"
+        ]
+      }
+    },
+    "/api/v1/settings/po-names": {
+      "get": {
+        "operationId": "organizations_naming_api_get_po_naming",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoNamingOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Get Po Naming",
+        "tags": [
+          "names and sources"
+        ]
+      },
+      "put": {
+        "operationId": "organizations_naming_api_update_po_naming",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PoNamingIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoNamingOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Update Po Naming",
+        "tags": [
+          "names and sources"
         ]
       }
     },

@@ -75,6 +75,7 @@ def ready(request):
 
 api.add_router("/", "organizations.api.router")
 api.add_router("/", "organizations.app_api.router")
+api.add_router("/", "organizations.naming_api.router")
 api.add_router("/", "billing.api.router")
 api.add_router("/", "inventory.api.router")
 api.add_router("/", "purchase.api.router")

@@ -1010,6 +1010,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/jobs/{job_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set Job Status */
+        post: operations["jobs_api_set_job_status"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/machines": {
         parameters: {
             query?: never;
@@ -3386,11 +3403,35 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Sales Orders */
+        /**
+         * List Sales Orders
+         * @description q finds the order number, PO name, the customer's PO number, the customer
+         *     and who sent the PO (an email or phone number); received_via_id filters by source.
+         */
         get: operations["sales_api_list_sales_orders"];
         put?: never;
         /** Create Sales Order */
         post: operations["sales_api_create_sales_order"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-orders/next-po-name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Next Po Name
+         * @description The name the next customer PO would get, without using it up.
+         */
+        get: operations["sales_api_next_po_name"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3411,6 +3452,42 @@ export interface paths {
         post?: never;
         /** Delete Sales Order */
         delete: operations["sales_api_delete_sales_order"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-orders/{order_id}/activities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Activities */
+        get: operations["sales_api_list_activities"];
+        put?: never;
+        /** Add Activity */
+        post: operations["sales_api_add_activity"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-orders/{order_id}/activities/{activity_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Activity */
+        put: operations["sales_api_update_activity"];
+        post?: never;
+        /** Delete Activity */
+        delete: operations["sales_api_delete_activity"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3484,6 +3561,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sales-orders/{order_id}/po-details": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update Po Details
+         * @description How the customer PO came in, its name, value and the company's own
+         *     fields: these can be corrected after the order is confirmed.
+         */
+        put: operations["sales_api_update_po_details"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sales-orders/{order_id}/progress": {
         parameters: {
             query?: never;
@@ -3534,6 +3632,28 @@ export interface paths {
         /** Reject Sales Order */
         post: operations["sales_api_reject_sales_order"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-orders/{order_id}/request-file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Request File */
+        get: operations["sales_api_download_request_file"];
+        put?: never;
+        /**
+         * Attach Request File
+         * @description The PO as it came in (PDF, scan or printout).
+         */
+        post: operations["sales_api_attach_request_file"];
+        /** Remove Request File */
+        delete: operations["sales_api_remove_request_file"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3951,6 +4071,101 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/settings/channels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Channels
+         * @description Every source; with direction (in or out), the active ones used that way.
+         */
+        get: operations["organizations_naming_api_list_channels"];
+        put?: never;
+        /** Add Channel */
+        post: operations["organizations_naming_api_add_channel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settings/channels/{channel_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Channel */
+        put: operations["organizations_naming_api_update_channel"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settings/custom-fields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Custom Fields */
+        get: operations["organizations_naming_api_list_custom_fields"];
+        put?: never;
+        /** Add Custom Field */
+        post: operations["organizations_naming_api_add_custom_field"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settings/custom-fields/{field_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Custom Field */
+        put: operations["organizations_naming_api_update_custom_field"];
+        post?: never;
+        /**
+         * Delete Custom Field
+         * @description Orders keep the values they had, but they're no longer shown.
+         */
+        delete: operations["organizations_naming_api_delete_custom_field"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settings/po-names": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Po Naming */
+        get: operations["organizations_naming_api_get_po_naming"];
+        /** Update Po Naming */
+        put: operations["organizations_naming_api_update_po_naming"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/stock": {
         parameters: {
             query?: never;
@@ -4302,6 +4517,53 @@ export interface components {
             role: components["schemas"]["RoleRef"];
             seats: components["schemas"]["SeatsOut"];
             subscription: components["schemas"]["SubscriptionOut"];
+        };
+        /** ActivityIn */
+        ActivityIn: {
+            /**
+             * Contact
+             * @default
+             */
+            contact: string;
+            /**
+             * Done
+             * @default false
+             */
+            done: boolean;
+            /** Due Date */
+            due_date?: string | null;
+            /** Happened At */
+            happened_at?: string | null;
+            /** Kind */
+            kind: string;
+            /** Subject */
+            subject: string;
+        };
+        /** ActivityOut */
+        ActivityOut: {
+            /** Contact */
+            contact: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Done */
+            done: boolean;
+            /** Due Date */
+            due_date: string | null;
+            /** Happened At */
+            happened_at: string | null;
+            /** Id */
+            id: number;
+            /** Kind */
+            kind: string;
+            /** Kind Label */
+            kind_label: string;
+            /** Subject */
+            subject: string;
+            /** User */
+            user: string;
         };
         /** AddressIn */
         AddressIn: {
@@ -5071,6 +5333,45 @@ export interface components {
             /** Valid Until */
             valid_until: string | null;
         };
+        /** ChannelIn */
+        ChannelIn: {
+            /**
+             * Asks For
+             * @default
+             */
+            asks_for: string;
+            /**
+             * Direction
+             * @default
+             */
+            direction: string;
+            /** Is Active */
+            is_active?: boolean | null;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+        };
+        /** ChannelOut */
+        ChannelOut: {
+            /** Asks For */
+            asks_for: string;
+            /** Asks For Label */
+            asks_for_label: string;
+            /** Built In */
+            built_in: boolean;
+            /** Direction */
+            direction: string;
+            /** Direction Label */
+            direction_label: string;
+            /** Id */
+            id: number;
+            /** Is Active */
+            is_active: boolean;
+            /** Name */
+            name: string;
+        };
         /** CheckOut */
         CheckOut: {
             /** Level */
@@ -5301,6 +5602,50 @@ export interface components {
             id: number;
             /** Name */
             name: string;
+        };
+        /** CustomFieldIn */
+        CustomFieldIn: {
+            /**
+             * Choices
+             * @default []
+             */
+            choices: string[];
+            /**
+             * Kind
+             * @default text
+             */
+            kind: string;
+            /** Name */
+            name: string;
+            /**
+             * Required
+             * @default false
+             */
+            required: boolean;
+        };
+        /** CustomFieldOut */
+        CustomFieldOut: {
+            /** Choices */
+            choices: string[];
+            /** Id */
+            id: number;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** Required */
+            required: boolean;
+        };
+        /** CustomValueOut */
+        CustomValueOut: {
+            /** Id */
+            id: number;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** Value */
+            value: string;
         };
         /** CustomerOut */
         CustomerOut: {
@@ -6865,6 +7210,11 @@ export interface components {
              */
             technician: string;
         };
+        /** JobStatusIn */
+        JobStatusIn: {
+            /** Status */
+            status: string;
+        };
         /** JobSummaryOut */
         JobSummaryOut: {
             /** Cost */
@@ -8225,6 +8575,31 @@ export interface components {
              */
             supplier_reference: string;
         };
+        /** OrderJobOut */
+        OrderJobOut: {
+            /** Can Open */
+            can_open: boolean;
+            /** Cost */
+            cost: number | string;
+            /** Costs By Kind */
+            costs_by_kind: {
+                [key: string]: unknown;
+            };
+            /** Id */
+            id: number;
+            /** Margin */
+            margin: number | string;
+            /** Margin Percent */
+            margin_percent: number | string | null;
+            /** Number */
+            number: string;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** Value */
+            value: number | string;
+        };
         /** OrderLineIn */
         OrderLineIn: {
             /**
@@ -8825,6 +9200,65 @@ export interface components {
             users: number | null;
             /** Warehouses */
             warehouses: number | null;
+        };
+        /** PoDetailsIn */
+        PoDetailsIn: {
+            /**
+             * Extra
+             * @default {}
+             */
+            extra: {
+                [key: string]: unknown;
+            };
+            /**
+             * Po Name
+             * @default
+             */
+            po_name: string;
+            /** Po Value */
+            po_value?: number | string | null;
+            /** Received At */
+            received_at?: string | null;
+            /**
+             * Received From
+             * @default
+             */
+            received_from: string;
+            /** Received Via Id */
+            received_via_id?: number | null;
+        };
+        /** PoNameOut */
+        PoNameOut: {
+            /** Allow Override */
+            allow_override: boolean;
+            /** Automatic */
+            automatic: boolean;
+            /** Po Name */
+            po_name: string;
+        };
+        /** PoNamingIn */
+        PoNamingIn: {
+            /** Allow Override */
+            allow_override?: boolean | null;
+            /** Format */
+            format?: string | null;
+            /** Next Number */
+            next_number?: number | null;
+            /** Reset Monthly */
+            reset_monthly?: boolean | null;
+        };
+        /** PoNamingOut */
+        PoNamingOut: {
+            /** Allow Override */
+            allow_override: boolean;
+            /** Example */
+            example: string;
+            /** Format */
+            format: string;
+            /** Next Number */
+            next_number: number;
+            /** Reset Monthly */
+            reset_monthly: boolean;
         };
         /** ProgressOut */
         ProgressOut: {
@@ -9981,6 +10415,11 @@ export interface components {
         /** SalesLineIn */
         SalesLineIn: {
             /**
+             * Comments
+             * @default
+             */
+            comments: string;
+            /**
              * Description
              * @default
              */
@@ -9996,6 +10435,8 @@ export interface components {
         };
         /** SalesLineOut */
         SalesLineOut: {
+            /** Comments */
+            comments: string;
             /** Customer Item */
             customer_item: string;
             /** Description */
@@ -10053,6 +10494,13 @@ export interface components {
             dispatch_from_id: number;
             /** Exchange Rate */
             exchange_rate?: number | string | null;
+            /**
+             * Extra
+             * @default {}
+             */
+            extra: {
+                [key: string]: unknown;
+            };
             /** Lines */
             lines: components["schemas"]["SalesLineIn"][];
             /**
@@ -10064,6 +10512,22 @@ export interface components {
             order_date?: string | null;
             /** Payment Terms Days */
             payment_terms_days?: number | null;
+            /**
+             * Po Name
+             * @default
+             */
+            po_name: string;
+            /** Po Value */
+            po_value?: number | string | null;
+            /** Received At */
+            received_at?: string | null;
+            /**
+             * Received From
+             * @default
+             */
+            received_from: string;
+            /** Received Via Id */
+            received_via_id?: number | null;
             /**
              * Ship To
              * @default
@@ -10083,6 +10547,8 @@ export interface components {
             created_by: string;
             /** Currency */
             currency: string;
+            /** Custom Fields */
+            custom_fields: components["schemas"]["CustomValueOut"][];
             customer: components["schemas"]["PartyOut"];
             /** Customer Po Number */
             customer_po_number: string;
@@ -10094,8 +10560,14 @@ export interface components {
             dispatch_from_id: number;
             /** Dispatches */
             dispatches: components["schemas"]["DocRefOut"][];
+            /** Edit Po Details */
+            edit_po_details: boolean;
             /** Exchange Rate */
             exchange_rate: number | string;
+            /** Extra */
+            extra: {
+                [key: string]: unknown;
+            };
             /** Foreign Taxable Value */
             foreign_taxable_value: number | string;
             /** Foreign Total */
@@ -10112,12 +10584,15 @@ export interface components {
             is_export: boolean;
             /** Is Interstate */
             is_interstate: boolean;
+            job: components["schemas"]["OrderJobOut"] | null;
             /** Lines */
             lines: components["schemas"]["SalesLineOut"][];
             /** Notes */
             notes: string;
             /** Number */
             number: string;
+            /** Open Activities */
+            open_activities: number;
             /**
              * Order Date
              * Format: date
@@ -10127,8 +10602,24 @@ export interface components {
             payment_terms_days: number | null;
             /** Place Of Supply */
             place_of_supply: string;
+            /** Po Name */
+            po_name: string;
+            /** Po Value */
+            po_value: number | string | null;
+            /** Received At */
+            received_at: string | null;
+            /** Received From */
+            received_from: string;
+            /** Received Via */
+            received_via: string;
+            /** Received Via Id */
+            received_via_id: number | null;
             /** Rejection Reason */
             rejection_reason: string;
+            /** Request File Name */
+            request_file_name: string;
+            /** Request File Url */
+            request_file_url: string;
             /** Round Off */
             round_off: number | string;
             /** Sgst */
@@ -10176,6 +10667,12 @@ export interface components {
              * Format: date
              */
             order_date: string;
+            /** Po Name */
+            po_name: string;
+            /** Received From */
+            received_from: string;
+            /** Received Via */
+            received_via: string;
             /** Status */
             status: string;
             /** Status Label */
@@ -12311,6 +12808,32 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["JobSalesOrderIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+        };
+    };
+    jobs_api_set_job_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JobStatusIn"];
             };
         };
         responses: {
@@ -16301,6 +16824,7 @@ export interface operations {
             query?: {
                 status?: string;
                 q?: string;
+                received_via_id?: number | null;
             };
             header?: never;
             path?: never;
@@ -16339,6 +16863,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SalesOrderOut"];
+                };
+            };
+        };
+    };
+    sales_api_next_po_name: {
+        parameters: {
+            query?: {
+                customer_id?: number | null;
+                order_date?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PoNameOut"];
                 };
             };
         };
@@ -16397,6 +16944,102 @@ export interface operations {
             header?: never;
             path: {
                 order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sales_api_list_activities: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityOut"][];
+                };
+            };
+        };
+    };
+    sales_api_add_activity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActivityIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityOut"];
+                };
+            };
+        };
+    };
+    sales_api_update_activity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+                activity_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActivityIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityOut"];
+                };
+            };
+        };
+    };
+    sales_api_delete_activity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+                activity_id: number;
             };
             cookie?: never;
         };
@@ -16507,6 +17150,32 @@ export interface operations {
             };
         };
     };
+    sales_api_update_po_details: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PoDetailsIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesOrderOut"];
+                };
+            };
+        };
+    };
     sales_progress_api_sales_order_progress: {
         parameters: {
             query?: never;
@@ -16603,6 +17272,80 @@ export interface operations {
                 "application/json": components["schemas"]["ReasonIn"];
             };
         };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesOrderOut"];
+                };
+            };
+        };
+    };
+    sales_api_download_request_file: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sales_api_attach_request_file: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * File
+                     * Format: binary
+                     */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesOrderOut"];
+                };
+            };
+        };
+    };
+    sales_api_remove_request_file: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {
@@ -17202,6 +17945,212 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    organizations_naming_api_list_channels: {
+        parameters: {
+            query?: {
+                direction?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelOut"][];
+                };
+            };
+        };
+    };
+    organizations_naming_api_add_channel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChannelIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelOut"];
+                };
+            };
+        };
+    };
+    organizations_naming_api_update_channel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channel_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChannelIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelOut"];
+                };
+            };
+        };
+    };
+    organizations_naming_api_list_custom_fields: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomFieldOut"][];
+                };
+            };
+        };
+    };
+    organizations_naming_api_add_custom_field: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomFieldIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomFieldOut"];
+                };
+            };
+        };
+    };
+    organizations_naming_api_update_custom_field: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                field_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomFieldIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomFieldOut"];
+                };
+            };
+        };
+    };
+    organizations_naming_api_delete_custom_field: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                field_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    organizations_naming_api_get_po_naming: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PoNamingOut"];
+                };
+            };
+        };
+    };
+    organizations_naming_api_update_po_naming: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PoNamingIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PoNamingOut"];
+                };
             };
         };
     };

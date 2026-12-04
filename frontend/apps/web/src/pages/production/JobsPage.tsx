@@ -13,7 +13,13 @@ import { ReasonModal, todayIso } from "../purchase/PurchaseLayout";
 type Job = Schemas["JobOut"];
 type Summary = Schemas["JobSummaryOut"];
 
-const STATUS_TONE: Record<string, "gray" | "amber" | "green" | "red"> = { open: "gray", in_progress: "amber", completed: "green", cancelled: "red" };
+export const STATUS_TONE: Record<string, "gray" | "amber" | "green" | "red" | "orange" | "navy"> = {
+  open: "gray", in_progress: "amber", on_hold: "orange", ready_to_dispatch: "navy", completed: "green", cancelled: "red",
+};
+/** Project statuses a job can be set to (cancelling has its own action). */
+export const JOB_STATUSES = [
+  ["open", "Open"], ["in_progress", "In progress"], ["on_hold", "On hold"], ["ready_to_dispatch", "Ready to dispatch"], ["completed", "Completed"],
+] as const;
 const KINDS = [
   ["vendor", "Vendor work"], ["material", "Material"], ["labour", "Own labour"], ["asset", "Asset / tooling"], ["other", "Other"],
 ] as const;
@@ -57,8 +63,9 @@ export function JobsPage() {
         actions={
           <div className="flex gap-2">
             <select className="field-input" aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)}>
-              <option value="">All jobs</option><option value="open">Open</option><option value="in_progress">In progress</option>
-              <option value="completed">Completed</option><option value="cancelled">Cancelled</option>
+              <option value="">All jobs</option>
+              {JOB_STATUSES.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+              <option value="cancelled">Cancelled</option>
             </select>
             <Link to="/production/job-report" className="btn-secondary">Profitability</Link>
             {manage ? <button type="button" className="btn-secondary" onClick={() => setFromOrder(true)}>From a sales order</button> : null}
@@ -178,7 +185,7 @@ function JobForm({ job, onClose, onSaved }: { job: Job | null; onClose: () => vo
           <Field label="Status">
             {(id) => (
               <select id={id} className="field-input" value={form.status} onChange={set("status")}>
-                <option value="open">Open</option><option value="in_progress">In progress</option><option value="completed">Completed</option>
+                {JOB_STATUSES.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
               </select>
             )}
           </Field>
@@ -229,7 +236,7 @@ function JobForm({ job, onClose, onSaved }: { job: Job | null; onClose: () => vo
   );
 }
 
-function JobModal({ jobId, manage, onClose }: { jobId: number; manage: boolean; onClose: () => void }) {
+export function JobModal({ jobId, manage, onClose }: { jobId: number; manage: boolean; onClose: () => void }) {
   const hidden = useHidden();
   const queryClient = useQueryClient();
   const job = useQuery({ queryKey: ["jobs", "one", jobId], queryFn: async () => unwrap(await api.GET("/api/v1/jobs/{job_id}", { params: { path: { job_id: jobId } } })) });

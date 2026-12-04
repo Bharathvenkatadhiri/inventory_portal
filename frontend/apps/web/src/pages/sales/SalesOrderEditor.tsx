@@ -1,18 +1,19 @@
 import { api, unwrap } from "@makesetu/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 
 import { CurrencyFields } from "../../components/CurrencyFields";
+import { CustomerPoFields, poDetailsBody, poDetailsFrom } from "../../components/CustomerPoFields";
 import { Card, Empty, ErrorText, Field, Loading, PageHeader } from "../../components/ui";
 import { money } from "../../lib/format";
 import { useItems, useWarehouses } from "../inventory/InventoryLayout";
 import { todayIso } from "../purchase/PurchaseLayout";
 import { salesOrderKey, useSalesOrder } from "./SalesLayout";
 
-type Line = { key: number; item_id: number | null; quantity: string; rate: string; gst_rate: string; description: string };
+type Line = { key: number; item_id: number | null; quantity: string; rate: string; gst_rate: string; description: string; comments: string };
 let nextKey = 1;
-const blankLine = (): Line => ({ key: nextKey++, item_id: null, quantity: "", rate: "", gst_rate: "", description: "" });
+const blankLine = (): Line => ({ key: nextKey++, item_id: null, quantity: "", rate: "", gst_rate: "", description: "", comments: "" });
 
 /** A sales order entered by hand: new (/sales/orders/new) or a draft (/sales/orders/:id/edit). */
 export function SalesOrderEditor() {
@@ -47,13 +48,14 @@ function SalesOrderForm({ order }: { order: Order | null }) {
   const [notes, setNotes] = useState(order?.notes ?? "");
   const [currency, setCurrency] = useState(order?.currency ?? "INR");
   const [exchangeRate, setExchangeRate] = useState(order && order.currency !== "INR" ? String(Number(order.exchange_rate)) : "");
+  const [po, setPo] = useState(() => poDetailsFrom(order));
   const [lines, setLines] = useState<Line[]>(
     order
       ? order.lines.map((l) => ({
         key: nextKey++, item_id: l.item_id, quantity: String(Number(l.quantity)),
         // Prices are entered in the order's currency.
         rate: String(Number(order.currency !== "INR" && l.foreign_rate != null ? l.foreign_rate : l.rate)),
-        gst_rate: String(Number(l.gst_rate)), description: l.description,
+        gst_rate: String(Number(l.gst_rate)), description: l.description, comments: l.comments,
       }))
       : [blankLine()],
   );
@@ -76,9 +78,9 @@ function SalesOrderForm({ order }: { order: Order | null }) {
       const body = {
         customer_id: customerId!, dispatch_from_id: warehouseId!, order_date: orderDate, delivery_date: delivery || null,
         customer_po_number: customerPo, ship_to: shipTo, payment_terms_days: terms.trim() === "" ? null : Number(terms), notes,
-        currency, exchange_rate: currency === "INR" || exchangeRate === "" ? null : exchangeRate,
+        currency, exchange_rate: currency === "INR" || exchangeRate === "" ? null : exchangeRate, ...poDetailsBody(po),
         lines: lines.filter((l) => l.item_id !== null).map((l) => ({
-          item_id: l.item_id!, quantity: l.quantity, rate: l.rate === "" ? null : l.rate, gst_rate: l.gst_rate === "" ? null : l.gst_rate, description: l.description,
+          item_id: l.item_id!, quantity: l.quantity, rate: l.rate === "" ? null : l.rate, gst_rate: l.gst_rate === "" ? null : l.gst_rate, description: l.description, comments: l.comments,
         })),
       };
       return order
@@ -105,7 +107,13 @@ function SalesOrderForm({ order }: { order: Order | null }) {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={order ? `Edit ${order.number}` : "New sales order"} description="Saved as a draft. Confirm it from the order page." />
+      <PageHeader title={order ? `Edit ${order.number}` : "New sales order"} description="A customer's PO, however it reached you (email, phone or MakeSetu). Saved as a draft; confirm it from the order page." />
+      <Card title="The customer's PO" description="How it came in and what your team calls it. You can attach the PO itself from the order page.">
+        <div className="grid gap-4 sm:grid-cols-3">
+          <CustomerPoFields value={po} onChange={setPo} customerId={customerId} orderDate={orderDate} currency={currency}
+            itemsTotal={lines.some((l) => l.item_id !== null) ? preview.taxable : null} isNew={!order} />
+        </div>
+      </Card>
       <Card>
         <div className="grid gap-4 sm:grid-cols-3">
           <Field label="Customer">
@@ -154,11 +162,12 @@ function SalesOrderForm({ order }: { order: Order | null }) {
               <th scope="col" className="table-head w-10"><span className="sr-only">Remove</span></th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100">
+          <tbody>
             {lines.map((l, index) => {
               const item = activeItems.find((i) => i.id === l.item_id);
               return (
-                <tr key={l.key}>
+                <Fragment key={l.key}>
+                <tr>
                   <td className="table-cell">
                     <select className="field-input" aria-label={`Item, line ${index + 1}`} value={l.item_id ?? ""} onChange={(e) => pickItem(l.key, e.target.value ? Number(e.target.value) : null)}>
                       <option value="">Choose an item</option>
@@ -182,6 +191,13 @@ function SalesOrderForm({ order }: { order: Order | null }) {
                     {lines.length > 1 ? <button type="button" className="text-gray-400 hover:text-red-600" aria-label={`Remove line ${index + 1}`} onClick={() => setLines(lines.filter((x) => x.key !== l.key))}>✕</button> : null}
                   </td>
                 </tr>
+                <tr className="border-t-0">
+                  <td className="table-cell pt-0" colSpan={6}>
+                    <input className="field-input text-sm" aria-label={`Comments, line ${index + 1}`} placeholder="Comments on this item (drawing revision, finish, packing…)"
+                      value={l.comments} maxLength={2000} onChange={(e) => setLine(l.key, { comments: e.target.value })} />
+                  </td>
+                </tr>
+                </Fragment>
               );
             })}
           </tbody>

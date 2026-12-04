@@ -326,6 +326,17 @@ class JobReasonIn(Schema):
     reason: str = ''
 
 
+class JobStatusIn(Schema):
+    status: str
+
+
+@router.post('/jobs/{job_id}/status', response=JobOut)
+def set_job_status(request, job_id: int, payload: JobStatusIn):
+    membership = _member(request, write=True)
+    job = _run(services.set_status, membership, _job(membership, job_id), payload.status)
+    return _job_out(_job(membership, job.pk))
+
+
 @router.post('/jobs/{job_id}/cancel', response=JobOut)
 def cancel_job(request, job_id: int, payload: JobReasonIn):
     membership = _member(request, write=True)

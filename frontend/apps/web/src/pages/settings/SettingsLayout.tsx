@@ -7,6 +7,7 @@ import { useCan } from "../../lib/session";
 const TABS = [
   { to: "/settings/company", label: "Company", hint: "Your company's name, GST registration and address, printed on every document." },
   { to: "/settings/marketplace", label: "Marketplace profile", hint: "How buyers and suppliers see your company on MakeSetu." },
+  { to: "/settings/names", label: "Names and sources", hint: "How customer POs are named, the ways they reach you (email, phone, MakeSetu…) and your own extra fields on them." },
   { to: "/settings/people", label: "People", hint: "Everyone who can sign in to your company, each with a role." },
   { to: "/settings/roles", label: "Roles", hint: "What each role can see and do." },
   { to: "/settings/teams", label: "Teams", hint: "Departments such as Purchase, Store or QC, for approvals, alerts and reports." },

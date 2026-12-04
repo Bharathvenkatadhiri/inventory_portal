@@ -282,6 +282,19 @@ def close_for_cancelled_order(order, reason):
 
 
 @transaction.atomic
+def set_status(membership, job, status):
+    """The project status (open, in progress, on hold, ready to dispatch,
+    completed). Cancelling has its own action, with a reason."""
+    _require(membership.company)
+    job = _locked_job(job)
+    if status not in Job.Status.values or status == Job.Status.CANCELLED:
+        raise JobError("Choose open, in progress, on hold, ready to dispatch or completed.")
+    job.status = status
+    job.save(update_fields=['status'])
+    return job
+
+
+@transaction.atomic
 def link_sales_order(membership, job, sales_order_id):
     """Links a job to its sales order (or unlinks it, with None). A job
     without lines takes the order's."""

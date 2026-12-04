@@ -261,7 +261,8 @@ def tax_invoice(invoice, copies=1):
             story += [_irn_block(kit, irn), Spacer(1, 3 * mm)]
         bill_to = kit.party('Bill to', customer.legal_name or customer.name, customer.principal_address, _customer_tax_id(customer),
                             _state_code(customer),
-                            [f"Your order: {order.customer_po_number}" if order.customer_po_number else '', f"Our order: {order.number}"])
+                            [f"Your order: {order.customer_po_number}" if order.customer_po_number else '',
+                             f"PO name: {order.po_name}" if order.po_name else '', f"Our order: {order.number}"])
         ship_to = kit.party('Ship to', customer.legal_name or customer.name, order.ship_to or customer.principal_address,
                             _customer_tax_id(customer), invoice.place_of_supply)
         story += [kit.two_boxes(bill_to, ship_to), Spacer(1, 4 * mm)]
@@ -350,6 +351,7 @@ def delivery_challan(dispatch):
     consignee = kit.party('Consignee (deliver to)', customer.legal_name or customer.name, order.ship_to or customer.principal_address,
                           customer.gstin, order.place_of_supply,
                           [f"Their order: {order.customer_po_number}" if order.customer_po_number else '',
+                           f"PO name: {order.po_name}" if order.po_name else '',
                            f"Transporter: {dispatch.transporter}" if dispatch.transporter else ''])
     story += [kit.two_boxes(consignor, consignee), Spacer(1, 4 * mm)]
     from inventory import batches

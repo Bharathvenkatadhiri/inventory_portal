@@ -2,17 +2,19 @@
 Sales documents can be seen by anyone whose role does any sales work
 (VIEW_PERMISSIONS); each change needs its own permission and a
 subscription that isn't lapsed."""
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from typing import List, Optional
 
 from django.db.models import Q
+from django.http import FileResponse
 from django.shortcuts import get_object_or_404
-from ninja import Router, Schema
+from ninja import File, Router, Schema
+from ninja.files import UploadedFile
 from ninja.errors import HttpError
 
 from finance.services import balance
-from organizations import access
+from organizations import access, naming
 from inventory.api import BatchIn, BatchPickIn, BatchQtyOut, batch_rows
 from inventory import batches as batch_tracking
 from organizations.app_api import membership_for
@@ -185,6 +187,7 @@ class SalesLineIn(Schema):
     rate: Optional[Decimal] = None
     gst_rate: Optional[Decimal] = None
     description: str = ''
+    comments: str = ''
 
 
 class SalesOrderIn(Schema):
@@ -198,6 +201,13 @@ class SalesOrderIn(Schema):
     notes: str = ''
     currency: str = 'INR'
     exchange_rate: Optional[Decimal] = None  # rupees for 1 unit; needed unless the currency is rupees
+    # The customer PO (Settings → Names and sources). Blank po_name: the next in the company's series, if it has one.
+    po_name: str = ''
+    po_value: Optional[Decimal] = None  # as written on the PO, in the order's currency
+    received_via_id: Optional[int] = None
+    received_from: str = ''
+    received_at: Optional[datetime] = None
+    extra: dict = {}  # {custom field id: value}
     lines: List[SalesLineIn]
 
 
@@ -217,6 +227,7 @@ class SalesLineOut(Schema):
     taxable_value: Decimal
     tax_amount: Decimal
     dispatched_quantity: Decimal
+    comments: str
     invoiced_quantity: Decimal
     invoiceable_quantity: Decimal
     # On hand in the order's dispatch-from warehouse (null for services or without stock.view).
@@ -232,6 +243,9 @@ class SalesSummaryOut(CurrencyOut):
     delivery_date: Optional[date]
     customer: PartyOut
     customer_po_number: str
+    po_name: str
+    received_via: str  # the channel's name, or ''
+    received_from: str
     from_purchase_order: bool
     dispatch_from: str
     taxable_value: Decimal
@@ -246,6 +260,26 @@ class SalesActionsOut(Schema):
     close: bool
     dispatch: bool
     invoice: bool
+
+
+class CustomValueOut(Schema):
+    id: int
+    name: str
+    kind: str
+    value: str
+
+
+class OrderJobOut(Schema):
+    id: int
+    number: str
+    status: str
+    status_label: str
+    value: Decimal
+    cost: Decimal
+    margin: Decimal
+    margin_percent: Optional[Decimal]
+    costs_by_kind: dict
+    can_open: bool  # the person may open it under Production → Jobs
 
 
 class SalesOrderOut(SalesSummaryOut):
@@ -268,12 +302,36 @@ class SalesOrderOut(SalesSummaryOut):
     actions: SalesActionsOut
     submit_needs_approval: bool
     cancel_needs_reason: bool
+    po_value: Optional[Decimal]
+    received_via_id: Optional[int]
+    received_at: Optional[datetime]
+    request_file_name: str
+    request_file_url: str
+    extra: dict
+    custom_fields: List[CustomValueOut]
+    job: Optional[OrderJobOut]
+    open_activities: int
+    edit_po_details: bool  # how the PO came in, its name, value and own fields can still be changed
+
+
+
+
+def _order_job(order, membership):
+    job = getattr(order, 'job', None)
+    if job is None:
+        return None
+    from jobs import services as jobs
+    sh = jobs.sheet(job)
+    return {'id': job.pk, 'number': job.number, 'status': job.status, 'status_label': job.get_status_display(),
+            'value': sh['value'], 'cost': sh['cost'], 'margin': sh['margin'], 'margin_percent': sh['margin_percent'],
+            'costs_by_kind': {k: v for k, v in sh['costs'].items()}, 'can_open': _can(membership, 'job.manage')}
 
 
 def _sales_summary(o):
     return {
         'id': o.pk, 'number': o.number, 'status': o.status, 'status_label': o.get_status_display(), 'order_date': o.order_date,
         'delivery_date': o.delivery_date, 'customer': _party(o.customer), 'customer_po_number': o.customer_po_number,
+        'po_name': o.po_name, 'received_via': o.received_via.name if o.received_via_id else '', 'received_from': o.received_from,
         'from_purchase_order': bool(o.purchase_order_id), 'dispatch_from': o.dispatch_from.name,
         'taxable_value': o.taxable_value, 'total': o.total, **_currency_out(o),
     }
@@ -292,7 +350,8 @@ def _sales_out(order, membership):
             'description': l.description, 'customer_item': f"{l.customer_item.code} {l.customer_item.name}" if l.customer_item else '',
             'quantity': l.quantity, 'unit': l.unit, 'rate': l.rate, 'foreign_rate': l.foreign_rate, 'gst_rate': l.gst_rate,
             'taxable_value': l.taxable_value,
-            'tax_amount': l.tax_amount, 'dispatched_quantity': l.dispatched_quantity, 'invoiced_quantity': done,
+            'tax_amount': l.tax_amount, 'dispatched_quantity': l.dispatched_quantity, 'comments': l.comments,
+            'invoiced_quantity': done,
             'invoiceable_quantity': l.dispatched_quantity - done,
             'on_hand': inventory.on_hand(order.company, l.item, order.dispatch_from)[0] if see_stock and l.item.tracks_stock else None,
         })
@@ -326,26 +385,58 @@ def _sales_out(order, membership):
         },
         'submit_needs_approval': approvals_on(order.company) and not _can(membership, 'so.approve'),
         'cancel_needs_reason': bool(order.purchase_order_id),
+        'po_value': order.po_value, 'received_via_id': order.received_via_id, 'received_at': order.received_at,
+        'request_file_name': order.request_file_name if order.request_file else '',
+        'request_file_url': f"/api/v1/sales-orders/{order.pk}/request-file" if order.request_file else '',
+        'extra': order.extra or {},
+        'custom_fields': [{'id': f.pk, 'name': f.name, 'kind': f.kind, 'value': str(v)}
+                          for f, v in naming.shown(order.company, order.extra)],
+        'job': _order_job(order, membership),
+        'open_activities': order.activities.filter(done=False).count(),
+        'edit_po_details': order.status not in (S.CANCELLED, S.CLOSED) and (can('so.create') or can('so.approve')),
     }
 
 
 def _order(membership, order_id):
-    return get_object_or_404(Order.objects.select_related('customer', 'dispatch_from', 'company', 'created_by', 'approved_by'),
+    return get_object_or_404(Order.objects.select_related('customer', 'dispatch_from', 'company', 'created_by', 'approved_by',
+                                                          'received_via'),
                              pk=order_id, company=membership.company)
 
 
 @router.get('/sales-orders', response=List[SalesSummaryOut])
-def list_sales_orders(request, status: str = '', q: str = ''):
+def list_sales_orders(request, status: str = '', q: str = '', received_via_id: Optional[int] = None):
+    """q finds the order number, PO name, the customer's PO number, the customer
+    and who sent the PO (an email or phone number); received_via_id filters by source."""
     membership = viewer(request)
-    orders = Order.objects.filter(company=membership.company).select_related('customer', 'dispatch_from')
+    orders = Order.objects.filter(company=membership.company).select_related('customer', 'dispatch_from', 'received_via')
     if status == 'open':
         orders = orders.filter(status__in=[Order.Status.CONFIRMED, Order.Status.PARTIALLY_DISPATCHED])
     elif status:
         orders = orders.filter(status=status)
+    if received_via_id:
+        orders = orders.filter(received_via_id=received_via_id)
     q = q.strip()
     if q:
-        orders = orders.filter(Q(number__icontains=q) | Q(customer__name__icontains=q) | Q(customer_po_number__icontains=q))
+        orders = orders.filter(Q(number__icontains=q) | Q(customer__name__icontains=q) | Q(customer_po_number__icontains=q)
+                               | Q(po_name__icontains=q) | Q(received_from__icontains=q))
     return [_sales_summary(o) for o in orders[:LIST_LIMIT]]
+
+
+class PoNameOut(Schema):
+    po_name: str  # '' when the company hasn't set a format
+    automatic: bool  # the company has a format
+    allow_override: bool
+
+
+@router.get('/sales-orders/next-po-name', response=PoNameOut)
+def next_po_name(request, customer_id: Optional[int] = None, order_date: Optional[date] = None):
+    """The name the next customer PO would get, without using it up."""
+    from accounts.models import Company
+    membership = viewer(request)
+    setting = naming.setting(membership.company)
+    customer = Company.objects.filter(pk=customer_id).first() if customer_id else None
+    return {'po_name': naming.suggest(membership.company, customer, order_date), 'automatic': bool(setting.format),
+            'allow_override': setting.allow_override}
 
 
 @router.get('/sales-orders/{order_id}', response=SalesOrderOut)
@@ -415,6 +506,110 @@ def close_sales_order(request, order_id: int):
     membership = _create_or_approve(request)
     order = _run(services.close_order, membership, _order(membership, order_id))
     return _sales_out(_order(membership, order.pk), membership)
+
+
+class PoDetailsIn(Schema):
+    po_name: str = ''
+    po_value: Optional[Decimal] = None
+    received_via_id: Optional[int] = None
+    received_from: str = ''
+    received_at: Optional[datetime] = None
+    extra: dict = {}
+
+
+@router.put('/sales-orders/{order_id}/po-details', response=SalesOrderOut)
+def update_po_details(request, order_id: int, payload: PoDetailsIn):
+    """How the customer PO came in, its name, value and the company's own
+    fields: these can be corrected after the order is confirmed."""
+    membership = _create_or_approve(request)
+    order = _run(services.update_po_details, membership, _order(membership, order_id), payload.dict())
+    return _sales_out(_order(membership, order.pk), membership)
+
+
+@router.post('/sales-orders/{order_id}/request-file', response=SalesOrderOut)
+def attach_request_file(request, order_id: int, file: UploadedFile = File(...)):
+    """The PO as it came in (PDF, scan or printout)."""
+    membership = _create_or_approve(request)
+    order = _run(services.attach_request, membership, _order(membership, order_id), file)
+    return _sales_out(_order(membership, order.pk), membership)
+
+
+@router.delete('/sales-orders/{order_id}/request-file', response=SalesOrderOut)
+def remove_request_file(request, order_id: int):
+    membership = _create_or_approve(request)
+    order = _run(services.remove_request, membership, _order(membership, order_id))
+    return _sales_out(_order(membership, order.pk), membership)
+
+
+@router.get('/sales-orders/{order_id}/request-file')
+def download_request_file(request, order_id: int):
+    order = _order(viewer(request), order_id)
+    if not order.request_file:
+        raise HttpError(404, "No PO file is attached to this order.")
+    return FileResponse(order.request_file.open('rb'), as_attachment=True, filename=order.request_file_name or 'PO')
+
+
+# --- Activities on an order ------------------------------------------------------------------
+
+class ActivityIn(Schema):
+    kind: str  # call, email_in, email_out, task, note
+    subject: str
+    contact: str = ''
+    happened_at: Optional[datetime] = None
+    due_date: Optional[date] = None  # tasks
+    done: bool = False  # tasks; the others are done when logged
+
+
+class ActivityOut(Schema):
+    id: int
+    kind: str
+    kind_label: str
+    subject: str
+    contact: str
+    happened_at: Optional[datetime]
+    due_date: Optional[date]
+    done: bool
+    user: str
+    created_at: datetime
+
+
+def _activity_out(a):
+    return {'id': a.pk, 'kind': a.kind, 'kind_label': a.get_kind_display(), 'subject': a.subject, 'contact': a.contact,
+            'happened_at': a.happened_at, 'due_date': a.due_date, 'done': a.done, 'user': _name(a.user),
+            'created_at': a.created_at}
+
+
+@router.get('/sales-orders/{order_id}/activities', response=List[ActivityOut])
+def list_activities(request, order_id: int):
+    order = _order(viewer(request), order_id)
+    return [_activity_out(a) for a in order.activities.select_related('user')[:LIST_LIMIT]]
+
+
+@router.post('/sales-orders/{order_id}/activities', response=ActivityOut)
+def add_activity(request, order_id: int, payload: ActivityIn):
+    from .models import OrderActivity
+    membership = _create_or_approve(request)
+    activity = _run(services.save_activity, membership, _order(membership, order_id), OrderActivity(), payload.dict())
+    return _activity_out(activity)
+
+
+def _activity(order, activity_id):
+    return get_object_or_404(order.activities.select_related('user'), pk=activity_id)
+
+
+@router.put('/sales-orders/{order_id}/activities/{activity_id}', response=ActivityOut)
+def update_activity(request, order_id: int, activity_id: int, payload: ActivityIn):
+    membership = _create_or_approve(request)
+    order = _order(membership, order_id)
+    activity = _run(services.save_activity, membership, order, _activity(order, activity_id), payload.dict())
+    return _activity_out(activity)
+
+
+@router.delete('/sales-orders/{order_id}/activities/{activity_id}', response={204: None})
+def delete_activity(request, order_id: int, activity_id: int):
+    membership = _create_or_approve(request)
+    _activity(_order(membership, order_id), activity_id).delete()
+    return 204, None
 
 
 # --- Dispatches ---------------------------------------------------------------------------------

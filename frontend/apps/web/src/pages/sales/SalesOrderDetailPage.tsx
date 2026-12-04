@@ -15,6 +15,8 @@ import { salesOrderKey, useSalesOrder } from "./SalesLayout";
 import { EwayBillPanel } from "../../components/GstPortal";
 import { ApprovalChain } from "../../components/Approvals";
 import { OrderProgressCard, TrackingEditor } from "../../components/OrderProgress";
+import { useWritable } from "../../lib/session";
+import { ActivitiesCard, CustomerPoCard, OrderJobCard } from "./CustomerPoPanel";
 
 type Order = Schemas["SalesOrderOut"];
 type Action = "submit" | "approve" | "close";
@@ -23,6 +25,7 @@ export function SalesOrderDetailPage() {
   const { orderId } = useParams({ strict: false }) as { orderId: string };
   const order = useSalesOrder(orderId);
   const hidden = useHidden();
+  const writable = useWritable();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [modal, setModal] = useState<"dispatch" | "invoice" | "reject" | "cancel" | null>(null);
@@ -66,7 +69,7 @@ export function SalesOrderDetailPage() {
     <div className="space-y-6">
       <PageHeader
         title={o.number}
-        description={<span className="flex flex-wrap items-center gap-2"><StatusBadge status={o.status} label={o.status_label} /> {o.customer.name} · {day(o.order_date)}{o.from_purchase_order ? <Badge tone="navy">From their PO {o.customer_po_number}</Badge> : null}{o.currency !== "INR" ? <Badge tone="orange">{o.currency}</Badge> : null}{o.is_export ? <Badge tone="navy">Export</Badge> : null}</span>}
+        description={<span className="flex flex-wrap items-center gap-2"><StatusBadge status={o.status} label={o.status_label} /> {o.customer.name} · {day(o.order_date)}{o.po_name ? <Badge tone="orange">{o.po_name}</Badge> : null}{o.received_via ? <Badge>Via {o.received_via}</Badge> : null}{o.from_purchase_order ? <Badge tone="navy">From their PO {o.customer_po_number}</Badge> : null}{o.currency !== "INR" ? <Badge tone="orange">{o.currency}</Badge> : null}{o.is_export ? <Badge tone="navy">Export</Badge> : null}</span>}
         actions={
           <div className="flex flex-wrap gap-2">
             {a.edit ? <Link to="/sales/orders/$orderId/edit" params={{ orderId }} className="btn-secondary">Edit</Link> : null}
@@ -101,6 +104,9 @@ export function SalesOrderDetailPage() {
         {o.notes ? <p className="mt-4 whitespace-pre-line text-sm text-gray-700">{o.notes}</p> : null}
       </Card>
 
+      <CustomerPoCard order={o} onSaved={(data) => refresh(data)} />
+      {o.job ? <OrderJobCard order={o} writable={writable} onChanged={() => refresh()} /> : null}
+
       {o.status !== "draft" && o.status !== "cancelled" && !hidden.option("orders.progress_panel") ? <OrderProgressCard orderId={o.id} hasCustomerPo={o.from_purchase_order} /> : null}
 
       <Card title="Items" className="overflow-x-auto">
@@ -121,6 +127,7 @@ export function SalesOrderDetailPage() {
                 <td className="table-cell">
                   <p className="font-semibold text-navy-900">{l.item_name}</p>
                   <p className="text-xs text-gray-500">{l.item_code} · HSN {l.hsn_code || "—"}{l.customer_item ? ` · their item ${l.customer_item}` : ""}</p>
+                  {l.comments ? <p className="mt-0.5 whitespace-pre-line text-xs text-gray-700">{l.comments}</p> : null}
                   {l.on_hand != null && Number(l.on_hand) < Number(l.quantity) - Number(l.dispatched_quantity) ? (
                     <p className="text-xs text-amber-700">{quantity(l.on_hand, l.unit)} in {o.dispatch_from}</p>
                   ) : null}
@@ -175,6 +182,8 @@ export function SalesOrderDetailPage() {
           )}
         </Card>
       </div>
+
+      <ActivitiesCard order={o} canAdd={o.edit_po_details} onChanged={() => refresh()} />
 
       {ewbFor ? (
         <Modal title={`E-way bill for ${ewbFor.number}`} onClose={() => setEwbFor(null)} footer={<button type="button" className="btn-secondary" onClick={() => setEwbFor(null)}>Close</button>}>

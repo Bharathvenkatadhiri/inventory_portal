@@ -362,3 +362,83 @@ class MarketplaceCertification(models.Model):
 
     class Meta:
         ordering = ['name', 'id']
+
+
+# --- Names and sources (Settings → Names and sources) --------------------------------------
+
+class Channel(models.Model):
+    """A way documents come in or go out: Email, Phone, MakeSetu (built in,
+    can't be removed) and the company's own (WhatsApp, courier...)."""
+    class AsksFor(models.TextChoices):
+        EMAIL = 'email', 'Email address'
+        PHONE = 'phone', 'Phone number and caller'
+        PARTNER = 'partner', 'Nothing (the partner is known)'
+        NOTE = 'note', 'A note'
+
+    class Direction(models.TextChoices):
+        IN = 'in', 'Coming in'
+        OUT = 'out', 'Going out'
+        BOTH = 'both', 'Both'
+
+    company = models.ForeignKey('accounts.Company', on_delete=models.CASCADE, related_name='channels')
+    name = models.CharField(max_length=40)
+    asks_for = models.CharField(max_length=10, choices=AsksFor.choices, default=AsksFor.NOTE)
+    direction = models.CharField(max_length=4, choices=Direction.choices, default=Direction.BOTH)
+    built_in = models.BooleanField(default=False)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-built_in', 'name', 'id']
+        constraints = [models.UniqueConstraint(fields=['company', 'name'], name='channel_name_unique')]
+
+    def __str__(self):
+        return self.name
+
+
+class DocumentName(models.Model):
+    """How a company names a kind of document, e.g. customer POs as
+    {MON}-OPN{n} → DEC-OPN9 (organizations.naming). The ERP's own numbers
+    (SO-2627-0014, GST invoice numbers) never change."""
+    class Document(models.TextChoices):
+        CUSTOMER_PO = 'customer_po', 'Customer PO'
+
+    company = models.ForeignKey('accounts.Company', on_delete=models.CASCADE, related_name='document_names')
+    document = models.CharField(max_length=20, choices=Document.choices)
+    format = models.CharField(max_length=80, blank=True)  # blank: no names suggested
+    next_number = models.PositiveIntegerField(default=1)
+    reset_monthly = models.BooleanField(default=False)
+    period = models.CharField(max_length=7, blank=True)  # YYYY-MM next_number counts in, when reset monthly
+    allow_override = models.BooleanField(default=True)  # people may type their own name
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['company', 'document'], name='document_name_unique')]
+
+
+class CustomField(models.Model):
+    """A field a company adds to its documents (Project, Plant...). Values
+    are kept on the document (SalesOrder.extra), keyed by this field's id."""
+    class Kind(models.TextChoices):
+        TEXT = 'text', 'Text'
+        NUMBER = 'number', 'Number'
+        DATE = 'date', 'Date'
+        LIST = 'list', 'List'
+
+    company = models.ForeignKey('accounts.Company', on_delete=models.CASCADE, related_name='custom_fields')
+    document = models.CharField(max_length=20, choices=DocumentName.Document.choices)
+    name = models.CharField(max_length=40)
+    kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.TEXT)
+    choices = models.JSONField(default=list, blank=True)  # for a list
+    required = models.BooleanField(default=False)
+    sequence = models.PositiveSmallIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['document', 'sequence', 'id']
+        constraints = [models.UniqueConstraint(fields=['company', 'document', 'name'], name='custom_field_name_unique')]
+
+    def __str__(self):
+        return self.name

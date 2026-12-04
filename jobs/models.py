@@ -12,6 +12,8 @@ class Job(models.Model):
     class Status(models.TextChoices):
         OPEN = 'open', 'Open'
         IN_PROGRESS = 'in_progress', 'In progress'
+        ON_HOLD = 'on_hold', 'On hold'
+        READY_TO_DISPATCH = 'ready_to_dispatch', 'Ready to dispatch'
         COMPLETED = 'completed', 'Completed'
         CANCELLED = 'cancelled', 'Cancelled'
 
@@ -22,7 +24,7 @@ class Job(models.Model):
     customer_po_number = models.CharField(max_length=80, blank=True)
     order_date = models.DateField()
     due_date = models.DateField(null=True, blank=True)
-    status = models.CharField(max_length=12, choices=Status.choices, default=Status.OPEN)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.OPEN)
     notes = models.TextField(blank=True)
     sales_order = models.OneToOneField('sales.SalesOrder', on_delete=models.SET_NULL, null=True, blank=True, related_name='job')
     # Where it came from when imported (e.g. "mfportal purchase order 12").

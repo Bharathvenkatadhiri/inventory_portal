@@ -11,6 +11,14 @@ from purchase.models import MONEY, QUANTITY, TaxTotals
 from .currency import FOREIGN_RATE, DocumentCurrency
 
 
+def request_file_path(instance, filename):
+    """A random name, so the file's address can't be guessed: it's only
+    downloaded through the API (the original name is request_file_name)."""
+    import os
+    import uuid
+    return f"orders/requests/{uuid.uuid4().hex}{os.path.splitext(filename)[1].lower()[:10]}"
+
+
 class SalesOrder(TaxTotals, DocumentCurrency):
     class Status(models.TextChoices):
         DRAFT = 'draft', 'Draft'
@@ -46,6 +54,17 @@ class SalesOrder(TaxTotals, DocumentCurrency):
     ship_to = models.TextField(blank=True)  # the customer's delivery address
     payment_terms_days = models.PositiveSmallIntegerField(null=True, blank=True)
     notes = models.TextField(blank=True)
+    # The customer PO as the company knows it (Settings → Names and sources; organizations.naming).
+    po_name = models.CharField(max_length=60, blank=True)
+    po_value = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)  # as written on the PO, in `currency`
+    # How the PO came in: the channel, who sent it (email, phone, caller), when, and the PO itself.
+    received_via = models.ForeignKey('organizations.Channel', on_delete=models.PROTECT, null=True, blank=True, related_name='+')
+    received_from = models.CharField(max_length=200, blank=True)
+    received_at = models.DateTimeField(null=True, blank=True)
+    request_file = models.FileField(upload_to=request_file_path, blank=True)
+    request_file_name = models.CharField(max_length=255, blank=True)
+    # The company's own fields (organizations.CustomField): {field id: value}.
+    extra = models.JSONField(default=dict, blank=True)
 
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name='+')
     approved_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
@@ -57,7 +76,9 @@ class SalesOrder(TaxTotals, DocumentCurrency):
 
     class Meta:
         ordering = ['-order_date', '-id']
-        constraints = [models.UniqueConstraint(fields=['company', 'number'], name='sales_order_number_unique')]
+        constraints = [models.UniqueConstraint(fields=['company', 'number'], name='sales_order_number_unique'),
+                       models.UniqueConstraint(fields=['company', 'po_name'], condition=~Q(po_name=''),
+                                               name='sales_order_po_name_unique')]
 
     def __str__(self):
         return self.number
@@ -82,6 +103,7 @@ class SalesOrderLine(models.Model):
     taxable_value = models.DecimalField(**MONEY)
     tax_amount = models.DecimalField(**MONEY)
     dispatched_quantity = models.DecimalField(max_digits=14, decimal_places=3, default=0)
+    comments = models.TextField(blank=True)  # notes on this item (drawing revision, finish...)
 
     class Meta:
         ordering = ['order', 'position', 'id']
@@ -182,3 +204,27 @@ class OrderUpdate(models.Model):
 
     class Meta:
         ordering = ['-created_at', '-id']
+
+
+class OrderActivity(models.Model):
+    """A call, an email, a task or a note on a customer order (Sales order → Activities)."""
+    class Kind(models.TextChoices):
+        CALL = 'call', 'Call'
+        EMAIL_IN = 'email_in', 'Email received'
+        EMAIL_OUT = 'email_out', 'Email sent'
+        TASK = 'task', 'Task'
+        NOTE = 'note', 'Note'
+
+    order = models.ForeignKey(SalesOrder, on_delete=models.CASCADE, related_name='activities')
+    kind = models.CharField(max_length=10, choices=Kind.choices)
+    subject = models.CharField(max_length=200)
+    contact = models.CharField(max_length=200, blank=True)  # who it was with
+    happened_at = models.DateTimeField(null=True, blank=True)
+    due_date = models.DateField(null=True, blank=True)  # tasks
+    done = models.BooleanField(default=False)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['done', '-happened_at', '-id']
+        indexes = [models.Index(fields=['order', 'done'], name='order_activity_open')]

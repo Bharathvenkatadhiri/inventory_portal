@@ -117,7 +117,12 @@ def accept(membership, purchase_order, data):
         payment_terms_days=po.payment_terms_days, notes=po.notes,
         place_of_supply=po.place_of_supply, created_by=membership.user,
         approved_by=membership.user, approved_at=timezone.now(),
+        received_from=(po.company.name or po.company.legal_name)[:200], received_at=po.issued_at or timezone.now(),
+        po_value=po.taxable_value,
     )
+    from organizations import naming
+    order.received_via = naming.makesetu(company)
+    naming.name_order(order, '', order.order_date)
     order.is_interstate = is_interstate(company, order.place_of_supply)
     lines = []
     for position, po_line in enumerate(po.lines.select_related('item'), start=1):
@@ -200,7 +205,8 @@ def _order_lines(company, rows):
         if gst_rate not in GST_RATE_VALUES:
             raise SalesError(f"Line {position}: that isn't a GST rate.")
         lines.append(SalesOrderLine(position=position, item=item, description=(row.get('description') or '').strip()[:200],
-                                    quantity=quantity, unit=item.unit, rate=rate, gst_rate=gst_rate))
+                                    quantity=quantity, unit=item.unit, rate=rate, gst_rate=gst_rate,
+                                    comments=(row.get('comments') or '').strip()[:2000]))
     return lines
 
 
@@ -238,6 +244,7 @@ def save_order(membership, order, data):
     order.place_of_supply = _state_of(customer)
     order.is_interstate = is_interstate(company, order.place_of_supply)
     _currency(order, customer, data, lines)
+    _customer_po(order, data, order_date)
     if order.pk is None:
         order.number = next_number(company, 'erp_so', 'SO', order_date)
         order.created_by = membership.user
@@ -248,6 +255,41 @@ def save_order(membership, order, data):
     for line in lines:
         line.order = order
     SalesOrderLine.objects.bulk_create(lines)
+    return order
+
+
+def _customer_po(order, data, on):
+    """The PO's name, value, how it came in and the company's own fields
+    (Settings → Names and sources; organizations.naming)."""
+    from organizations import naming
+    company = order.company
+    try:
+        order.received_via = naming.channel_for(company, data.get('received_via_id'))
+        order.extra = naming.clean_values(company, data.get('extra'))
+        naming.name_order(order, data.get('po_name'), on)
+    except naming.NamingError as exc:
+        raise SalesError(str(exc))
+    order.received_from = ' '.join((data.get('received_from') or '').split())[:200]
+    order.received_at = data.get('received_at')
+    if order.received_at and order.received_at > timezone.now() + timedelta(minutes=5):
+        raise SalesError("The PO can't have come in in the future.")
+    value = data.get('po_value')
+    if value in (None, ''):
+        order.po_value = None
+    else:
+        order.po_value = _decimal(value, 'the PO value')
+        if order.po_value < 0:
+            raise SalesError("The PO value can't be negative.")
+
+
+@transaction.atomic
+def update_po_details(membership, order, data):
+    """The customer PO's details on an order past draft (a draft is saved whole by save_order)."""
+    order = _locked(order)
+    if order.status in (Order.Status.CANCELLED, Order.Status.CLOSED):
+        raise SalesError(f"This order is {order.get_status_display().lower()}.")
+    _customer_po(order, data, order.order_date)
+    order.save()
     return order
 
 
@@ -596,3 +638,51 @@ def cancel_invoice(membership, invoice, reason):
 def delete_invoice(invoice):
     invoice = _locked_invoice(invoice, Invoice.Status.DRAFT)
     invoice.delete()
+
+
+# --- The customer PO's file and the order's activities -----------------------------------
+
+def attach_request(membership, order, upload):
+    """The PO as it came in (PDF, scan or email printout), kept on the order."""
+    from django.core.exceptions import ValidationError
+    from core.validators import validate_upload
+    _check(membership, 'so.create', counterparty=order.customer)
+    try:
+        validate_upload(upload)
+    except ValidationError as exc:
+        raise SalesError(' '.join(exc.messages))
+    if order.request_file:
+        order.request_file.delete(save=False)
+    order.request_file = upload
+    order.request_file_name = (upload.name or 'PO')[:255]
+    order.save(update_fields=['request_file', 'request_file_name', 'updated_at'])
+    return order
+
+
+def remove_request(membership, order):
+    _check(membership, 'so.create', counterparty=order.customer)
+    if order.request_file:
+        order.request_file.delete(save=False)
+    order.request_file, order.request_file_name = '', ''
+    order.save(update_fields=['request_file', 'request_file_name', 'updated_at'])
+    return order
+
+
+def save_activity(membership, order, activity, data):
+    from .models import OrderActivity
+    kind = data.get('kind') or activity.kind
+    if kind not in OrderActivity.Kind.values:
+        raise SalesError("Choose call, email, task or note.")
+    subject = ' '.join((data.get('subject') or '').split())[:200]
+    if not subject:
+        raise SalesError("Say what it was about.")
+    activity.order, activity.kind, activity.subject = order, kind, subject
+    activity.contact = ' '.join((data.get('contact') or '').split())[:200]
+    activity.happened_at = data.get('happened_at') or (activity.happened_at if activity.pk else None) or (
+        None if kind == OrderActivity.Kind.TASK else timezone.now())
+    activity.due_date = data.get('due_date') if kind == OrderActivity.Kind.TASK else None
+    activity.done = bool(data.get('done')) if kind == OrderActivity.Kind.TASK else True
+    if activity.pk is None:
+        activity.user = membership.user
+    activity.save()
+    return activity

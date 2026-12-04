@@ -54,6 +54,7 @@ import { AuditPage } from "./pages/settings/AuditPage";
 import { ApprovalRulesPage, ApprovalsInboxPage } from "./components/Approvals";
 import { TeamsPage } from "./pages/settings/TeamsPage";
 import { MarketplaceProfilePage } from "./pages/settings/MarketplaceProfilePage";
+import { NamesSourcesPage } from "./pages/settings/NamesSourcesPage";
 import { MessagesPage } from "./pages/MessagesPage";
 import { DiscoverPage } from "./pages/DiscoverPage";
 import { FindWorkPage } from "./pages/sales/FindWorkPage";
@@ -176,6 +177,7 @@ const settingsIndexRoute = createRoute({
   },
 });
 const companyRoute = createRoute({ getParentRoute: () => settingsRoute, path: "company", component: CompanyPage });
+const namesRoute = createRoute({ getParentRoute: () => settingsRoute, path: "names", component: NamesSourcesPage });
 const peopleRoute = createRoute({ getParentRoute: () => settingsRoute, path: "people", component: PeoplePage });
 const rolesRoute = createRoute({ getParentRoute: () => settingsRoute, path: "roles", component: RolesPage });
 const teamsRoute = createRoute({ getParentRoute: () => settingsRoute, path: "teams", component: TeamsPage });
@@ -203,7 +205,7 @@ const routeTree = rootRoute.addChildren([
   salesRoute.addChildren([salesIndexRoute, findWorkRoute, quoteReportRoute, ordersReceivedRoute, salesOrdersRoute, newSalesOrderRoute, salesOrderRoute, editSalesOrderRoute, dispatchesRoute, invoicesRoute, salesNotesRoute, quotationsRoute, newQuotationRoute, quotationRoute, editQuotationRoute, rfqsReceivedRoute]),
   inventoryRoute.addChildren([inventoryIndexRoute, itemsRoute, warehousesRoute, stockRoute, batchesRoute]),
   profileRoute,
-  settingsRoute.addChildren([settingsIndexRoute, companyRoute, marketplaceProfileRoute, peopleRoute, rolesRoute, teamsRoute, billingRoute, auditRoute, approvalRulesRoute]),
+  settingsRoute.addChildren([settingsIndexRoute, companyRoute, marketplaceProfileRoute, namesRoute, peopleRoute, rolesRoute, teamsRoute, billingRoute, auditRoute, approvalRulesRoute]),
   approvalsRoute,
   messagesRoute,
   messageThreadRoute,
