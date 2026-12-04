@@ -2,10 +2,9 @@ from django.contrib import messages
 from django.shortcuts import redirect
 
 # The Django pages an ERP member can open: the app (/app), its API, the
-# account pages and the public site. The marketplace pages assume a buyer
-# or supplier profile, which ERP organizations don't have.
+# account pages and the public site. Everything else is for sign-up or staff.
 MEMBER_URL_NAMES = {
-    'home', 'erp-app', 'erp-app-path', 'org-invitation-accept', 'billing-mock-checkout', 'billing-erp-return',
+    'home', 'erp-app', 'erp-app-path', 'profile', 'public-suppliers', 'public-supplier', 'org-invitation-accept', 'billing-mock-checkout', 'billing-erp-return',
     'billing-webhook', 'logout', 'reauth', 'password_change', 'password_change_verify',
     'password_reset', 'password_reset_done', 'password_reset_confirm', 'password_reset_complete',
     'portal-feedback', 'about', 'how-it-works', 'features', 'pricing', 'contact', 'privacy-policy',
@@ -16,7 +15,7 @@ MEMBER_NAMESPACES = {'api-v1', 'admin'}
 
 class WorkspaceScopeMiddleware:
     """Keeps people who signed up as ERP members (User.role 'member') on the
-    pages that work for them, instead of a marketplace page that errors."""
+    pages that are for them."""
 
     def __init__(self, get_response):
         self.get_response = get_response

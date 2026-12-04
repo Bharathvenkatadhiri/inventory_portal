@@ -8,7 +8,7 @@ from django.db.migrations.executor import MigrationExecutor
 from django.test import TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 
-from accounts.models import Company, ConsumerProfile, ManufacturerProfile
+from accounts.models import Company
 from core.models import User
 from gst.checks import gst_provider_check
 from gst.exceptions import GSTInvalidResponse, GSTProviderTimeout
@@ -239,30 +239,14 @@ class VerifyGSTINViewTests(TestCase):
     def test_get_not_allowed(self):
         self.assertEqual(self.client.get(self.url).status_code, 405)
 
-    def test_gstin_another_buyer_has_is_refused_without_a_lookup(self):
-        company = Company.objects.create(legal_name="Acme Engineering Private Limited", gstin=ACTIVE_GSTIN, gst_verified=True)
-        other = User.objects.create_user(username="firstbuyer", email="firstbuyer@example.com", password="pass12345")
-        ConsumerProfile.objects.create(
-            user=other, company=company, Name="First", type_of_business="electronics", city="X", state="Y",
-            country="India", phone="9400000024", email="firstbuyer@example.com", EORI_number="E2", VAT_number="V2",
-        )
+    def test_gstin_of_an_existing_organization_is_refused_without_a_lookup(self):
+        # A company registers once; a second person needs an invitation.
+        from organizations.tests import make_organization
+        make_organization("Acme", ACTIVE_GSTIN, "firstbuyer@example.com")
         response = self.post(ACTIVE_GSTIN)
         self.assertEqual(response.status_code, 409)
         self.assertEqual(response.json()["code"], "GSTIN_ALREADY_REGISTERED")
         self.assertFalse(GSTVerification.objects.exists())
-
-    def test_a_company_with_a_marketplace_account_cant_register_again(self):
-        # A company registers once; a second person needs an invitation.
-        supplier_user = User.objects.create_user(username="sellerco", email="sellerco@example.com", password="pass12345", role="manufacturer")
-        company = Company.objects.create(legal_name="Acme Engineering Private Limited", gstin=ACTIVE_GSTIN, gst_verified=True)
-        ManufacturerProfile.objects.create(
-            user=supplier_user, company=company, phone="9400000023", address="x", city="Chennai", state="TN",
-            country="India", amount_of_employees="10-20", turnover_per_year="<1", email="sellerco@example.com",
-        )
-        response = self.post(ACTIVE_GSTIN)
-        self.assertEqual(response.status_code, 409)
-        self.assertEqual(response.json()["code"], "GSTIN_ALREADY_REGISTERED")
-
 
 class CompanyMigrationTests(TransactionTestCase):
     """accounts 0013 carries existing companies over to the new columns."""

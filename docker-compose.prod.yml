@@ -8,28 +8,55 @@
 #   cp .env.prod.example .env   # fill in every value
 #   docker compose -f docker-compose.prod.yml up -d --build
 #
+# Runbook (scheduled jobs, backups and the restore drill, monitoring, the
+# launch checklist): docs/DEPLOYMENT.md.
+#
 # Workers/threads/timeouts come from gunicorn.conf.py (tunable via .env).
 # createcachetable is a no-op unless CACHE_URL uses the database cache.
+x-app: &app
+  build: .
+  env_file:
+    - .env
+  restart: unless-stopped
+
 services:
   web:
-    build: .
+    <<: *app
+    # The pre-launch checks (core/checks.py) stop the deploy on an Error
+    # (e.g. mock e-invoicing, a placeholder webhook secret); Warnings are
+    # printed and it carries on.
     command: >
-      sh -c "python manage.py migrate --noinput &&
+      sh -c "python manage.py check --deploy --fail-level ERROR &&
+             python manage.py migrate --noinput &&
              python manage.py createcachetable &&
              python manage.py collectstatic --noinput &&
              gunicorn core.wsgi:application"
-    env_file:
-      - .env
     ports:
       - "8000:8000"
-    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=4).status == 200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 90s
+      retries: 3
 
-  # Background jobs. CELERY_BROKER_URL in .env points at the managed Redis
-  # (ElastiCache); without it, jobs run inline in web requests instead and
-  # this service isn't needed (leave it stopped: it can't start without one).
+  # Background jobs: emails, marketplace PDFs, scheduled commands. Needs
+  # CELERY_BROKER_URL (the managed Redis); without one, jobs run inline in
+  # web requests and this service and beat aren't needed (leave them stopped:
+  # they can't start without a broker).
   worker:
-    build: .
+    <<: *app
     command: celery -A core worker -l info --concurrency 2
-    env_file:
-      - .env
-    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A core inspect ping --timeout 5 | grep -q pong"]
+      interval: 60s
+      timeout: 15s
+      start_period: 60s
+      retries: 3
+
+  # The scheduler (CELERY_BEAT_SCHEDULE in core/settings.py): renewals hourly,
+  # RFQ digests and the database backup nightly. Exactly ONE beat per
+  # deployment, however many web or worker containers there are, or jobs run twice.
+  beat:
+    <<: *app
+    command: celery -A core beat -l info --schedule /tmp/celerybeat-schedule

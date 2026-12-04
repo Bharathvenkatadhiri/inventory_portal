@@ -285,6 +285,14 @@ class BusinessRelationship(models.Model):
     credit_limit = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
     vendor_code = models.CharField(max_length=30, blank=True)    # the buyer's code for the supplier
     customer_code = models.CharField(max_length=30, blank=True)  # the supplier's code for the buyer
+    # The buyer deducts TDS under this section when it pays the supplier (tds.rules).
+    tds_section = models.CharField('TDS section', max_length=12, blank=True)
+    # The buyer's record of the supplier's Udyam registration (finance.msme): micro and
+    # small manufacturers and service providers must be paid within 45 days.
+    msme_category = models.CharField(max_length=6, blank=True, choices=[('micro', 'Micro'), ('small', 'Small'), ('medium', 'Medium')])
+    msme_activity = models.CharField(max_length=13, blank=True,
+                                     choices=[('manufacturing', 'Manufacturing'), ('services', 'Services'), ('trading', 'Trading')])
+    udyam_number = models.CharField(max_length=19, blank=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     activated_at = models.DateTimeField(null=True, blank=True)
     # The side that blocked it; only that side can unblock.
@@ -305,3 +313,52 @@ class BusinessRelationship(models.Model):
 
     def __str__(self):
         return f"{self.buyer} buys from {self.supplier} ({self.get_status_display()})"
+
+
+class MarketplaceProfile(models.Model):
+    """How an organization appears on the MakeSetu marketplace: in Discover
+    for buyers, and for matching RFQs to it in Find work. One per
+    organization; machines come from Production (production.Machine)."""
+    company = models.OneToOneField('accounts.Company', on_delete=models.CASCADE, related_name='marketplace_profile')
+    listed = models.BooleanField(default=True)  # shown in Discover
+    # A public page on the website (/suppliers/...), for anyone to find; off until the company turns it on.
+    public_page = models.BooleanField(default=False)
+    about = models.TextField(blank=True)
+    website = models.URLField(blank=True)
+    year_founded = models.PositiveSmallIntegerField(null=True, blank=True)
+    employees = models.CharField(max_length=20, blank=True)       # e.g. 50-100
+    annual_turnover = models.CharField(max_length=30, blank=True)  # e.g. 5-10 crore
+    capacity = models.CharField(max_length=300, blank=True)       # in their words: shifts, tonnage, volumes
+    minimum_order_quantity = models.PositiveIntegerField(null=True, blank=True)
+    typical_lead_time_days = models.PositiveSmallIntegerField(null=True, blank=True)
+    capabilities = models.ManyToManyField('accounts.ManufacturingTech', blank=True, related_name='+')
+    materials = models.ManyToManyField('accounts.MaterialCapability', blank=True, related_name='+')
+    contact_name = models.CharField(max_length=100, blank=True)
+    contact_role = models.CharField(max_length=100, blank=True)
+    contact_phone = models.CharField(max_length=20, blank=True)
+    contact_email = models.EmailField(blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"Marketplace profile of {self.company}"
+
+
+class MarketplacePhoto(models.Model):
+    profile = models.ForeignKey(MarketplaceProfile, on_delete=models.CASCADE, related_name='photos')
+    image = models.ImageField(upload_to='marketplace/photos/')
+    caption = models.CharField(max_length=150, blank=True)
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['uploaded_at', 'id']
+
+
+class MarketplaceCertification(models.Model):
+    profile = models.ForeignKey(MarketplaceProfile, on_delete=models.CASCADE, related_name='certifications')
+    name = models.CharField(max_length=100)  # ISO 9001:2015, IATF 16949...
+    valid_until = models.DateField(null=True, blank=True)
+    document = models.FileField(upload_to='marketplace/certifications/', blank=True)
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['name', 'id']

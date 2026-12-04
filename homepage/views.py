@@ -16,13 +16,10 @@ from django.contrib import messages
 from django.utils import timezone
 from core import audit, login_throttle, session_security
 from core.emails import send_template_email
-from marketplace import services
-from marketplace.models import Requirement, Quote, Order
-from accounts import otp, team
-from accounts.models import SubscriptionPlan
-from plans import access, catalog, erp, rfq_inbox
+from django.contrib.auth.mixins import UserPassesTestMixin
+from accounts import otp
+from plans import erp
 from organizations import workspace
-from accounts.views import billing_summary, plan_catalog, StaffRequiredMixin
 from .feedback import staff_summary
 from .forms import PortalFeedbackForm
 from .models import PortalFeedback
@@ -35,133 +32,34 @@ def custom_404_view(request, exception):
     return render(request, '404.html', status=404)
 
 
-def _subscription_context(user):
-    # The plan belongs to the company: it's held on the owner's account.
-    subscription = SubscriptionPlan.objects.filter(user_profile=team.owner_user(user)).first()
-    return {
-        'subscription': subscription,
-        'plan_catalog': plan_catalog(subscription, team.company_kind(user) or 'buyer'),
-        'billing': billing_summary(subscription),
-        'can_change_plan': team.can_manage_subscription(user),
-    }
+class StaffRequiredMixin(UserPassesTestMixin):
+    """Platform-staff screens. Being logged in is not enough, and every POST
+    needs a recently entered password, so a hijacked staff session can't act
+    on its own."""
+    raise_exception = True
+
+    def test_func(self):
+        return self.request.user.is_staff
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.method == 'POST' and request.user.is_authenticated and request.user.is_staff:
+            reauth = session_security.require_recent_auth(request, request.get_full_path())
+            if reauth is not None:
+                return reauth
+        return super().dispatch(request, *args, **kwargs)
 
 
 class HomeView(View):
+    """The public landing page; signed in, the app."""
+
     def get(self, request):
         if not request.user.is_authenticated:
             return render(request, "landing.html")
-
         if workspace.is_member(request.user):
             return redirect('erp-app')
-        if request.user.role == 'member':
-            return render(request, 'organizations/no_access.html', status=403)
-
-        if request.user.role == "manufacturer":
-            return self._manufacturer_dashboard(request)
-        return self._buyer_dashboard(request)
-
-    def _buyer_dashboard(self, request):
-        hour = timezone.localtime().hour
-        greeting = "Good morning" if hour < 12 else "Good afternoon" if hour < 17 else "Good evening"
-        customer = team.buyer_profile(request.user)
-
-        open_requirements = services.buyer_open_requirements(request.user)
-        pending_quotes = services.buyer_pending_quotes(request.user)
-        pending_quotes_value = services.totals_by_currency(
-            (q.requirement.quote_currency, q.get_breakdown()['total']) for q in pending_quotes
-        )
-        active_orders = Order.objects.filter(customer=customer).exclude(status__in=['completed', 'cancelled'])
-
-        quarter_start = services.quarter_start(timezone.now())
-        orders_this_quarter = list(
-            Order.objects.filter(customer=customer, created_at__gte=quarter_start).select_related('quote', 'supplier', 'requirement')
-        )
-        spend_this_quarter = services.totals_by_currency(
-            (order.requirement.quote_currency, order.quote.get_breakdown()['total']) for order in orders_this_quarter
-        )
-        suppliers_this_quarter = len({order.supplier_id for order in orders_this_quarter})
-
-        context = {
-            "greeting": greeting,
-            "customer": customer,
-            "stat_open_rfqs": open_requirements.count(),
-            "stat_quotes_to_review_count": pending_quotes.count(),
-            "stat_quotes_to_review_value": pending_quotes_value,
-            "stat_active_orders": active_orders.count(),
-            "stat_spend_this_quarter": spend_this_quarter,
-            "stat_suppliers_this_quarter": suppliers_this_quarter,
-            "recent_requirements": Requirement.objects.filter(
-                user_id__in=team.team_user_ids(request.user), is_deleted=False,
-            ).order_by('-created_at')[:6],
-            "action_items": services.buyer_action_items(request.user)[:3],
-            "orders_in_progress": active_orders.order_by('ship_by_date')[:5],
-        }
-        context.update(_subscription_context(request.user))
-        context["rfq_limit"], context["rfq_used"] = services.rfq_allowance(request.user)
-        buyer = team.buyer_profile(request.user)
-        context["usage"] = access.usage_rows(buyer) if buyer else []
-        return render(request, "home_buyer.html", context)
-
-    def _manufacturer_dashboard(self, request):
-        supplier = team.supplier_profile(request.user)
-        hour = timezone.localtime().hour
-        greeting = "Good morning" if hour < 12 else "Good afternoon" if hour < 17 else "Good evening"
-        context = {"supplier": supplier, "greeting": greeting}
-        context.update(_subscription_context(request.user))
-
-        if supplier is None:
-            return render(request, "home_manufacturer.html", context)
-
-        # Reuses the same open/expiry filter as the RFQ inbox's "New" tab
-        # (marketplace.services.open_requirements_for) instead of the old,
-        # looser `Requirement.objects.filter(is_deleted=False)` this
-        # dashboard used to count — that discrepancy meant the dashboard
-        # and the RFQ inbox could disagree on how many RFQs were "open".
-        rfq_inbox.deliver(supplier)
-        new_rfqs = rfq_inbox.received(services.open_requirements_for(supplier), supplier).exclude(
-            quote__supplier=supplier
-        ).exclude(declines__supplier=supplier)
-
-        pending_quotes = Quote.objects.filter(
-            supplier=supplier, is_deleted=False, is_draft=False,
-            is_selected=False, status__isnull=True,
-        )
-        quotes_awaiting_value = services.totals_by_currency(
-            (q.requirement.quote_currency, q.get_breakdown()['total']) for q in pending_quotes.select_related('requirement')
-        )
-
-        active_orders = Order.objects.filter(supplier=supplier).exclude(status__in=['completed', 'cancelled'])
-
-        quarter_start = services.quarter_start(timezone.now())
-        quotes_this_quarter = Quote.objects.filter(supplier=supplier, is_deleted=False, created_at__gte=quarter_start)
-        won_this_quarter = quotes_this_quarter.filter(is_selected=True).count()
-
-        new_rfqs_table = list(new_rfqs.order_by('end_date')[:5])
-        match_map = services.bulk_match_percent(new_rfqs_table, supplier)
-        for requirement in new_rfqs_table:
-            requirement.match_percent = match_map.get(requirement.pk)
-
-        percent, checklist = supplier.profile_strength()
-
-        context.update({
-            "stat_new_rfqs": new_rfqs.count(),
-            "stat_quotes_awaiting_count": pending_quotes.count(),
-            "stat_quotes_awaiting_value": quotes_awaiting_value,
-            "stat_active_orders": active_orders.count(),
-            "stat_won_this_quarter": won_this_quarter,
-            "stat_quotes_sent_this_quarter": quotes_this_quarter.count(),
-            "new_rfqs_table": new_rfqs_table,
-            "production_schedule": active_orders.order_by('ship_by_date')[:5],
-            "profile_strength_percent": percent,
-            "profile_strength_checklist": checklist,
-            "show_match": access.can(request.user, 'rfq.match_scores'),
-            "recommended_rfqs": services.recommended_rfqs(
-                supplier, advanced=access.has_feature(supplier, 'supplier_matching', catalog.ADVANCED),
-            ) if access.can(request.user, 'rfq.recommendations') else None,
-            "rfqs_waiting": rfq_inbox.waiting_count(supplier),
-            "usage": access.usage_rows(supplier),
-        })
-        return render(request, "home_manufacturer.html", context)
+        if request.user.is_staff:
+            return redirect('admin:index')
+        return render(request, 'organizations/no_access.html', status=403)
 
 
 class AboutView(TemplateView):

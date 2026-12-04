@@ -71,3 +71,19 @@ class PasswordHistory(models.Model):
 
     def __str__(self):
         return f"password set for {self.user_id} at {self.created_at:%Y-%m-%d %H:%M}"
+
+
+class DocumentSequence(models.Model):
+    """Gap-free running number per organization, document kind and Indian
+    financial year (April-March): purchase.services.next_number. Rows are
+    locked with select_for_update while a number is taken."""
+    issuer_key = models.CharField(max_length=40)  # "org:<company id>"
+    kind = models.CharField(max_length=10)
+    financial_year = models.CharField(max_length=4)  # "2627" for FY 2026-27
+    last_number = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['issuer_key', 'kind', 'financial_year'], name='core_document_sequence_once')]
+
+    def __str__(self):
+        return f"{self.issuer_key} {self.kind} FY{self.financial_year}: {self.last_number}"

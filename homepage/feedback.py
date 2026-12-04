@@ -5,7 +5,6 @@ from collections import Counter
 from django.core.cache import cache
 from django.db.models import Avg, Count
 
-from accounts import team
 from .models import PortalFeedback, PORTAL_FEATURES, PUBLIC_FEEDBACK_CACHE_KEY
 
 PUBLIC_REVIEW_LIMIT = 3
@@ -13,11 +12,8 @@ PUBLIC_REVIEW_MIN_RATING = 4
 
 
 def _company_name(user):
-    supplier = team.supplier_profile(user)
-    if supplier is not None:
-        return supplier.companyname or ''
-    customer = team.buyer_profile(user)
-    return customer.Name if customer else ''
+    membership = user.memberships.filter(is_active=True).select_related('company').first()
+    return (membership.company.name or membership.company.legal_name) if membership else ''
 
 
 def _display_name(user):

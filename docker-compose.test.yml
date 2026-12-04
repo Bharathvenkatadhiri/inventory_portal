@@ -27,6 +27,25 @@ services:
       retries: 5
     restart: unless-stopped
 
+  # Broker for background jobs and the scheduler (worker, beat below).
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # The app runs as an unprivileged user (uid 10001, see Dockerfile). A media
+  # volume created by older images belongs to root; this hands it over, once
+  # per start, before the app needs it.
+  media-perms:
+    image: busybox:1.36
+    command: chown -R 10001:10001 /app/media
+    volumes:
+      - media:/app/media
+
   web:
     build: .
     command: >
@@ -40,10 +59,55 @@ services:
       # Override .env's DATABASE_URL with the in-network service name
       # Compose gives the db container — same reasoning as docker-compose.yml.
       DATABASE_URL: postgres://makesetu_app:${POSTGRES_PASSWORD:-postgres}@db:5432/makesetu
+      CELERY_BROKER_URL: redis://redis:6379/0
     volumes:
       - media:/app/media
     depends_on:
       db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      media-perms:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=4).status == 200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 90s
+      retries: 3
+    restart: unless-stopped
+
+  worker:
+    build: .
+    command: celery -A core worker -l info --concurrency 2
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgres://makesetu_app:${POSTGRES_PASSWORD:-postgres}@db:5432/makesetu
+      CELERY_BROKER_URL: redis://redis:6379/0
+    volumes:
+      - media:/app/media   # marketplace PDFs are written here (local media on this stack)
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      media-perms:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # The scheduler. Exactly one. It also runs backup_database nightly when
+  # BACKUP_BUCKET is set — this stack's Postgres has no other backup.
+  beat:
+    build: .
+    command: celery -A core beat -l info --schedule /tmp/celerybeat-schedule
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgres://makesetu_app:${POSTGRES_PASSWORD:-postgres}@db:5432/makesetu
+      CELERY_BROKER_URL: redis://redis:6379/0
+    depends_on:
+      redis:
         condition: service_healthy
     restart: unless-stopped
 

@@ -4,6 +4,264 @@
  */
 
 export interface paths {
+    "/api/v1/accounts/msme": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Msme Report
+         * @description Bills from micro and small suppliers for a financial year: paid on time,
+         *     late, still owed, and what s.43B(h) disallows; plus what falls due this week.
+         */
+        get: operations["finance_api_msme_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounts/msme/form1.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Msme Form1
+         * @description MSME Form 1 for a half year (H1 April-September, H2 October-March):
+         *     what's owed to micro and small suppliers for more than 45 days.
+         */
+        get: operations["finance_api_msme_form1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounts/outstanding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Outstanding
+         * @description Receivables (direction=received: customers owe us) or payables
+         *     (direction=made: we owe suppliers), with ageing by days overdue.
+         */
+        get: operations["finance_api_outstanding"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounts/payment-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Payment Options */
+        get: operations["finance_api_payment_options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/approval-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Rules */
+        get: operations["approvals_api_list_rules"];
+        put?: never;
+        /** Create Rule */
+        post: operations["approvals_api_create_rule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/approval-rules/{rule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Rule */
+        put: operations["approvals_api_update_rule"];
+        post?: never;
+        /** Delete Rule */
+        delete: operations["approvals_api_delete_rule"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/approvals/document": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Document Approval
+         * @description The latest approval chain for one document, if it has one.
+         */
+        get: operations["approvals_api_document_approval"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/approvals/inbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Inbox
+         * @description Documents waiting for this person's approval.
+         */
+        get: operations["approvals_api_inbox"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Audit Log
+         * @description Newest first, a page at a time (pass the last id as before_id for the next).
+         */
+        get: operations["audit_api_audit_log"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/batch-labels/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Batch Labels
+         * @description A sheet of barcode labels for batches or serial numbers (ids comma-separated).
+         */
+        get: operations["inventory_api_batch_labels"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/batches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Batches
+         * @description Batches and serial numbers, the first to expire first. in_stock
+         *     leaves out ones with nothing on hand (in `warehouse_id`, when given);
+         *     expiring_within (days) keeps only those expiring by then, expired included.
+         */
+        get: operations["inventory_api_list_batches"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/batches/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lookup Batch
+         * @description What a scanned label (or a typed batch, heat or serial number) is.
+         */
+        get: operations["inventory_api_lookup_batch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/batches/{batch_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Batch Detail
+         * @description A batch's movements, and its trace: what it was made from and into.
+         */
+        get: operations["inventory_api_batch_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/billing": {
         parameters: {
             query?: never;
@@ -72,6 +330,274 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/boms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Boms */
+        get: operations["production_api_list_boms"];
+        put?: never;
+        /** Create Bom */
+        post: operations["production_api_create_bom"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/boms/{bom_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Bom */
+        get: operations["production_api_get_bom"];
+        /** Update Bom */
+        put: operations["production_api_update_bom"];
+        post?: never;
+        /** Delete Bom */
+        delete: operations["production_api_delete_bom"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/boms/{bom_id}/explode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Explode Bom
+         * @description The whole tree under a BOM for `quantity` made, sub-assemblies expanded.
+         */
+        get: operations["production_api_explode_bom"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dispatches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Dispatches */
+        get: operations["sales_api_list_dispatches"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dispatches/{dispatch_id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Challan Pdf */
+        get: operations["printouts_api_challan_pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dispatches/{dispatch_id}/tracking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set Tracking
+         * @description The courier and consignment number, for the customer to track.
+         */
+        post: operations["sales_progress_api_set_tracking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dispatches/{document_id}/eway-bill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dispatches Eway Bill Get */
+        get: operations["dispatches_eway_bill_get"];
+        put?: never;
+        /** Dispatches Eway Bill Post */
+        post: operations["dispatches_eway_bill_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dispatches/{document_id}/eway-bill/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dispatches Eway Bill Cancel */
+        post: operations["dispatches_eway_bill_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dispatches/{document_id}/eway-bill/vehicle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dispatches Eway Bill Vehicle */
+        post: operations["dispatches_eway_bill_vehicle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/goods-receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Receipts */
+        get: operations["purchase_api_list_receipts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gst-portal/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Register List
+         * @description Everything registered with the GST portals, newest first, and what still needs it.
+         */
+        get: operations["einvoice_api_register_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gst-returns/gstr1": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Gstr1 File */
+        get: operations["gstreturns_api_gstr1_file"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gst-returns/gstr3b": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Gstr3B File */
+        get: operations["gstreturns_api_gstr3b_file"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gst-returns/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Summary */
+        get: operations["gstreturns_api_summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gst-returns/tally": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tally File */
+        get: operations["gstreturns_api_tally_file"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -79,8 +605,640 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Health */
+        /**
+         * Health
+         * @description Liveness: the process answers. Touches nothing else, so a slow database
+         *     doesn't get healthy web containers restarted.
+         */
         get: operations["core_api_health"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/ready": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ready
+         * @description Readiness (core.health): database up and migrated, cache, job broker. 200, else 503.
+         */
+        get: operations["core_api_ready"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Inventory Options
+         * @description The choices item forms offer.
+         */
+        get: operations["inventory_api_inventory_options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Items */
+        get: operations["inventory_api_list_items"];
+        put?: never;
+        /** Create Item */
+        post: operations["inventory_api_create_item"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/items/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Item */
+        put: operations["inventory_api_update_item"];
+        post?: never;
+        /** Delete Item */
+        delete: operations["inventory_api_delete_item"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/job-work": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Challans
+         * @description status: 'open' (with the job worker), or a status, or '' for all.
+         */
+        get: operations["jobwork_api_list_challans"];
+        put?: never;
+        /** Send */
+        post: operations["jobwork_api_send"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/job-work/itc04": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Itc04 Csv
+         * @description ITC-04 rows for start..end: table 'sent' (table 4) or 'received' (table 5A).
+         */
+        get: operations["jobwork_api_itc04_csv"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/job-work/{challan_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel */
+        post: operations["jobwork_api_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/job-work/{challan_id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Challan Pdf */
+        get: operations["jobwork_api_challan_pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/job-work/{challan_id}/receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Receive */
+        post: operations["jobwork_api_receive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/job-work/{document_id}/eway-bill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Job Work Eway Bill Get */
+        get: operations["job_work_eway_bill_get"];
+        put?: never;
+        /** Job Work Eway Bill Post */
+        post: operations["job_work_eway_bill_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/job-work/{document_id}/eway-bill/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Job Work Eway Bill Cancel */
+        post: operations["job_work_eway_bill_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/job-work/{document_id}/eway-bill/vehicle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Job Work Eway Bill Vehicle */
+        post: operations["job_work_eway_bill_vehicle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Jobs
+         * @description Jobs with their value, cost so far and margin.
+         */
+        get: operations["jobs_api_list_jobs"];
+        put?: never;
+        /** Create Job */
+        post: operations["jobs_api_create_job"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jobs/from-sales-order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Job From Sales Order
+         * @description A job for a confirmed sales order, with its customer, dates and lines.
+         */
+        post: operations["jobs_api_job_from_sales_order"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jobs/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Job Report
+         * @description Profitability of jobs ordered in the period (default: this financial year), by customer and by month.
+         */
+        get: operations["jobs_api_job_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jobs/report.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Job Report Csv
+         * @description The same, one row per job, for a spreadsheet.
+         */
+        get: operations["jobs_api_job_report_csv"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Job */
+        get: operations["jobs_api_get_job"];
+        /** Update Job */
+        put: operations["jobs_api_update_job"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jobs/{job_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Job */
+        post: operations["jobs_api_cancel_job"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jobs/{job_id}/costs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Cost */
+        post: operations["jobs_api_add_cost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jobs/{job_id}/costs/{cost_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Cost */
+        put: operations["jobs_api_update_cost"];
+        post?: never;
+        /** Delete Cost */
+        delete: operations["jobs_api_delete_cost"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jobs/{job_id}/sales-order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Link Sales Order
+         * @description Links the job to its sales order, or unlinks it (no sales_order_id).
+         */
+        post: operations["jobs_api_link_sales_order"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/machines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Machines
+         * @description Machines (work centres), for routing and production entries.
+         */
+        get: operations["production_api_list_machines"];
+        put?: never;
+        /** Create Machine */
+        post: operations["production_api_create_machine"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/machines/{machine_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Machine */
+        put: operations["production_api_update_machine"];
+        post?: never;
+        /** Delete Machine */
+        delete: operations["production_api_delete_machine"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/maintenance/breakdowns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Report Breakdown */
+        post: operations["maintenance_api_report_breakdown"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/maintenance/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Jobs
+         * @description Open jobs (status=open: open and in progress), or all.
+         */
+        get: operations["maintenance_api_list_jobs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/maintenance/jobs/{job_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Job */
+        post: operations["maintenance_api_cancel_job"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/maintenance/jobs/{job_id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Complete Job */
+        post: operations["maintenance_api_complete_job"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/maintenance/jobs/{job_id}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start Job */
+        post: operations["maintenance_api_start_job"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/maintenance/machines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Machine Health
+         * @description Each machine: down now or not, and its maintenance figures over the last `days`.
+         */
+        get: operations["maintenance_api_machine_health"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/maintenance/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Plans */
+        get: operations["maintenance_api_list_plans"];
+        put?: never;
+        /** Create Plan */
+        post: operations["maintenance_api_create_plan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/maintenance/plans/{plan_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Plan */
+        put: operations["maintenance_api_update_plan"];
+        post?: never;
+        /** Delete Plan */
+        delete: operations["maintenance_api_delete_plan"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/maintenance/plans/{plan_id}/job": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start Preventive */
+        post: operations["maintenance_api_start_preventive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/marketplace/suppliers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Discover Suppliers
+         * @description Companies on the marketplace that sell, filtered by what they do and where.
+         */
+        get: operations["organizations_marketplace_api_discover_suppliers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/marketplace/suppliers/{company_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Discover Supplier */
+        get: operations["organizations_marketplace_api_discover_supplier"];
         put?: never;
         post?: never;
         delete?: never;
@@ -118,6 +1276,327 @@ export interface paths {
         put?: never;
         /** Switch Organization */
         post: operations["organizations_app_api_switch_organization"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/messages/threads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Threads
+         * @description Every conversation this person can see, newest first.
+         */
+        get: operations["messaging_api_list_threads"];
+        put?: never;
+        /**
+         * Start Thread
+         * @description The conversation about an RFQ (with one supplier) or a purchase order,
+         *     started if there isn't one yet. Nothing is sent until a message is.
+         */
+        post: operations["messaging_api_start_thread"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/messages/threads/{thread_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Thread
+         * @description The conversation, oldest message first; opening it marks it read.
+         */
+        get: operations["messaging_api_get_thread"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/messages/threads/{thread_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send Message */
+        post: operations["messaging_api_send_message"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/messages/threads/{thread_id}/messages/{message_id}/attachment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Attachment */
+        get: operations["messaging_api_download_attachment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mrp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mrp Plan
+         * @description What to make and buy, by when, from open orders, BOMs, stock and what's already coming.
+         */
+        get: operations["mrp_api_mrp_plan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mrp/buy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Buy
+         * @description A draft purchase order for 'buy' suggestions from one supplier.
+         */
+        post: operations["mrp_api_buy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mrp/make": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make
+         * @description A draft work order for a 'make' suggestion.
+         */
+        post: operations["mrp_api_make"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Notes */
+        get: operations["adjustments_api_list_notes"];
+        put?: never;
+        /** Create Note */
+        post: operations["adjustments_api_create_note"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notes/room": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Note Room */
+        get: operations["adjustments_api_note_room"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notes/{note_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Note */
+        get: operations["adjustments_api_get_note"];
+        /** Update Note */
+        put: operations["adjustments_api_update_note"];
+        post?: never;
+        /** Delete Note */
+        delete: operations["adjustments_api_delete_note"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notes/{note_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Note */
+        post: operations["adjustments_api_cancel_note"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notes/{note_id}/einvoice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Note Einvoice */
+        get: operations["einvoice_api_note_einvoice"];
+        put?: never;
+        /** Register Note */
+        post: operations["einvoice_api_register_note"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notes/{note_id}/einvoice/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Note Irn */
+        post: operations["einvoice_api_cancel_note_irn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notes/{note_id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Note Pdf
+         * @description Credit and debit notes issued to customers: the issuer, and the
+         *     customer once posted when the deal came from their PO on MakeSetu.
+         *     (Notes received from suppliers are the supplier's documents to print.)
+         */
+        get: operations["printouts_api_note_pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notes/{note_id}/post": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Note */
+        post: operations["adjustments_api_post_note"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Notifications
+         * @description The bell: newest first, with how many are unread (the app polls this).
+         */
+        get: operations["messaging_api_list_notifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark Notifications Read */
+        post: operations["messaging_api_mark_notifications_read"];
         delete?: never;
         options?: never;
         head?: never;
@@ -209,6 +1688,131 @@ export interface paths {
         post?: never;
         /** Delete Bank Account */
         delete: operations["organizations_app_api_delete_bank_account"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organization/branding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Branding */
+        get: operations["organizations_app_api_get_branding"];
+        /** Update Branding */
+        put: operations["organizations_app_api_update_branding"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organization/branding/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Branding
+         * @description The logo or signature printed on invoices, challans and purchase orders.
+         */
+        post: operations["organizations_app_api_upload_branding"];
+        /** Remove Branding */
+        delete: operations["organizations_app_api_remove_branding"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organization/marketplace-profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Marketplace Profile */
+        get: operations["organizations_marketplace_api_get_marketplace_profile"];
+        /** Update Marketplace Profile */
+        put: operations["organizations_marketplace_api_update_marketplace_profile"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organization/marketplace-profile/certifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Marketplace Certification */
+        post: operations["organizations_marketplace_api_add_marketplace_certification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organization/marketplace-profile/certifications/{certification_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Marketplace Certification */
+        delete: operations["organizations_marketplace_api_remove_marketplace_certification"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organization/marketplace-profile/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Marketplace Photo */
+        post: operations["organizations_marketplace_api_add_marketplace_photo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organization/marketplace-profile/photos/{photo_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Marketplace Photo */
+        delete: operations["organizations_marketplace_api_remove_marketplace_photo"];
         options?: never;
         head?: never;
         patch?: never;
@@ -354,6 +1958,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Payments */
+        get: operations["finance_api_list_payments"];
+        put?: never;
+        /** Record Payment */
+        post: operations["finance_api_record_payment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/{payment_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve Payment */
+        post: operations["finance_api_approve_payment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/{payment_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Payment */
+        post: operations["finance_api_cancel_payment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/{payment_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject Payment */
+        post: operations["finance_api_reject_payment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/people": {
         parameters: {
             query?: never;
@@ -477,6 +2150,1027 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/production/cost-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Cost Settings */
+        get: operations["production_api_get_cost_settings"];
+        /** Put Cost Settings */
+        put: operations["production_api_put_cost_settings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/costs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Production Costs
+         * @description Per item made between start and end: actual cost against standard, yield and scrap.
+         */
+        get: operations["production_api_production_costs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Entries */
+        get: operations["production_api_list_entries"];
+        put?: never;
+        /** Record Entry */
+        post: operations["production_api_record_entry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/entries/{entry_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Entry */
+        post: operations["production_api_cancel_entry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Production Plan
+         * @description What making `quantity` units (good + rejected) needs from a warehouse.
+         */
+        get: operations["production_api_production_plan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-bills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Bills */
+        get: operations["purchase_api_list_bills"];
+        put?: never;
+        /** Create Bill */
+        post: operations["purchase_api_create_bill"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-bills/{bill_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Bill */
+        get: operations["purchase_api_get_bill"];
+        /** Update Bill */
+        put: operations["purchase_api_update_bill"];
+        post?: never;
+        /** Delete Bill */
+        delete: operations["purchase_api_delete_bill"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-bills/{bill_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve Bill */
+        post: operations["purchase_api_approve_bill"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-bills/{bill_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Bill */
+        post: operations["purchase_api_cancel_bill"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-bills/{bill_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject Bill */
+        post: operations["purchase_api_reject_bill"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-bills/{bill_id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit Bill */
+        post: operations["purchase_api_submit_bill"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Orders */
+        get: operations["purchase_api_list_orders"];
+        put?: never;
+        /** Create Order */
+        post: operations["purchase_api_create_order"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-orders/{order_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Order */
+        get: operations["purchase_api_get_order"];
+        /** Update Order */
+        put: operations["purchase_api_update_order"];
+        post?: never;
+        /** Delete Order */
+        delete: operations["purchase_api_delete_order"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-orders/{order_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve Order */
+        post: operations["purchase_api_approve_order"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-orders/{order_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Order */
+        post: operations["purchase_api_cancel_order"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-orders/{order_id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close Order */
+        post: operations["purchase_api_close_order"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-orders/{order_id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Purchase Order Pdf */
+        get: operations["printouts_api_purchase_order_pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-orders/{order_id}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Purchase Order Progress
+         * @description The supplier's progress on our order, their shipments, and our rating of them.
+         */
+        get: operations["sales_progress_api_purchase_order_progress"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-orders/{order_id}/progress/{update_id}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Purchase Order Progress Photo */
+        get: operations["sales_progress_api_purchase_order_progress_photo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-orders/{order_id}/rating": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rate Supplier */
+        post: operations["sales_progress_api_rate_supplier"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-orders/{order_id}/receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Receive */
+        post: operations["purchase_api_receive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-orders/{order_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject Order */
+        post: operations["purchase_api_reject_order"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-orders/{order_id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit Order */
+        post: operations["purchase_api_submit_order"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase/quotations-received": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Quotations Received
+         * @description Quotations suppliers have sent us on MakeSetu.
+         */
+        get: operations["quotations_api_quotations_received"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase/quotations-received/{quotation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Quotation Received */
+        get: operations["quotations_api_quotation_received"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase/quotations-received/{quotation_id}/purchase-order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Raise Purchase Order
+         * @description Our own draft purchase order from a supplier's quotation, at its rates.
+         */
+        post: operations["quotations_api_raise_purchase_order"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase/quotations-received/{quotation_id}/response": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Respond To Quotation */
+        post: operations["quotations_api_respond_to_quotation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase/rfq-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rfq Report
+         * @description RFQs dated in the period (the last 90 days by default).
+         */
+        get: operations["quotations_reports_api_rfq_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase/suppliers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Suppliers
+         * @description Organizations this one can order from (active relationships where it buys).
+         */
+        get: operations["purchase_api_list_suppliers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/qc/lots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Lots
+         * @description status: 'open' (waiting or partly inspected), 'done', or 'all'.
+         */
+        get: operations["quality_api_list_lots"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/qc/lots/{lot_id}/inspections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Inspect */
+        post: operations["quality_api_inspect"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quotations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Quotations
+         * @description Our quotations, newest first; revised ones are left out (the latest revision shows).
+         */
+        get: operations["quotations_api_list_quotations"];
+        put?: never;
+        /** Create Quotation */
+        post: operations["quotations_api_create_quotation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quotations/{quotation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Quotation */
+        get: operations["quotations_api_get_quotation"];
+        /** Update Quotation */
+        put: operations["quotations_api_update_quotation"];
+        post?: never;
+        /** Delete Quotation */
+        delete: operations["quotations_api_delete_quotation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quotations/{quotation_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Quotation */
+        post: operations["quotations_api_cancel_quotation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quotations/{quotation_id}/convert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Convert Quotation
+         * @description A draft sales order at the quoted rates.
+         */
+        post: operations["quotations_api_convert_quotation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quotations/{quotation_id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Quotation Pdf
+         * @description The seller, and the customer once it's been sent.
+         */
+        get: operations["quotations_api_quotation_pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quotations/{quotation_id}/response": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record Quotation Response
+         * @description The customer's answer, when they gave it by phone or email.
+         */
+        post: operations["quotations_api_record_quotation_response"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quotations/{quotation_id}/revise": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revise Quotation
+         * @description A new draft revision; the one sent is kept, marked revised.
+         */
+        post: operations["quotations_api_revise_quotation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quotations/{quotation_id}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send Quotation */
+        post: operations["quotations_api_send_quotation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rfqs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Rfqs */
+        get: operations["quotations_api_list_rfqs"];
+        put?: never;
+        /** Create Rfq */
+        post: operations["quotations_api_create_rfq"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rfqs/{rfq_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Rfq
+         * @description The RFQ with every supplier's quote side by side.
+         */
+        get: operations["quotations_api_get_rfq"];
+        /** Update Rfq */
+        put: operations["quotations_api_update_rfq"];
+        post?: never;
+        /** Delete Rfq */
+        delete: operations["quotations_api_delete_rfq"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rfqs/{rfq_id}/amend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Amend Rfq
+         * @description Changes a sent RFQ; every supplier asked (or who opened it on the marketplace) is told.
+         *     Only the fields sent are changed.
+         */
+        post: operations["quotations_api_amend_rfq"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rfqs/{rfq_id}/award": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Award Rfq
+         * @description Awards the RFQ and raises a draft purchase order for each supplier chosen.
+         */
+        post: operations["quotations_api_award_rfq"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rfqs/{rfq_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Rfq */
+        post: operations["quotations_api_cancel_rfq"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rfqs/{rfq_id}/lines/{line_id}/drawing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Drawing */
+        get: operations["quotations_api_download_drawing"];
+        put?: never;
+        /**
+         * Upload Drawing
+         * @description A line's drawing (PDF, image or CAD, up to 20 MB), while the RFQ is open.
+         */
+        post: operations["quotations_api_upload_drawing"];
+        /** Remove Drawing */
+        delete: operations["quotations_api_remove_drawing"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rfqs/{rfq_id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rfq Pdf
+         * @description The RFQ to send to a supplier who isn't on MakeSetu.
+         */
+        get: operations["quotations_api_rfq_pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rfqs/{rfq_id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish Rfq
+         * @description Puts a sent RFQ on the MakeSetu marketplace too, so suppliers who aren't partners yet can quote.
+         */
+        post: operations["quotations_api_publish_rfq"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rfqs/{rfq_id}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send Rfq */
+        post: operations["quotations_api_send_rfq"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rfqs/{rfq_id}/suppliers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Rfq Supplier */
+        post: operations["quotations_api_add_rfq_supplier"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rfqs/{rfq_id}/suppliers/{invite_id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark Declined
+         * @description The supplier said they won't quote.
+         */
+        post: operations["quotations_api_mark_declined"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rfqs/{rfq_id}/suppliers/{invite_id}/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Enter Quote
+         * @description A supplier's quote, entered for them (from their email or letter).
+         */
+        post: operations["quotations_api_enter_quote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rfqs/{rfq_id}/suppliers/{invite_id}/quote-file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Supplier Quote File */
+        get: operations["quotations_api_supplier_quote_file"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rfqs/{rfq_id}/suppliers/{invite_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject Supplier Quote */
+        post: operations["quotations_api_reject_supplier_quote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rfqs/{rfq_id}/suppliers/{invite_id}/request-revision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask To Revise
+         * @description Asks the supplier to revise their quote; `reason` is what we'd like changed.
+         */
+        post: operations["quotations_api_ask_to_revise"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rfqs/{rfq_id}/suppliers/{invite_id}/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Quote Revisions
+         * @description A supplier's earlier versions of their quote, newest first.
+         */
+        get: operations["quotations_api_quote_revisions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/roles": {
         parameters: {
             query?: never;
@@ -533,6 +3227,819 @@ export interface paths {
         patch: operations["organizations_app_api_update_role"];
         trace?: never;
     };
+    "/api/v1/sales-invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Invoices */
+        get: operations["sales_api_list_invoices"];
+        put?: never;
+        /** Create Invoice */
+        post: operations["sales_api_create_invoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-invoices/{invoice_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Invoice */
+        get: operations["sales_api_get_invoice"];
+        /** Update Invoice */
+        put: operations["sales_api_update_invoice"];
+        post?: never;
+        /** Delete Invoice */
+        delete: operations["sales_api_delete_invoice"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-invoices/{invoice_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Invoice */
+        post: operations["sales_api_cancel_invoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-invoices/{invoice_id}/einvoice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Invoice Einvoice */
+        get: operations["einvoice_api_invoice_einvoice"];
+        put?: never;
+        /**
+         * Register Invoice
+         * @description Registers the invoice with the IRP: its IRN and signed QR code.
+         */
+        post: operations["einvoice_api_register_invoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-invoices/{invoice_id}/einvoice/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Invoice Irn
+         * @description Cancels the IRN (within 24 hours). The invoice itself can then be cancelled.
+         */
+        post: operations["einvoice_api_cancel_invoice_irn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-invoices/{invoice_id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Invoice Pdf
+         * @description `copies=3` adds the duplicate (transporter) and triplicate (supplier) copies.
+         */
+        get: operations["printouts_api_invoice_pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-invoices/{invoice_id}/post": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Invoice */
+        post: operations["sales_api_post_invoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Sales Orders */
+        get: operations["sales_api_list_sales_orders"];
+        put?: never;
+        /** Create Sales Order */
+        post: operations["sales_api_create_sales_order"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-orders/{order_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Sales Order */
+        get: operations["sales_api_get_sales_order"];
+        /** Update Sales Order */
+        put: operations["sales_api_update_sales_order"];
+        post?: never;
+        /** Delete Sales Order */
+        delete: operations["sales_api_delete_sales_order"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-orders/{order_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve Sales Order */
+        post: operations["sales_api_approve_sales_order"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-orders/{order_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Sales Order */
+        post: operations["sales_api_cancel_sales_order"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-orders/{order_id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close Sales Order */
+        post: operations["sales_api_close_sales_order"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-orders/{order_id}/dispatches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dispatch */
+        post: operations["sales_api_dispatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-orders/{order_id}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sales Order Progress */
+        get: operations["sales_progress_api_sales_order_progress"];
+        put?: never;
+        /**
+         * Post Progress
+         * @description A progress update the customer sees on their PO: a note, the stage reached, a photo.
+         */
+        post: operations["sales_progress_api_post_progress"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-orders/{order_id}/progress/{update_id}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sales Order Progress Photo */
+        get: operations["sales_progress_api_sales_order_progress_photo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-orders/{order_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject Sales Order */
+        post: operations["sales_api_reject_sales_order"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-orders/{order_id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit Sales Order */
+        post: operations["sales_api_submit_sales_order"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/customers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Customers */
+        get: operations["sales_api_list_customers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/find-work": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find Work
+         * @description Open marketplace RFQs: best match first, ones we passed on last.
+         */
+        get: operations["quotations_find_work_api_find_work"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/find-work/{rfq_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find Work Rfq
+         * @description An RFQ already opened (or joined).
+         */
+        get: operations["quotations_find_work_api_find_work_rfq"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/find-work/{rfq_id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline Find Work Rfq */
+        post: operations["quotations_find_work_api_decline_find_work_rfq"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/find-work/{rfq_id}/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Join Find Work Rfq
+         * @description We'll quote: the RFQ joins our RFQs received, where the quote is entered.
+         */
+        post: operations["quotations_find_work_api_join_find_work_rfq"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/find-work/{rfq_id}/nda": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept Find Work Nda */
+        post: operations["quotations_find_work_api_accept_find_work_nda"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/find-work/{rfq_id}/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open Find Work Rfq
+         * @description See the RFQ's lines and drawings. The first time counts against the month's matched RFQs.
+         */
+        post: operations["quotations_find_work_api_open_find_work_rfq"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/orders-received": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Orders Received
+         * @description Purchase orders customers on MakeSetu have issued to this organization:
+         *     the same rows they see under Purchase, nothing copied.
+         */
+        get: operations["sales_api_list_orders_received"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/orders-received/{po_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept Order */
+        post: operations["sales_api_accept_order"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/orders-received/{po_id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline Order */
+        post: operations["sales_api_decline_order"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/quote-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Quote Report */
+        get: operations["quotations_reports_api_quote_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/quote-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Quote Templates */
+        get: operations["quotations_api_quote_templates"];
+        put?: never;
+        /** Create Quote Template */
+        post: operations["quotations_api_create_quote_template"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/quote-templates/{template_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Quote Template */
+        put: operations["quotations_api_update_quote_template"];
+        post?: never;
+        /** Delete Quote Template */
+        delete: operations["quotations_api_delete_quote_template"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/rfqs-received": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rfqs Received
+         * @description RFQs customers have sent us on MakeSetu.
+         */
+        get: operations["quotations_api_rfqs_received"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/rfqs-received/{invite_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rfq Received */
+        get: operations["quotations_api_rfq_received"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/rfqs-received/{invite_id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline Rfq Received */
+        post: operations["quotations_api_decline_rfq_received"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/rfqs-received/{invite_id}/nda": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept Rfq Nda
+         * @description We accept the buyer's NDA: the drawings open, and we can quote.
+         */
+        post: operations["quotations_api_accept_rfq_nda"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/rfqs-received/{invite_id}/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Quote On Rfq
+         * @description Our quote to the customer, against their RFQ.
+         */
+        post: operations["quotations_api_quote_on_rfq"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/rfqs-received/{invite_id}/quote-file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Our Quote File */
+        get: operations["quotations_api_our_quote_file"];
+        put?: never;
+        /**
+         * Attach Quote File
+         * @description Our own quote document beside the rates (PDF, spreadsheet...; up to 10 MB).
+         */
+        post: operations["quotations_api_attach_quote_file"];
+        /** Remove Quote File */
+        delete: operations["quotations_api_remove_quote_file"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/rfqs-received/{invite_id}/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Our Quote Revisions
+         * @description Our earlier versions of the quote.
+         */
+        get: operations["quotations_api_our_quote_revisions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/rfqs/{rfq_id}/lines/{line_id}/drawing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Supplier Drawing
+         * @description The drawing for a supplier: asked, or opened from Find work, with the NDA accepted.
+         */
+        get: operations["quotations_api_supplier_drawing"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stock */
+        get: operations["inventory_api_stock"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock/opening": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Opening */
+        get: operations["inventory_api_list_opening"];
+        /**
+         * Set Opening
+         * @description Sets an item's opening stock in a warehouse; a quantity of 0 removes it.
+         */
+        put: operations["inventory_api_set_opening"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tds/26q": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Form 26Q
+         * @description The quarter's deductee rows as CSV, to key into the 26Q return utility.
+         */
+        get: operations["tds_api_form_26q"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tds/deposits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record Deposit */
+        post: operations["tds_api_record_deposit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tds/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Register */
+        get: operations["tds_api_register"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tds/sections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tds Sections */
+        get: operations["tds_api_tds_sections"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/teams": {
         parameters: {
             query?: never;
@@ -569,10 +4076,191 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/warehouses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Warehouses
+         * @description The company's stores; include_system adds the QC locations (for stock views).
+         */
+        get: operations["inventory_api_list_warehouses"];
+        put?: never;
+        /** Create Warehouse */
+        post: operations["inventory_api_create_warehouse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/warehouses/{warehouse_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Warehouse */
+        put: operations["inventory_api_update_warehouse"];
+        post?: never;
+        /** Delete Warehouse */
+        delete: operations["inventory_api_delete_warehouse"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Work Orders
+         * @description status: 'open' (draft, released or in progress), a status, or 'all'.
+         */
+        get: operations["production_api_list_work_orders"];
+        put?: never;
+        /** Create Work Order */
+        post: operations["production_api_create_work_order"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders/{wo_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Work Order */
+        get: operations["production_api_get_work_order"];
+        /** Update Work Order */
+        put: operations["production_api_update_work_order"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders/{wo_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Work Order */
+        post: operations["production_api_cancel_work_order"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders/{wo_id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close Work Order */
+        post: operations["production_api_close_work_order"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders/{wo_id}/costs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Work Order Costs
+         * @description Standard against actual for what the work order has made so far.
+         */
+        get: operations["production_api_work_order_costs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders/{wo_id}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Release Work Order */
+        post: operations["production_api_release_work_order"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AboutOut */
+        AboutOut: {
+            /** Id */
+            id: number;
+            /** Kind */
+            kind: string;
+            /** Link */
+            link: string;
+            /** Number */
+            number: string;
+        };
+        /** AcceptIn */
+        AcceptIn: {
+            /** Dispatch From Id */
+            dispatch_from_id: number;
+            /** Lines */
+            lines: components["schemas"]["AcceptLineIn"][];
+        };
+        /** AcceptLineIn */
+        AcceptLineIn: {
+            /** Item Id */
+            item_id?: number | null;
+            /** Purchase Order Line Id */
+            purchase_order_line_id: number;
+        };
+        /** AcceptOut */
+        AcceptOut: {
+            /** Sales Order Id */
+            sales_order_id: number;
+            /** Sales Order Number */
+            sales_order_number: string;
+        };
         /** ActionOut */
         ActionOut: {
             /** Message */
@@ -585,6 +4273,8 @@ export interface components {
             /** Allowed */
             allowed: string[];
             company: components["schemas"]["CompanyOut"];
+            /** Features */
+            features: string[];
             /** Granted */
             granted: string[];
             role: components["schemas"]["RoleRef"];
@@ -677,6 +4367,166 @@ export interface components {
              */
             state_code: string;
         };
+        /** AmendmentOut */
+        AmendmentOut: {
+            /** Changes */
+            changes: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string;
+            /** Number */
+            number: number;
+            /** Reason */
+            reason: string;
+        };
+        /** ApprovalLevelIn */
+        ApprovalLevelIn: {
+            /** Role Id */
+            role_id?: number | null;
+            /** User Id */
+            user_id?: number | null;
+        };
+        /** ApprovalLevelOut */
+        ApprovalLevelOut: {
+            /** Label */
+            label: string;
+            /** Position */
+            position: number;
+            /** Role Id */
+            role_id: number | null;
+            /** User Id */
+            user_id: number | null;
+        };
+        /** ApprovalRequestOut */
+        ApprovalRequestOut: {
+            /** Amount */
+            amount: number | string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Document Number */
+            document_number: string;
+            /** Document Type */
+            document_type: string;
+            /** Document Type Label */
+            document_type_label: string;
+            /** Id */
+            id: number;
+            /** My Turn */
+            my_turn: boolean;
+            /** Object Id */
+            object_id: number;
+            /** Rule Name */
+            rule_name: string;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** Steps */
+            steps: components["schemas"]["ApprovalStepOut"][];
+            /** Submitted By */
+            submitted_by: string;
+        };
+        /** ApprovalRuleIn */
+        ApprovalRuleIn: {
+            /** Document Type */
+            document_type: string;
+            /** Is Active */
+            is_active?: boolean | null;
+            /** Levels */
+            levels: components["schemas"]["ApprovalLevelIn"][];
+            /**
+             * Min Amount
+             * @default 0
+             */
+            min_amount: number | string;
+            /** Name */
+            name: string;
+        };
+        /** ApprovalRuleOut */
+        ApprovalRuleOut: {
+            /** Document Type */
+            document_type: string;
+            /** Document Type Label */
+            document_type_label: string;
+            /** Id */
+            id: number;
+            /** Is Active */
+            is_active: boolean;
+            /** Levels */
+            levels: components["schemas"]["ApprovalLevelOut"][];
+            /** Min Amount */
+            min_amount: number | string;
+            /** Name */
+            name: string;
+        };
+        /** ApprovalRulesOut */
+        ApprovalRulesOut: {
+            /** Available */
+            available: boolean;
+            /** Rules */
+            rules: components["schemas"]["ApprovalRuleOut"][];
+        };
+        /** ApprovalStepOut */
+        ApprovalStepOut: {
+            /** Approver Label */
+            approver_label: string;
+            /** Decided At */
+            decided_at: string | null;
+            /** Decided By */
+            decided_by: string;
+            /** Decision */
+            decision: string;
+            /** Decision Label */
+            decision_label: string;
+            /** Note */
+            note: string;
+            /** Position */
+            position: number;
+        };
+        /** AuditEventOut */
+        AuditEventOut: {
+            /** Action */
+            action: string;
+            /** Action Label */
+            action_label: string;
+            /** Changes */
+            changes: unknown;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: number;
+            /** Ip Address */
+            ip_address: string | null;
+            /** Object Id */
+            object_id: string;
+            /** Object Label */
+            object_label: string;
+            /** Object Name */
+            object_name: string;
+            /** Object Type */
+            object_type: string;
+            /** User Name */
+            user_name: string;
+        };
+        /** AuditPageOut */
+        AuditPageOut: {
+            /** Events */
+            events: components["schemas"]["AuditEventOut"][];
+            /** More */
+            more: boolean;
+            /** Object Types */
+            object_types: string[][];
+        };
         /** BankAccountIn */
         BankAccountIn: {
             /** Account Name */
@@ -721,8 +4571,283 @@ export interface components {
              */
             is_default: boolean;
         };
+        /** BatchDetailOut */
+        BatchDetailOut: {
+            batch: components["schemas"]["BatchOut"];
+            /** Made From */
+            made_from: components["schemas"]["BatchOut"][];
+            /** Made Into */
+            made_into: components["schemas"]["BatchOut"][];
+            /** Movements */
+            movements: components["schemas"]["BatchMovementOut"][];
+        };
+        /**
+         * BatchIn
+         * @description A batch (or serial number) coming in on a document. Leave the
+         *     quantity out for a serial number, or when one batch takes it all.
+         */
+        BatchIn: {
+            /** Expires On */
+            expires_on?: string | null;
+            /** Manufactured On */
+            manufactured_on?: string | null;
+            /**
+             * Number
+             * @default
+             */
+            number: string;
+            /** Quantity */
+            quantity?: number | string | null;
+            /**
+             * Supplier Batch
+             * @default
+             */
+            supplier_batch: string;
+        };
+        /** BatchMovementOut */
+        BatchMovementOut: {
+            /**
+             * Entry Date
+             * Format: date
+             */
+            entry_date: string;
+            /** Kind */
+            kind: string;
+            /** Kind Label */
+            kind_label: string;
+            /** Note */
+            note: string;
+            /** Quantity */
+            quantity: number | string;
+            /** Reference */
+            reference: string;
+            /** Warehouse Name */
+            warehouse_name: string;
+        };
+        /** BatchOut */
+        BatchOut: {
+            /** Expired */
+            expired: boolean;
+            /** Expires On */
+            expires_on: string | null;
+            /** Id */
+            id: number;
+            /** Item Code */
+            item_code: string;
+            /** Item Id */
+            item_id: number;
+            /** Item Name */
+            item_name: string;
+            /** Label Code */
+            label_code: string;
+            /** Manufactured On */
+            manufactured_on: string | null;
+            /** Number */
+            number: string;
+            /** On Hand */
+            on_hand: number | string;
+            /** Origin */
+            origin: string;
+            /** Origin Label */
+            origin_label: string;
+            /** Reference */
+            reference: string;
+            /** Stock */
+            stock: components["schemas"]["BatchStockOut"][];
+            /** Supplier Batch */
+            supplier_batch: string;
+            /** Supplier Name */
+            supplier_name: string;
+            /** Tracking */
+            tracking: string;
+            /** Unit */
+            unit: string;
+        };
+        /**
+         * BatchPickIn
+         * @description A batch (or serial number) picked for stock going out; by id or number.
+         */
+        BatchPickIn: {
+            /** Batch Id */
+            batch_id?: number | null;
+            /**
+             * Number
+             * @default
+             */
+            number: string;
+            /** Quantity */
+            quantity?: number | string | null;
+        };
+        /** BatchQtyOut */
+        BatchQtyOut: {
+            /** Batch Id */
+            batch_id: number;
+            /** Expires On */
+            expires_on: string | null;
+            /** Number */
+            number: string;
+            /** Quantity */
+            quantity: number | string;
+        };
+        /** BatchStockOut */
+        BatchStockOut: {
+            /** Quantity */
+            quantity: number | string;
+            /** Warehouse Id */
+            warehouse_id: number;
+            /** Warehouse Kind */
+            warehouse_kind: string;
+            /** Warehouse Name */
+            warehouse_name: string;
+        };
+        /** BillActionsOut */
+        BillActionsOut: {
+            /** Approve */
+            approve: boolean;
+            /** Cancel */
+            cancel: boolean;
+            /** Edit */
+            edit: boolean;
+            /** Submit */
+            submit: boolean;
+        };
+        /** BillIn */
+        BillIn: {
+            /**
+             * Invoice Date
+             * Format: date
+             */
+            invoice_date: string;
+            /** Lines */
+            lines: components["schemas"]["BillLineIn"][];
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /** Order Id */
+            order_id: number;
+            /** Supplier Invoice Number */
+            supplier_invoice_number: string;
+        };
+        /** BillLineIn */
+        BillLineIn: {
+            /** Gst Rate */
+            gst_rate?: number | string | null;
+            /** Order Line Id */
+            order_line_id: number;
+            /** Quantity */
+            quantity: number | string;
+            /** Rate */
+            rate?: number | string | null;
+        };
+        /** BillLineOut */
+        BillLineOut: {
+            /** Gst Rate */
+            gst_rate: number | string;
+            /** Item Code */
+            item_code: string;
+            /** Item Name */
+            item_name: string;
+            /** Order Line Id */
+            order_line_id: number;
+            /** Order Rate */
+            order_rate: number | string;
+            /** Quantity */
+            quantity: number | string;
+            /** Rate */
+            rate: number | string;
+            /** Rate Differs */
+            rate_differs: boolean;
+            /** Tax Amount */
+            tax_amount: number | string;
+            /** Taxable Value */
+            taxable_value: number | string;
+            /** Unit */
+            unit: string;
+        };
+        /** BillOut */
+        BillOut: {
+            actions: components["schemas"]["BillActionsOut"];
+            /** Adjusted Total */
+            adjusted_total: number | string;
+            /** Approved By */
+            approved_by: string;
+            /** Cgst */
+            cgst: number | string;
+            /** Created By */
+            created_by: string;
+            /** Due Date */
+            due_date: string | null;
+            /** Id */
+            id: number;
+            /** Igst */
+            igst: number | string;
+            /**
+             * Invoice Date
+             * Format: date
+             */
+            invoice_date: string;
+            /** Is Interstate */
+            is_interstate: boolean;
+            /** Lines */
+            lines: components["schemas"]["BillLineOut"][];
+            /** Net Payable */
+            net_payable: number | string;
+            /** Notes */
+            notes: string;
+            /** Number */
+            number: string;
+            /** Order Id */
+            order_id: number;
+            /** Order Number */
+            order_number: string;
+            /** Outstanding */
+            outstanding: number | string;
+            /** Paid */
+            paid: number | string;
+            /** Payment Pending */
+            payment_pending: number | string;
+            /** Payment Status */
+            payment_status: string;
+            /** Payment Status Label */
+            payment_status_label: string;
+            /** Place Of Supply */
+            place_of_supply: string;
+            /** Rejection Reason */
+            rejection_reason: string;
+            /** Round Off */
+            round_off: number | string;
+            /** Sgst */
+            sgst: number | string;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** Submit Needs Approval */
+            submit_needs_approval: boolean;
+            supplier: components["schemas"]["PartyOut"];
+            /** Supplier Invoice Number */
+            supplier_invoice_number: string;
+            /** Taxable Value */
+            taxable_value: number | string;
+            /** Tds Amount */
+            tds_amount: number | string;
+            /** Tds Base */
+            tds_base: number | string;
+            /** Tds Rate */
+            tds_rate: number | string;
+            /** Tds Section */
+            tds_section: string;
+            /** Tds Section Label */
+            tds_section_label: string;
+            /** Total */
+            total: number | string;
+        };
         /** BillingOut */
         BillingOut: {
+            /** Marketplace Usage */
+            marketplace_usage: components["schemas"]["MarketplaceUsageOut"][];
             /** Payments */
             payments: components["schemas"]["PaymentOut"][];
             /** Plans */
@@ -730,12 +4855,222 @@ export interface components {
             seats: components["schemas"]["SeatsOut"];
             subscription: components["schemas"]["SubscriptionOut"];
         };
+        /** BomIn */
+        BomIn: {
+            /** Components */
+            components: components["schemas"]["ComponentIn"][];
+            /** Is Active */
+            is_active?: boolean | null;
+            /**
+             * Is Default
+             * @default false
+             */
+            is_default: boolean;
+            /** Item Id */
+            item_id: number;
+            /**
+             * Labour Hours
+             * @default 0
+             */
+            labour_hours: number | string;
+            /**
+             * Machine Hours
+             * @default 0
+             */
+            machine_hours: number | string;
+            /** Machine Id */
+            machine_id?: number | null;
+            /**
+             * Name
+             * @default Standard
+             */
+            name: string;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /**
+             * Output Quantity
+             * @default 1
+             */
+            output_quantity: number | string;
+            /** Scrap Item Id */
+            scrap_item_id?: number | null;
+            /**
+             * Scrap Quantity
+             * @default 0
+             */
+            scrap_quantity: number | string;
+        };
+        /** BomOut */
+        BomOut: {
+            /** Components */
+            components: components["schemas"]["ComponentOut"][];
+            /** Editable */
+            editable: boolean;
+            /** Entries */
+            entries: number;
+            /** Estimated Unit Cost */
+            estimated_unit_cost: number | string;
+            /** Id */
+            id: number;
+            /** Is Active */
+            is_active: boolean;
+            /** Is Default */
+            is_default: boolean;
+            /** Item Code */
+            item_code: string;
+            /** Item Id */
+            item_id: number;
+            /** Item Name */
+            item_name: string;
+            /** Labour Hours */
+            labour_hours: number | string;
+            /** Machine Hours */
+            machine_hours: number | string;
+            /** Machine Id */
+            machine_id: number | null;
+            /** Machine Name */
+            machine_name: string;
+            /** Made In House */
+            made_in_house: number[];
+            /** Name */
+            name: string;
+            /** Notes */
+            notes: string;
+            /** Output Quantity */
+            output_quantity: number | string;
+            /** Scrap Item Id */
+            scrap_item_id: number | null;
+            /** Scrap Item Name */
+            scrap_item_name: string;
+            /** Scrap Quantity */
+            scrap_quantity: number | string;
+            standard_cost: components["schemas"]["StandardCostOut"];
+            /** Unit */
+            unit: string;
+        };
+        /** BrandingIn */
+        BrandingIn: {
+            /**
+             * Invoice Terms
+             * @default
+             */
+            invoice_terms: string;
+            /**
+             * Signatory Name
+             * @default
+             */
+            signatory_name: string;
+        };
+        /** BrandingOut */
+        BrandingOut: {
+            /** Invoice Terms */
+            invoice_terms: string;
+            /** Logo Url */
+            logo_url: string;
+            /** Signatory Name */
+            signatory_name: string;
+            /** Signature Url */
+            signature_url: string;
+        };
+        /** BreakdownIn */
+        BreakdownIn: {
+            /** Machine Id */
+            machine_id: number;
+            /** Problem */
+            problem: string;
+            /** Reported At */
+            reported_at?: string | null;
+        };
+        /** BucketOut */
+        BucketOut: {
+            /** Amount */
+            amount: number | string;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+        };
+        /** BuyerOut */
+        BuyerOut: {
+            /** City */
+            city: string;
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** State */
+            state: string;
+        };
+        /** BuyerReportOut */
+        BuyerReportOut: {
+            /** Average Quotes Per Rfq */
+            average_quotes_per_rfq: number;
+            /** Awarded Value */
+            awarded_value: number | string;
+            /** Marketplace Quotes */
+            marketplace_quotes: number;
+            /** New Suppliers From Marketplace */
+            new_suppliers_from_marketplace: number;
+            /** Quotes Received */
+            quotes_received: number;
+            /** Rfqs Awarded */
+            rfqs_awarded: number;
+            /** Rfqs On Marketplace */
+            rfqs_on_marketplace: number;
+            /** Rfqs Sent */
+            rfqs_sent: number;
+            /** Savings Vs Average */
+            savings_vs_average: number | string;
+            /** Suppliers */
+            suppliers: components["schemas"]["SupplierWonOut"][];
+        };
+        /** BuyerReportPage */
+        BuyerReportPage: {
+            /** Allowed */
+            allowed: boolean;
+            /** Needs Plan */
+            needs_plan: string;
+            period: components["schemas"]["Period"];
+            report: components["schemas"]["BuyerReportOut"] | null;
+        };
+        /** CertificationOut */
+        CertificationOut: {
+            /** Document Url */
+            document_url: string;
+            /** Expired */
+            expired: boolean;
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Valid Until */
+            valid_until: string | null;
+        };
+        /** CheckOut */
+        CheckOut: {
+            /** Level */
+            level: string;
+            /** Message */
+            message: string;
+        };
+        /** ChoiceOut */
+        ChoiceOut: {
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
+        };
         /** CompanyOut */
         CompanyOut: {
             /** Buying Enabled */
             buying_enabled: boolean;
             /** City */
             city: string;
+            /** Einvoice Applicable */
+            einvoice_applicable: boolean;
             /** Findable */
             findable: boolean;
             /** Gst Status */
@@ -764,8 +5099,34 @@ export interface components {
             state: string;
             /** State Code */
             state_code: string;
+            /** Tan */
+            tan: string;
+            /** Tds 194Q */
+            tds_194q: boolean;
             /** Trade Name */
             trade_name: string;
+        };
+        /** ComponentIn */
+        ComponentIn: {
+            /** Item Id */
+            item_id: number;
+            /** Quantity */
+            quantity: number | string;
+        };
+        /** ComponentOut */
+        ComponentOut: {
+            /** Item Code */
+            item_code: string;
+            /** Item Id */
+            item_id: number;
+            /** Item Name */
+            item_name: string;
+            /** Quantity */
+            quantity: number | string;
+            /** Rate */
+            rate: number | string;
+            /** Unit */
+            unit: string;
         };
         /** ConnectIn */
         ConnectIn: {
@@ -783,6 +5144,1029 @@ export interface components {
             /** Invite Email Sent */
             invite_email_sent: boolean;
             partner: components["schemas"]["PartnerOut"];
+        };
+        /** ConsumptionIn */
+        ConsumptionIn: {
+            /**
+             * Batches
+             * @default []
+             */
+            batches: components["schemas"]["BatchPickIn"][];
+            /** Item Id */
+            item_id: number;
+            /** Quantity */
+            quantity?: number | string | null;
+        };
+        /** ConsumptionOut */
+        ConsumptionOut: {
+            /** Batches */
+            batches: components["schemas"]["BatchQtyOut"][];
+            /** Item Code */
+            item_code: string;
+            /** Item Name */
+            item_name: string;
+            /** Planned Quantity */
+            planned_quantity: number | string;
+            /** Quantity */
+            quantity: number | string;
+            /** Rate */
+            rate: number | string;
+            /** Unit */
+            unit: string;
+        };
+        /** ContactOut */
+        ContactOut: {
+            /** Email */
+            email: string;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone: string;
+            /** Role */
+            role: string;
+        };
+        /** ConvertedOut */
+        ConvertedOut: {
+            /** Sales Order Id */
+            sales_order_id: number;
+            /** Sales Order Number */
+            sales_order_number: string;
+        };
+        /** CostReportRowOut */
+        CostReportRowOut: {
+            /** Actual Unit Cost */
+            actual_unit_cost: number | string | null;
+            /** Entries */
+            entries: number;
+            /** Good */
+            good: number | string;
+            /** Item Code */
+            item_code: string;
+            /** Item Id */
+            item_id: number;
+            /** Item Name */
+            item_name: string;
+            /** Labour Hours */
+            labour_hours: number | string;
+            /** Machine Hours */
+            machine_hours: number | string;
+            /** Rejected */
+            rejected: number | string;
+            /** Rows */
+            rows: components["schemas"]["CostRowOut"][];
+            /** Scrap Quantity */
+            scrap_quantity: number | string;
+            /** Standard Unit Cost */
+            standard_unit_cost: number | string;
+            /** Unit */
+            unit: string;
+            /** Yield Percent */
+            yield_percent: number | string | null;
+        };
+        /** CostRowOut */
+        CostRowOut: {
+            /** Actual */
+            actual: number | string;
+            /** Part */
+            part: string;
+            /** Standard */
+            standard: number | string;
+            /** Variance */
+            variance: number | string;
+        };
+        /** CostSettingsIn */
+        CostSettingsIn: {
+            /** Labour Hour Rate */
+            labour_hour_rate: number | string;
+            /** Overhead Percent */
+            overhead_percent: number | string;
+        };
+        /** CostSettingsOut */
+        CostSettingsOut: {
+            /** Labour Hour Rate */
+            labour_hour_rate: number | string;
+            /** Overhead Percent */
+            overhead_percent: number | string;
+        };
+        /** CostSheetOut */
+        CostSheetOut: {
+            /** Actual Unit Cost */
+            actual_unit_cost: number | string | null;
+            /** Entries */
+            entries: number;
+            /** Good */
+            good: number | string;
+            /** Labour Hours */
+            labour_hours: number | string;
+            /** Machine Hours */
+            machine_hours: number | string;
+            /** Rejected */
+            rejected: number | string;
+            /** Rows */
+            rows: components["schemas"]["CostRowOut"][];
+            /** Standard Unit Cost */
+            standard_unit_cost: number | string;
+            /** Yield Percent */
+            yield_percent: number | string | null;
+        };
+        /** CounterpartyOut */
+        CounterpartyOut: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+        };
+        /** CustomerOut */
+        CustomerOut: {
+            /** Address */
+            address: string;
+            /** Customer Code */
+            customer_code: string;
+            /** Gstin */
+            gstin: string;
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Payment Terms Days */
+            payment_terms_days: number | null;
+            /** State */
+            state: string;
+        };
+        /** DeclineIn */
+        DeclineIn: {
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+        };
+        /** DeductionOut */
+        DeductionOut: {
+            /** Base */
+            base: number | string;
+            /** Bill Id */
+            bill_id: number;
+            /** Bill Number */
+            bill_number: string;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Pan */
+            pan: string;
+            /** Rate */
+            rate: number | string;
+            /** Section */
+            section: string;
+            /** Section Label */
+            section_label: string;
+            supplier: components["schemas"]["PartyOut"];
+            /** Supplier Invoice Number */
+            supplier_invoice_number: string;
+            /** Tds */
+            tds: number | string;
+        };
+        /** DefaultRoleOut */
+        DefaultRoleOut: {
+            /** Description */
+            description: string;
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Permissions */
+            permissions: string[];
+            /** User Type */
+            user_type: string;
+        };
+        /** DepositIn */
+        DepositIn: {
+            /** Amount */
+            amount: number | string;
+            /** Bsr Code */
+            bsr_code: string;
+            /** Challan Serial */
+            challan_serial: string;
+            /** Deposited On */
+            deposited_on?: string | null;
+            /**
+             * Interest
+             * @default 0
+             */
+            interest: number | string;
+            /**
+             * Period
+             * Format: date
+             */
+            period: string;
+            /** Section */
+            section: string;
+        };
+        /** DepositOut */
+        DepositOut: {
+            /** Amount */
+            amount: number | string;
+            /** Bsr Code */
+            bsr_code: string;
+            /** Challan Serial */
+            challan_serial: string;
+            /**
+             * Deposited On
+             * Format: date
+             */
+            deposited_on: string;
+            /** Id */
+            id: number;
+            /** Interest */
+            interest: number | string;
+            /**
+             * Period
+             * Format: date
+             */
+            period: string;
+            /** Recorded By */
+            recorded_by: string;
+            /** Section */
+            section: string;
+            /** Section Label */
+            section_label: string;
+        };
+        /** DiscoverDetailOut */
+        DiscoverDetailOut: {
+            /** About */
+            about: string;
+            /** Annual Turnover */
+            annual_turnover: string;
+            /** Capacity */
+            capacity: string;
+            /** Certification Details */
+            certification_details: components["schemas"]["CertificationOut"][];
+            /** Certifications */
+            certifications: string[];
+            /** City */
+            city: string;
+            /** Company Id */
+            company_id: number;
+            contact: components["schemas"]["ContactOut"];
+            /** Employees */
+            employees: string;
+            /** Gstin */
+            gstin: string;
+            /** Materials */
+            materials: string[];
+            /** Minimum Order Quantity */
+            minimum_order_quantity: number | null;
+            /** Name */
+            name: string;
+            /** Partner Status */
+            partner_status: string;
+            /** Photo Url */
+            photo_url: string;
+            /** Photos */
+            photos: components["schemas"]["PhotoOut"][];
+            /** Processes */
+            processes: string[];
+            /** Rating */
+            rating: number | null;
+            /** Ratings */
+            ratings: number;
+            /** State */
+            state: string;
+            /** Typical Lead Time Days */
+            typical_lead_time_days: number | null;
+            /** Website */
+            website: string;
+            /** Year Founded */
+            year_founded: number | null;
+        };
+        /** DiscoverRowOut */
+        DiscoverRowOut: {
+            /** About */
+            about: string;
+            /** Certifications */
+            certifications: string[];
+            /** City */
+            city: string;
+            /** Company Id */
+            company_id: number;
+            /** Employees */
+            employees: string;
+            /** Gstin */
+            gstin: string;
+            /** Materials */
+            materials: string[];
+            /** Minimum Order Quantity */
+            minimum_order_quantity: number | null;
+            /** Name */
+            name: string;
+            /** Partner Status */
+            partner_status: string;
+            /** Photo Url */
+            photo_url: string;
+            /** Processes */
+            processes: string[];
+            /** Rating */
+            rating: number | null;
+            /** Ratings */
+            ratings: number;
+            /** State */
+            state: string;
+            /** Typical Lead Time Days */
+            typical_lead_time_days: number | null;
+        };
+        /** DispatchIn */
+        DispatchIn: {
+            /**
+             * Courier
+             * @default
+             */
+            courier: string;
+            /** Dispatch Date */
+            dispatch_date?: string | null;
+            /** Lines */
+            lines: components["schemas"]["DispatchLineIn"][];
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /**
+             * Tracking Number
+             * @default
+             */
+            tracking_number: string;
+            /**
+             * Transporter
+             * @default
+             */
+            transporter: string;
+            /**
+             * Vehicle Number
+             * @default
+             */
+            vehicle_number: string;
+            /** Warehouse Id */
+            warehouse_id?: number | null;
+        };
+        /** DispatchLineIn */
+        DispatchLineIn: {
+            /**
+             * Batches
+             * @default []
+             */
+            batches: components["schemas"]["BatchPickIn"][];
+            /** Order Line Id */
+            order_line_id: number;
+            /** Quantity */
+            quantity: number | string;
+        };
+        /** DispatchLineOut */
+        DispatchLineOut: {
+            /** Batches */
+            batches: components["schemas"]["BatchQtyOut"][];
+            /** Item Code */
+            item_code: string;
+            /** Item Name */
+            item_name: string;
+            /** Quantity */
+            quantity: number | string;
+            /** Unit */
+            unit: string;
+        };
+        /** DispatchOut */
+        DispatchOut: {
+            /** Courier */
+            courier: string;
+            customer: components["schemas"]["PartyOut"];
+            /**
+             * Dispatch Date
+             * Format: date
+             */
+            dispatch_date: string;
+            /** Dispatched By */
+            dispatched_by: string;
+            /** Id */
+            id: number;
+            /** Lines */
+            lines: components["schemas"]["DispatchLineOut"][];
+            /** Notes */
+            notes: string;
+            /** Number */
+            number: string;
+            /** Order Id */
+            order_id: number;
+            /** Order Number */
+            order_number: string;
+            /** Tracking Number */
+            tracking_number: string;
+            /** Transporter */
+            transporter: string;
+            /** Vehicle Number */
+            vehicle_number: string;
+            /** Warehouse */
+            warehouse: string;
+        };
+        /** DocRefOut */
+        DocRefOut: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Detail */
+            detail: string;
+            /** Id */
+            id: number;
+            /** Number */
+            number: string;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** Total */
+            total: number | string | null;
+        };
+        /** EInvoiceOut */
+        EInvoiceOut: {
+            /**
+             * Ack Date
+             * Format: date-time
+             */
+            ack_date: string;
+            /** Ack Number */
+            ack_number: string;
+            /** Can Cancel */
+            can_cancel: boolean;
+            /** Cancel Reason Label */
+            cancel_reason_label: string;
+            /** Cancel Remark */
+            cancel_remark: string;
+            /** Cancelled At */
+            cancelled_at: string | null;
+            /** Document Number */
+            document_number: string;
+            /** Document Type */
+            document_type: string;
+            /** Id */
+            id: number;
+            /** Irn */
+            irn: string;
+            /** Provider */
+            provider: string;
+            /** Registered By */
+            registered_by: string;
+            /** Signed Qr */
+            signed_qr: string;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+        };
+        /** EInvoiceStateOut */
+        EInvoiceStateOut: {
+            /** Applicable */
+            applicable: boolean;
+            /** Can Register */
+            can_register: boolean;
+            current: components["schemas"]["EInvoiceOut"] | null;
+            /** History */
+            history: components["schemas"]["EInvoiceOut"][];
+        };
+        /** EntryIn */
+        EntryIn: {
+            /** Bom Id */
+            bom_id?: number | null;
+            /**
+             * Consumption
+             * @default []
+             */
+            consumption: components["schemas"]["ConsumptionIn"][];
+            /** Entry Date */
+            entry_date?: string | null;
+            /** Labour Hours */
+            labour_hours?: number | string | null;
+            /** Machine Hours */
+            machine_hours?: number | string | null;
+            /** Machine Id */
+            machine_id?: number | null;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /**
+             * Output Batches
+             * @default []
+             */
+            output_batches: components["schemas"]["BatchIn"][];
+            /** Quantity Produced */
+            quantity_produced: number | string;
+            /**
+             * Quantity Rejected
+             * @default 0
+             */
+            quantity_rejected: number | string;
+            /** Scrap */
+            scrap?: components["schemas"]["ScrapIn"][] | null;
+            /**
+             * Shift
+             * @default
+             */
+            shift: string;
+            /** Source Warehouse Id */
+            source_warehouse_id?: number | null;
+            /** Target Warehouse Id */
+            target_warehouse_id?: number | null;
+            /** Work Order Id */
+            work_order_id?: number | null;
+        };
+        /** EntryOut */
+        EntryOut: {
+            /** Bom Name */
+            bom_name: string;
+            /** Can Cancel */
+            can_cancel: boolean;
+            /** Cancel Reason */
+            cancel_reason: string;
+            /** Consumption */
+            consumption: components["schemas"]["ConsumptionOut"][];
+            /**
+             * Entry Date
+             * Format: date
+             */
+            entry_date: string;
+            /** Id */
+            id: number;
+            /** Item Code */
+            item_code: string;
+            /** Item Name */
+            item_name: string;
+            /** Labour Cost */
+            labour_cost: number | string | null;
+            /** Labour Hours */
+            labour_hours: number | string;
+            /** Machine Cost */
+            machine_cost: number | string | null;
+            /** Machine Hours */
+            machine_hours: number | string;
+            /** Machine Name */
+            machine_name: string;
+            /** Material Cost */
+            material_cost: number | string;
+            /** Notes */
+            notes: string;
+            /** Number */
+            number: string;
+            /** Output Batches */
+            output_batches: components["schemas"]["BatchQtyOut"][];
+            /** Overhead Cost */
+            overhead_cost: number | string | null;
+            /** Quantity Produced */
+            quantity_produced: number | string;
+            /** Quantity Rejected */
+            quantity_rejected: number | string;
+            /** Recorded By */
+            recorded_by: string;
+            /** Scrap */
+            scrap: components["schemas"]["ScrapOut"][];
+            /** Scrap Value */
+            scrap_value: number | string;
+            /** Shift */
+            shift: string;
+            /** Source Warehouse */
+            source_warehouse: string;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** Target Warehouse */
+            target_warehouse: string;
+            /** Total Cost */
+            total_cost: number | string | null;
+            /** Unit */
+            unit: string;
+            /** Unit Cost */
+            unit_cost: number | string;
+            /** Work Order Id */
+            work_order_id: number | null;
+            /** Work Order Number */
+            work_order_number: string;
+        };
+        /** EwayBillOut */
+        EwayBillOut: {
+            /** Can Cancel */
+            can_cancel: boolean;
+            /** Can Update Vehicle */
+            can_update_vehicle: boolean;
+            /** Cancel Reason Label */
+            cancel_reason_label: string;
+            /** Cancel Remark */
+            cancel_remark: string;
+            /** Distance Km */
+            distance_km: number;
+            /** Document Number */
+            document_number: string;
+            /** Expired */
+            expired: boolean;
+            /** From Pincode */
+            from_pincode: string;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Generated By */
+            generated_by: string;
+            /** Id */
+            id: number;
+            /** Number */
+            number: string;
+            /** Provider */
+            provider: string;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** To Pincode */
+            to_pincode: string;
+            /** Transport Document */
+            transport_document: string;
+            /** Transport Mode */
+            transport_mode: string;
+            /** Transport Mode Label */
+            transport_mode_label: string;
+            /** Transporter Id */
+            transporter_id: string;
+            /** Transporter Name */
+            transporter_name: string;
+            /** Valid Until */
+            valid_until: string | null;
+            /** Value */
+            value: number | string;
+            /** Vehicle Number */
+            vehicle_number: string;
+            /** Vehicle Type */
+            vehicle_type: string;
+            /** Vehicles */
+            vehicles: components["schemas"]["EwbVehicleOut"][];
+        };
+        /** EwbCancelIn */
+        EwbCancelIn: {
+            /** Reason */
+            reason: string;
+            /**
+             * Remark
+             * @default
+             */
+            remark: string;
+        };
+        /** EwbIn */
+        EwbIn: {
+            /** Distance Km */
+            distance_km: number;
+            /**
+             * Transport Document
+             * @default
+             */
+            transport_document: string;
+            /** Transport Document Date */
+            transport_document_date?: string | null;
+            /**
+             * Transport Mode
+             * @default 1
+             */
+            transport_mode: string;
+            /**
+             * Transporter Id
+             * @default
+             */
+            transporter_id: string;
+            /**
+             * Transporter Name
+             * @default
+             */
+            transporter_name: string;
+            /**
+             * Vehicle Number
+             * @default
+             */
+            vehicle_number: string;
+            /**
+             * Vehicle Type
+             * @default R
+             */
+            vehicle_type: string;
+        };
+        /** EwbStateOut */
+        EwbStateOut: {
+            /** Can Generate */
+            can_generate: boolean;
+            current: components["schemas"]["EwayBillOut"] | null;
+            /** History */
+            history: components["schemas"]["EwayBillOut"][];
+            /** Needed */
+            needed: boolean;
+            /** Value */
+            value: number | string;
+            /** Why */
+            why: string;
+        };
+        /** EwbVehicleIn */
+        EwbVehicleIn: {
+            /**
+             * From Place
+             * @default
+             */
+            from_place: string;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /**
+             * Remark
+             * @default
+             */
+            remark: string;
+            /** Vehicle Number */
+            vehicle_number: string;
+        };
+        /** EwbVehicleOut */
+        EwbVehicleOut: {
+            /** From Place */
+            from_place: string;
+            /** Reason Label */
+            reason_label: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Vehicle Number */
+            vehicle_number: string;
+        };
+        /** ExplodeRowOut */
+        ExplodeRowOut: {
+            /** Item Code */
+            item_code: string;
+            /** Item Id */
+            item_id: number;
+            /** Item Name */
+            item_name: string;
+            /** Level */
+            level: number;
+            /** Made */
+            made: boolean;
+            /** On Hand */
+            on_hand: number | string | null;
+            /** Quantity */
+            quantity: number | string;
+            /** Short */
+            short: number | string | null;
+            /** Unit */
+            unit: string;
+        };
+        /** FindWorkChangeOut */
+        FindWorkChangeOut: {
+            /** Changes */
+            changes: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Number */
+            number: number;
+            /** Reason */
+            reason: string;
+        };
+        /** FindWorkDetailOut */
+        FindWorkDetailOut: {
+            buyer: components["schemas"]["BuyerOut"];
+            /** Changes */
+            changes: components["schemas"]["FindWorkChangeOut"][];
+            /** Declined */
+            declined: boolean;
+            /** Deliver To */
+            deliver_to: string;
+            /** Detail Lines */
+            detail_lines: components["schemas"]["FindWorkLineOut"][];
+            /** Invite Id */
+            invite_id: number | null;
+            /** Invite Status */
+            invite_status: string;
+            /** Lines */
+            lines: number;
+            /** Match Score */
+            match_score: number | null;
+            /** Materials */
+            materials: string[];
+            /** Nda Accepted */
+            nda_accepted: boolean;
+            /** Nda Required */
+            nda_required: boolean;
+            /** Nda Text */
+            nda_text: string;
+            /** Notes */
+            notes: string;
+            /** Number */
+            number: string;
+            /** Opened */
+            opened: boolean;
+            /** Processes */
+            processes: string[];
+            /** Required By */
+            required_by: string | null;
+            /** Respond By */
+            respond_by: string | null;
+            /** Rfq Id */
+            rfq_id: number;
+            /** Title */
+            title: string;
+        };
+        /** FindWorkLineOut */
+        FindWorkLineOut: {
+            /** Description */
+            description: string;
+            /** Drawing Url */
+            drawing_url: string;
+            /** Has Drawing */
+            has_drawing: boolean;
+            /** Item Name */
+            item_name: string;
+            /** Material Label */
+            material_label: string;
+            /** Material Match */
+            material_match: boolean | null;
+            /** Process Match */
+            process_match: boolean | null;
+            /** Quantity */
+            quantity: number | string;
+            /** Technology Label */
+            technology_label: string;
+            /** Unit */
+            unit: string;
+        };
+        /** FindWorkOut */
+        FindWorkOut: {
+            /** Items */
+            items: components["schemas"]["FindWorkRowOut"][];
+            /** Matching */
+            matching: boolean;
+            /** Matching Plan */
+            matching_plan: string;
+            opened_this_month: components["schemas"]["LimitOut"];
+            /** Profile Ready */
+            profile_ready: boolean;
+        };
+        /** FindWorkRowOut */
+        FindWorkRowOut: {
+            buyer: components["schemas"]["BuyerOut"];
+            /** Declined */
+            declined: boolean;
+            /** Invite Id */
+            invite_id: number | null;
+            /** Invite Status */
+            invite_status: string;
+            /** Lines */
+            lines: number;
+            /** Match Score */
+            match_score: number | null;
+            /** Materials */
+            materials: string[];
+            /** Nda Required */
+            nda_required: boolean;
+            /** Number */
+            number: string;
+            /** Opened */
+            opened: boolean;
+            /** Processes */
+            processes: string[];
+            /** Required By */
+            required_by: string | null;
+            /** Respond By */
+            respond_by: string | null;
+            /** Rfq Id */
+            rfq_id: number;
+            /** Title */
+            title: string;
+        };
+        /** GstPortalPendingOut */
+        GstPortalPendingOut: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Document Id */
+            document_id: number;
+            /** Document Kind */
+            document_kind: string;
+            /** Document Number */
+            document_number: string;
+            /** Party */
+            party: string;
+            /** Value */
+            value: number | string;
+            /** Why */
+            why: string;
+        };
+        /** GstPortalRegisterOut */
+        GstPortalRegisterOut: {
+            /** Einvoicing On */
+            einvoicing_on: boolean;
+            /** Pending */
+            pending: components["schemas"]["GstPortalPendingOut"][];
+            /** Provider */
+            provider: string;
+            /** Rows */
+            rows: components["schemas"]["GstPortalRowOut"][];
+        };
+        /** GstPortalRowOut */
+        GstPortalRowOut: {
+            /**
+             * Date
+             * Format: date-time
+             */
+            date: string;
+            /** Document Id */
+            document_id: number;
+            /** Document Kind */
+            document_kind: string;
+            /** Document Number */
+            document_number: string;
+            /** Id */
+            id: number;
+            /** Kind */
+            kind: string;
+            /** Number */
+            number: string;
+            /** Party */
+            party: string;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** Valid Until */
+            valid_until: string | null;
+            /** Value */
+            value: number | string;
+        };
+        /** InspectIn */
+        InspectIn: {
+            /**
+             * Accepted
+             * @default 0
+             */
+            accepted: number | string;
+            /** Inspected On */
+            inspected_on?: string | null;
+            /**
+             * Rejected
+             * @default 0
+             */
+            rejected: number | string;
+            /**
+             * Rejected Serials
+             * @default []
+             */
+            rejected_serials: string[];
+            /**
+             * Remarks
+             * @default
+             */
+            remarks: string;
+        };
+        /** InspectionOut */
+        InspectionOut: {
+            /** Accepted */
+            accepted: number | string;
+            /**
+             * Inspected On
+             * Format: date
+             */
+            inspected_on: string;
+            /** Inspector */
+            inspector: string;
+            /** Rejected */
+            rejected: number | string;
+            /** Remarks */
+            remarks: string;
+        };
+        /** InventoryOptionsOut */
+        InventoryOptionsOut: {
+            /** Batches Available */
+            batches_available: boolean;
+            /** Gst Rates */
+            gst_rates: string[];
+            /** Kinds */
+            kinds: components["schemas"]["ChoiceOut"][];
+            /** Tracking */
+            tracking: components["schemas"]["ChoiceOut"][];
+            /** Units */
+            units: components["schemas"]["ChoiceOut"][];
         };
         /** InvitationOut */
         InvitationOut: {
@@ -828,6 +6212,1297 @@ export interface components {
              * @default []
              */
             team_ids: number[];
+        };
+        /** InvoiceActionsOut */
+        InvoiceActionsOut: {
+            /** Cancel */
+            cancel: boolean;
+            /** Edit */
+            edit: boolean;
+            /** Post */
+            post: boolean;
+        };
+        /** InvoiceIn */
+        InvoiceIn: {
+            /** Invoice Date */
+            invoice_date?: string | null;
+            /** Lines */
+            lines: components["schemas"]["InvoiceLineIn"][];
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /** Order Id */
+            order_id: number;
+        };
+        /** InvoiceLineIn */
+        InvoiceLineIn: {
+            /** Order Line Id */
+            order_line_id: number;
+            /** Quantity */
+            quantity: number | string;
+        };
+        /** InvoiceLineOut */
+        InvoiceLineOut: {
+            /** Gst Rate */
+            gst_rate: number | string;
+            /** Hsn Code */
+            hsn_code: string;
+            /** Item Code */
+            item_code: string;
+            /** Item Name */
+            item_name: string;
+            /** Order Line Id */
+            order_line_id: number;
+            /** Quantity */
+            quantity: number | string;
+            /** Rate */
+            rate: number | string;
+            /** Tax Amount */
+            tax_amount: number | string;
+            /** Taxable Value */
+            taxable_value: number | string;
+            /** Unit */
+            unit: string;
+        };
+        /** InvoiceOut */
+        InvoiceOut: {
+            actions: components["schemas"]["InvoiceActionsOut"];
+            /** Adjusted Total */
+            adjusted_total: number | string;
+            /** Cancel Reason */
+            cancel_reason: string;
+            /** Cgst */
+            cgst: number | string;
+            /** Created By */
+            created_by: string;
+            customer: components["schemas"]["PartyOut"];
+            /** Customer Po Number */
+            customer_po_number: string;
+            /** Due Date */
+            due_date: string | null;
+            /** Id */
+            id: number;
+            /** Igst */
+            igst: number | string;
+            /**
+             * Invoice Date
+             * Format: date
+             */
+            invoice_date: string;
+            /** Is Interstate */
+            is_interstate: boolean;
+            /** Lines */
+            lines: components["schemas"]["InvoiceLineOut"][];
+            /** Net Payable */
+            net_payable: number | string;
+            /** Notes */
+            notes: string;
+            /** Number */
+            number: string;
+            /** Order Id */
+            order_id: number;
+            /** Order Number */
+            order_number: string;
+            /** Outstanding */
+            outstanding: number | string;
+            /** Paid */
+            paid: number | string;
+            /** Payment Pending */
+            payment_pending: number | string;
+            /** Payment Status */
+            payment_status: string;
+            /** Payment Status Label */
+            payment_status_label: string;
+            /** Place Of Supply */
+            place_of_supply: string;
+            /** Posted By */
+            posted_by: string;
+            /** Round Off */
+            round_off: number | string;
+            seller: components["schemas"]["PartyOut"];
+            /** Sgst */
+            sgst: number | string;
+            /** Ship To */
+            ship_to: string;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** Taxable Value */
+            taxable_value: number | string;
+            /** Total */
+            total: number | string;
+        };
+        /** IrnCancelIn */
+        IrnCancelIn: {
+            /** Reason */
+            reason: string;
+            /**
+             * Remark
+             * @default
+             */
+            remark: string;
+        };
+        /** ItemIn */
+        ItemIn: {
+            /** Code */
+            code: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Gst Rate
+             * @default 18
+             */
+            gst_rate: number | string;
+            /**
+             * Hsn Code
+             * @default
+             */
+            hsn_code: string;
+            /**
+             * Inspection Required
+             * @default false
+             */
+            inspection_required: boolean;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /**
+             * Kind
+             * @default raw_material
+             */
+            kind: string;
+            /**
+             * Lead Time Days
+             * @default 0
+             */
+            lead_time_days: number;
+            /** Name */
+            name: string;
+            /** Purchase Price */
+            purchase_price?: number | string | null;
+            /** Reorder Level */
+            reorder_level?: number | string | null;
+            /** Sale Price */
+            sale_price?: number | string | null;
+            /** Shelf Life Days */
+            shelf_life_days?: number | null;
+            /**
+             * Tracking
+             * @default none
+             */
+            tracking: string;
+            /**
+             * Unit
+             * @default NOS
+             */
+            unit: string;
+        };
+        /** ItemOut */
+        ItemOut: {
+            /** Below Reorder */
+            below_reorder: boolean;
+            /** Code */
+            code: string;
+            /** Description */
+            description: string;
+            /** Gst Rate */
+            gst_rate: number | string;
+            /** Hsn Code */
+            hsn_code: string;
+            /** Id */
+            id: number;
+            /** Inspection Required */
+            inspection_required: boolean;
+            /** Is Active */
+            is_active: boolean;
+            /** Kind */
+            kind: string;
+            /** Kind Label */
+            kind_label: string;
+            /** Lead Time Days */
+            lead_time_days: number;
+            /** Name */
+            name: string;
+            /** On Hand */
+            on_hand: number | string | null;
+            /** Purchase Price */
+            purchase_price: number | string | null;
+            /** Reorder Level */
+            reorder_level: number | string | null;
+            /** Sale Price */
+            sale_price: number | string | null;
+            /** Shelf Life Days */
+            shelf_life_days: number | null;
+            /** Tracking */
+            tracking: string;
+            /** Tracks Stock */
+            tracks_stock: boolean;
+            /** Unit */
+            unit: string;
+        };
+        /** JobBillOut */
+        JobBillOut: {
+            /** Amount */
+            amount: number | string;
+            /** Bill Id */
+            bill_id: number;
+            /** Into Stock */
+            into_stock: number | string;
+            /**
+             * Invoice Date
+             * Format: date
+             */
+            invoice_date: string;
+            /** Number */
+            number: string;
+            /** Purchase Order */
+            purchase_order: string;
+            /** Supplier */
+            supplier: string;
+            /** Supplier Invoice Number */
+            supplier_invoice_number: string;
+        };
+        /** JobCancelIn */
+        JobCancelIn: {
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+        };
+        /** JobCompleteIn */
+        JobCompleteIn: {
+            /** Action Taken */
+            action_taken: string;
+            /**
+             * Cause
+             * @default
+             */
+            cause: string;
+            /**
+             * Checklist Results
+             * @default []
+             */
+            checklist_results: unknown[];
+            /** Finished At */
+            finished_at?: string | null;
+            /**
+             * Labour Cost
+             * @default 0
+             */
+            labour_cost: number | string;
+            /**
+             * Other Cost
+             * @default 0
+             */
+            other_cost: number | string;
+            /**
+             * Spares
+             * @default []
+             */
+            spares: components["schemas"]["SpareIn"][];
+            /** Started At */
+            started_at?: string | null;
+            /**
+             * Technician
+             * @default
+             */
+            technician: string;
+        };
+        /** JobCostIn */
+        JobCostIn: {
+            /** Amount */
+            amount: number | string;
+            /** Cost Date */
+            cost_date?: string | null;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Gst Amount
+             * @default 0
+             */
+            gst_amount: number | string;
+            /** Kind */
+            kind: string;
+            /** Line Id */
+            line_id?: number | null;
+            /** Non Production Hours */
+            non_production_hours?: number | string | null;
+            /** Production Hours */
+            production_hours?: number | string | null;
+            /**
+             * Reference
+             * @default
+             */
+            reference: string;
+            /** Vendor Id */
+            vendor_id?: number | null;
+            /** Weight Kg */
+            weight_kg?: number | string | null;
+        };
+        /** JobCostOut */
+        JobCostOut: {
+            /** Amount */
+            amount: number | string;
+            /**
+             * Cost Date
+             * Format: date
+             */
+            cost_date: string;
+            /** Description */
+            description: string;
+            /** Gst Amount */
+            gst_amount: number | string;
+            /** Id */
+            id: number;
+            /** Kind */
+            kind: string;
+            /** Kind Label */
+            kind_label: string;
+            /** Line Id */
+            line_id: number | null;
+            /** Non Production Hours */
+            non_production_hours: number | string | null;
+            /** Production Hours */
+            production_hours: number | string | null;
+            /** Reference */
+            reference: string;
+            /** Source */
+            source: string;
+            /** Vendor */
+            vendor: string;
+            /** Weight Kg */
+            weight_kg: number | string | null;
+        };
+        /** JobCostsByKindOut */
+        JobCostsByKindOut: {
+            /** Asset */
+            asset: number | string;
+            /** Labour */
+            labour: number | string;
+            /** Material */
+            material: number | string;
+            /** Other */
+            other: number | string;
+            /** Production */
+            production: number | string;
+            /** Vendor */
+            vendor: number | string;
+        };
+        /** JobFromSalesOrderIn */
+        JobFromSalesOrderIn: {
+            /** Sales Order Id */
+            sales_order_id: number;
+        };
+        /** JobGroupOut */
+        JobGroupOut: {
+            /** Cost */
+            cost: number | string;
+            /** Jobs */
+            jobs: number;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Margin */
+            margin: number | string;
+            /** Margin Percent */
+            margin_percent: number | string | null;
+            /** Value */
+            value: number | string;
+        };
+        /** JobIn */
+        JobIn: {
+            /** Customer Id */
+            customer_id?: number | null;
+            /**
+             * Customer Po Number
+             * @default
+             */
+            customer_po_number: string;
+            /** Due Date */
+            due_date?: string | null;
+            /**
+             * Lines
+             * @default []
+             */
+            lines: components["schemas"]["JobLineIn"][];
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /** Order Date */
+            order_date?: string | null;
+            /**
+             * Status
+             * @default
+             */
+            status: string;
+            /** Title */
+            title: string;
+        };
+        /** JobLineIn */
+        JobLineIn: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Fulfilled Quantity
+             * @default 0
+             */
+            fulfilled_quantity: number | string;
+            /** Id */
+            id?: number | null;
+            /** Item Id */
+            item_id?: number | null;
+            /** Material Kg */
+            material_kg?: number | string | null;
+            /**
+             * Quantity
+             * @default 0
+             */
+            quantity: number | string;
+            /**
+             * Unit Price
+             * @default 0
+             */
+            unit_price: number | string;
+        };
+        /** JobLineOut */
+        JobLineOut: {
+            /** Description */
+            description: string;
+            /** Fulfilled Quantity */
+            fulfilled_quantity: number | string;
+            /** Id */
+            id: number;
+            /** Item Code */
+            item_code: string;
+            /** Item Id */
+            item_id: number | null;
+            /** Material Kg */
+            material_kg: number | string | null;
+            /** Quantity */
+            quantity: number | string;
+            /** Unit Price */
+            unit_price: number | string;
+            /** Value */
+            value: number | string;
+        };
+        /** JobOut */
+        JobOut: {
+            /** Bills */
+            bills: components["schemas"]["JobBillOut"][];
+            /** Cost */
+            cost: number | string;
+            /** Costs */
+            costs: components["schemas"]["JobCostOut"][];
+            costs_by_kind: components["schemas"]["JobCostsByKindOut"];
+            /** Customer */
+            customer: string;
+            /** Customer Id */
+            customer_id: number | null;
+            /** Customer Po Number */
+            customer_po_number: string;
+            /** Delivered Value */
+            delivered_value: number | string;
+            /** Due Date */
+            due_date: string | null;
+            /** Id */
+            id: number;
+            /** Invoiced */
+            invoiced: number | string;
+            /** Lines */
+            lines: components["schemas"]["JobLineOut"][];
+            /** Margin */
+            margin: number | string;
+            /** Margin Percent */
+            margin_percent: number | string | null;
+            /** Notes */
+            notes: string;
+            /** Number */
+            number: string;
+            /**
+             * Order Date
+             * Format: date
+             */
+            order_date: string;
+            production: components["schemas"]["JobProductionOut"];
+            /** Production Hours */
+            production_hours: number | string;
+            /** Sales Order Id */
+            sales_order_id: number | null;
+            /** Sales Order Number */
+            sales_order_number: string;
+            /** Source */
+            source: string;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** Title */
+            title: string;
+            /** Value */
+            value: number | string;
+            /** Work Orders */
+            work_orders: components["schemas"]["JobWorkOrderOut"][];
+        };
+        /** JobProductionOut */
+        JobProductionOut: {
+            /** Labour */
+            labour: number | string;
+            /** Machine */
+            machine: number | string;
+            /** Machine Hours */
+            machine_hours: number | string;
+            /** Material */
+            material: number | string;
+            /** Overhead */
+            overhead: number | string;
+            /** Scrap */
+            scrap: number | string;
+            /** Total */
+            total: number | string;
+        };
+        /** JobReasonIn */
+        JobReasonIn: {
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+        };
+        /** JobReportOut */
+        JobReportOut: {
+            /** By Customer */
+            by_customer: components["schemas"]["JobGroupOut"][];
+            /** By Month */
+            by_month: components["schemas"]["JobGroupOut"][];
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Jobs */
+            jobs: components["schemas"]["JobSummaryOut"][];
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            total: components["schemas"]["JobGroupOut"];
+            /** Truncated */
+            truncated: boolean;
+        };
+        /** JobSalesOrderIn */
+        JobSalesOrderIn: {
+            /** Sales Order Id */
+            sales_order_id?: number | null;
+        };
+        /** JobStartIn */
+        JobStartIn: {
+            /** Started At */
+            started_at?: string | null;
+            /**
+             * Technician
+             * @default
+             */
+            technician: string;
+        };
+        /** JobSummaryOut */
+        JobSummaryOut: {
+            /** Cost */
+            cost: number | string;
+            /** Customer */
+            customer: string;
+            /** Customer Po Number */
+            customer_po_number: string;
+            /** Due Date */
+            due_date: string | null;
+            /** Id */
+            id: number;
+            /** Margin */
+            margin: number | string;
+            /** Margin Percent */
+            margin_percent: number | string | null;
+            /** Number */
+            number: string;
+            /**
+             * Order Date
+             * Format: date
+             */
+            order_date: string;
+            /** Sales Order Id */
+            sales_order_id: number | null;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** Title */
+            title: string;
+            /** Value */
+            value: number | string;
+        };
+        /** JobWorkChallanIn */
+        JobWorkChallanIn: {
+            /** Challan Date */
+            challan_date?: string | null;
+            /** Expected Return */
+            expected_return?: string | null;
+            /** From Warehouse Id */
+            from_warehouse_id: number;
+            /** Job Worker Id */
+            job_worker_id: number;
+            /** Lines */
+            lines: components["schemas"]["JobWorkLineIn"][];
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /** Process */
+            process: string;
+            /**
+             * Vehicle Number
+             * @default
+             */
+            vehicle_number: string;
+        };
+        /** JobWorkChallanLineOut */
+        JobWorkChallanLineOut: {
+            /** Batches */
+            batches: components["schemas"]["BatchQtyOut"][];
+            /** Id */
+            id: number;
+            /** Item Code */
+            item_code: string;
+            /** Item Id */
+            item_id: number;
+            /** Item Name */
+            item_name: string;
+            /** Pending Quantity */
+            pending_quantity: number | string;
+            /** Quantity */
+            quantity: number | string;
+            /** Rate */
+            rate: number | string;
+            /** Returned Quantity */
+            returned_quantity: number | string;
+            /** Unit */
+            unit: string;
+            /** Waste Quantity */
+            waste_quantity: number | string;
+        };
+        /** JobWorkChallanOut */
+        JobWorkChallanOut: {
+            /** Age Flag */
+            age_flag: string;
+            /** Can Change */
+            can_change: boolean;
+            /** Cancel Reason */
+            cancel_reason: string;
+            /**
+             * Challan Date
+             * Format: date
+             */
+            challan_date: string;
+            /**
+             * Due Back
+             * Format: date
+             */
+            due_back: string;
+            /** Expected Return */
+            expected_return: string | null;
+            /** From Warehouse */
+            from_warehouse: string;
+            /** Id */
+            id: number;
+            job_worker: components["schemas"]["PartyOut"];
+            /** Lines */
+            lines: components["schemas"]["JobWorkChallanLineOut"][];
+            /** Notes */
+            notes: string;
+            /** Number */
+            number: string;
+            /** Process */
+            process: string;
+            /** Receipts */
+            receipts: components["schemas"]["JobWorkReceiptOut"][];
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** Value */
+            value: number | string;
+            /** Vehicle Number */
+            vehicle_number: string;
+        };
+        /** JobWorkLineIn */
+        JobWorkLineIn: {
+            /**
+             * Batches
+             * @default []
+             */
+            batches: components["schemas"]["BatchPickIn"][];
+            /** Item Id */
+            item_id: number;
+            /** Quantity */
+            quantity: number | string;
+        };
+        /** JobWorkOrderOut */
+        JobWorkOrderOut: {
+            /** Cost */
+            cost: number | string;
+            /** Counted */
+            counted: boolean;
+            /** Good */
+            good: number | string;
+            /** Id */
+            id: number;
+            /** Item Code */
+            item_code: string;
+            /** Item Name */
+            item_name: string;
+            /** Number */
+            number: string;
+            /** Quantity */
+            quantity: number | string;
+            /** Rejected */
+            rejected: number | string;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+        };
+        /** JobWorkReceiptLineOut */
+        JobWorkReceiptLineOut: {
+            /** Input Quantity */
+            input_quantity: number | string;
+            /** Item Name */
+            item_name: string;
+            /** Output Item Name */
+            output_item_name: string;
+            /** Output Quantity */
+            output_quantity: number | string;
+            /** Rate */
+            rate: number | string;
+            /** Unit */
+            unit: string;
+            /** Waste Quantity */
+            waste_quantity: number | string;
+        };
+        /** JobWorkReceiptOut */
+        JobWorkReceiptOut: {
+            /** Id */
+            id: number;
+            /** Into Warehouse */
+            into_warehouse: string;
+            /** Job Worker Challan */
+            job_worker_challan: string;
+            /** Lines */
+            lines: components["schemas"]["JobWorkReceiptLineOut"][];
+            /** Number */
+            number: string;
+            /**
+             * Received Date
+             * Format: date
+             */
+            received_date: string;
+            /** Recorded By */
+            recorded_by: string;
+        };
+        /** JobWorkReceiveIn */
+        JobWorkReceiveIn: {
+            /** Into Warehouse Id */
+            into_warehouse_id?: number | null;
+            /**
+             * Job Worker Challan
+             * @default
+             */
+            job_worker_challan: string;
+            /** Lines */
+            lines: components["schemas"]["JobWorkReceiveLineIn"][];
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /** Received Date */
+            received_date?: string | null;
+        };
+        /** JobWorkReceiveLineIn */
+        JobWorkReceiveLineIn: {
+            /** Challan Line Id */
+            challan_line_id: number;
+            /**
+             * Charge Per Unit
+             * @default 0
+             */
+            charge_per_unit: number | string;
+            /**
+             * Input Quantity
+             * @default 0
+             */
+            input_quantity: number | string;
+            /**
+             * Output Batches
+             * @default []
+             */
+            output_batches: components["schemas"]["BatchIn"][];
+            /** Output Item Id */
+            output_item_id?: number | null;
+            /** Output Quantity */
+            output_quantity?: number | string | null;
+            /**
+             * Waste Quantity
+             * @default 0
+             */
+            waste_quantity: number | string;
+        };
+        /** JoinOut */
+        JoinOut: {
+            /** Invite Id */
+            invite_id: number;
+        };
+        /** LimitOut */
+        LimitOut: {
+            /** Limit */
+            limit: number | null;
+            /** Used */
+            used: number;
+        };
+        /** LotOut */
+        LotOut: {
+            /** Accepted Quantity */
+            accepted_quantity: number | string;
+            /** Batches */
+            batches: components["schemas"]["BatchQtyOut"][];
+            /** Can Inspect */
+            can_inspect: boolean;
+            /** Destination */
+            destination: string;
+            /** Id */
+            id: number;
+            /** Inspections */
+            inspections: components["schemas"]["InspectionOut"][];
+            /** Item Code */
+            item_code: string;
+            /** Item Id */
+            item_id: number;
+            /** Item Name */
+            item_name: string;
+            /** Number */
+            number: string;
+            /** Pending Quantity */
+            pending_quantity: number | string;
+            /** Quantity */
+            quantity: number | string;
+            /**
+             * Received On
+             * Format: date
+             */
+            received_on: string;
+            /** Reference */
+            reference: string;
+            /** Rejected Quantity */
+            rejected_quantity: number | string;
+            /** Source */
+            source: string;
+            /** Source Label */
+            source_label: string;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** Supplier */
+            supplier: string;
+            /** Tracking */
+            tracking: string;
+            /** Unit */
+            unit: string;
+        };
+        /** MachineHealthOut */
+        MachineHealthOut: {
+            /** Breakdowns */
+            breakdowns: number;
+            /** Code */
+            code: string;
+            /** Cost */
+            cost: number | string;
+            /** Down */
+            down: boolean;
+            /** Down Since */
+            down_since: string | null;
+            /** Downtime Hours */
+            downtime_hours: number | string;
+            /** Id */
+            id: number;
+            /** Mtbf Hours */
+            mtbf_hours: number | string | null;
+            /** Mttr Hours */
+            mttr_hours: number | string | null;
+            /** Name */
+            name: string;
+            /** Preventive Jobs */
+            preventive_jobs: number;
+            /** Running Hours */
+            running_hours: number | string;
+        };
+        /** MachineIn */
+        MachineIn: {
+            /** Code */
+            code: string;
+            /**
+             * Hour Rate
+             * @default 0
+             */
+            hour_rate: number | string;
+            /** Is Active */
+            is_active?: boolean | null;
+            /** Name */
+            name: string;
+        };
+        /** MachineOut */
+        MachineOut: {
+            /** Code */
+            code: string;
+            /** Hour Rate */
+            hour_rate: number | string | null;
+            /** Id */
+            id: number;
+            /** Is Active */
+            is_active: boolean;
+            /** Name */
+            name: string;
+            /** Used */
+            used: boolean;
+        };
+        /** MaintenanceJobOut */
+        MaintenanceJobOut: {
+            /** Action Taken */
+            action_taken: string;
+            /** Can Manage */
+            can_manage: boolean;
+            /** Cancel Reason */
+            cancel_reason: string;
+            /** Cause */
+            cause: string;
+            /** Checklist Results */
+            checklist_results: unknown;
+            /** Down For Hours */
+            down_for_hours: number | string | null;
+            /** Downtime Hours */
+            downtime_hours: number | string;
+            /** Finished At */
+            finished_at: string | null;
+            /** Id */
+            id: number;
+            /** Kind */
+            kind: string;
+            /** Kind Label */
+            kind_label: string;
+            /** Labour Cost */
+            labour_cost: number | string;
+            /** Machine */
+            machine: string;
+            /** Machine Id */
+            machine_id: number;
+            /** Number */
+            number: string;
+            /** Other Cost */
+            other_cost: number | string;
+            /** Plan Id */
+            plan_id: number | null;
+            /** Problem */
+            problem: string;
+            /**
+             * Reported At
+             * Format: date-time
+             */
+            reported_at: string;
+            /** Reported By */
+            reported_by: string;
+            /** Spares */
+            spares: components["schemas"]["SpareUseOut"][];
+            /** Spares Cost */
+            spares_cost: number | string;
+            /** Started At */
+            started_at: string | null;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** Technician */
+            technician: string;
+            /** Total Cost */
+            total_cost: number | string;
+        };
+        /** MaintenancePlanIn */
+        MaintenancePlanIn: {
+            /**
+             * Checklist
+             * @default
+             */
+            checklist: string;
+            /** Interval Days */
+            interval_days?: number | null;
+            /** Interval Hours */
+            interval_hours?: number | string | null;
+            /** Is Active */
+            is_active?: boolean | null;
+            /** Last Done On */
+            last_done_on?: string | null;
+            /** Machine Id */
+            machine_id: number;
+            /** Name */
+            name: string;
+        };
+        /** MaintenancePlanOut */
+        MaintenancePlanOut: {
+            /** Checklist */
+            checklist: string;
+            /** Days Left */
+            days_left: number | null;
+            /** Due On */
+            due_on: string | null;
+            /** Hours Left */
+            hours_left: number | string | null;
+            /** Id */
+            id: number;
+            /** Interval Days */
+            interval_days: number | null;
+            /** Interval Hours */
+            interval_hours: number | string | null;
+            /** Is Active */
+            is_active: boolean;
+            /** Last Done On */
+            last_done_on: string | null;
+            /** Machine */
+            machine: string;
+            /** Machine Id */
+            machine_id: number;
+            /** Name */
+            name: string;
+            /** Open Job Id */
+            open_job_id: number | null;
+            /** Running Hours */
+            running_hours: number | string;
+            /** State */
+            state: string;
+        };
+        /** MarketplaceProfileIn */
+        MarketplaceProfileIn: {
+            /**
+             * About
+             * @default
+             */
+            about: string;
+            /**
+             * Annual Turnover
+             * @default
+             */
+            annual_turnover: string;
+            /**
+             * Capabilities
+             * @default []
+             */
+            capabilities: string[];
+            /**
+             * Capacity
+             * @default
+             */
+            capacity: string;
+            /**
+             * Contact Email
+             * @default
+             */
+            contact_email: string;
+            /**
+             * Contact Name
+             * @default
+             */
+            contact_name: string;
+            /**
+             * Contact Phone
+             * @default
+             */
+            contact_phone: string;
+            /**
+             * Contact Role
+             * @default
+             */
+            contact_role: string;
+            /**
+             * Employees
+             * @default
+             */
+            employees: string;
+            /**
+             * Listed
+             * @default true
+             */
+            listed: boolean;
+            /**
+             * Materials
+             * @default []
+             */
+            materials: string[];
+            /** Minimum Order Quantity */
+            minimum_order_quantity?: number | null;
+            /**
+             * Public Page
+             * @default false
+             */
+            public_page: boolean;
+            /** Typical Lead Time Days */
+            typical_lead_time_days?: number | null;
+            /**
+             * Website
+             * @default
+             */
+            website: string;
+            /** Year Founded */
+            year_founded?: number | null;
+        };
+        /** MarketplaceProfileOut */
+        MarketplaceProfileOut: {
+            /**
+             * About
+             * @default
+             */
+            about: string;
+            /**
+             * Annual Turnover
+             * @default
+             */
+            annual_turnover: string;
+            /** Can Edit */
+            can_edit: boolean;
+            /**
+             * Capabilities
+             * @default []
+             */
+            capabilities: string[];
+            /** Capability Options */
+            capability_options: components["schemas"]["OptionOut"][];
+            /**
+             * Capacity
+             * @default
+             */
+            capacity: string;
+            /** Certifications */
+            certifications: components["schemas"]["CertificationOut"][];
+            /**
+             * Contact Email
+             * @default
+             */
+            contact_email: string;
+            /**
+             * Contact Name
+             * @default
+             */
+            contact_name: string;
+            /**
+             * Contact Phone
+             * @default
+             */
+            contact_phone: string;
+            /**
+             * Contact Role
+             * @default
+             */
+            contact_role: string;
+            /** Employee Bands */
+            employee_bands: string[];
+            /**
+             * Employees
+             * @default
+             */
+            employees: string;
+            /**
+             * Listed
+             * @default true
+             */
+            listed: boolean;
+            /** Material Options */
+            material_options: components["schemas"]["OptionOut"][];
+            /**
+             * Materials
+             * @default []
+             */
+            materials: string[];
+            /** Minimum Order Quantity */
+            minimum_order_quantity?: number | null;
+            /** Missing */
+            missing: string[];
+            /** Photos */
+            photos: components["schemas"]["PhotoOut"][];
+            /**
+             * Public Page
+             * @default false
+             */
+            public_page: boolean;
+            /** Public Url */
+            public_url: string;
+            /** Rating */
+            rating: number | null;
+            /** Ratings */
+            ratings: number;
+            /** Recent Ratings */
+            recent_ratings: components["schemas"]["RatingRowOut"][];
+            /** Typical Lead Time Days */
+            typical_lead_time_days?: number | null;
+            /**
+             * Website
+             * @default
+             */
+            website: string;
+            /** Year Founded */
+            year_founded?: number | null;
+        };
+        /** MarketplaceUsageOut */
+        MarketplaceUsageOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Left */
+            left: number | null;
+            /** Limit */
+            limit: number | null;
+            /** Used */
+            used: number;
+        };
+        /** MaterialOut */
+        MaterialOut: {
+            /** Item Code */
+            item_code: string;
+            /** Item Name */
+            item_name: string;
+            /** On Hand */
+            on_hand: number | string;
+            /** Planned */
+            planned: number | string;
+            /** Short */
+            short: number | string;
+            /** Unit */
+            unit: string;
+            /** Used */
+            used: number | string;
         };
         /** MeIn */
         MeIn: {
@@ -890,16 +7565,832 @@ export interface components {
             /** Role Type */
             role_type: string;
         };
+        /** MessageOut */
+        MessageOut: {
+            /** Attachment Name */
+            attachment_name: string;
+            /** Attachment Url */
+            attachment_url: string;
+            /** Body */
+            body: string;
+            /** Company Name */
+            company_name: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: number;
+            /** Mine */
+            mine: boolean;
+            /** Sender Name */
+            sender_name: string;
+        };
+        /** MonthOut */
+        MonthOut: {
+            /** Balance */
+            balance: number | string;
+            /** Deducted */
+            deducted: number | string;
+            /** Deposited */
+            deposited: number | string;
+            /**
+             * Due Date
+             * Format: date
+             */
+            due_date: string;
+            /** Interest If Paid Today */
+            interest_if_paid_today: number | string;
+            /**
+             * Month
+             * Format: date
+             */
+            month: string;
+            /** Overdue */
+            overdue: boolean;
+            /** Section */
+            section: string;
+            /** Section Label */
+            section_label: string;
+        };
+        /** MrpBuyIn */
+        MrpBuyIn: {
+            /** Expected Date */
+            expected_date?: string | null;
+            /** Lines */
+            lines: components["schemas"]["MrpBuyLineIn"][];
+            /** Supplier Id */
+            supplier_id: number;
+            /** Warehouse Id */
+            warehouse_id?: number | null;
+        };
+        /** MrpBuyLineIn */
+        MrpBuyLineIn: {
+            /** Item Id */
+            item_id: number;
+            /** Quantity */
+            quantity: number | string;
+        };
+        /** MrpCreatedOut */
+        MrpCreatedOut: {
+            /** Id */
+            id: number;
+            /** Number */
+            number: string;
+        };
+        /** MrpItemOut */
+        MrpItemOut: {
+            /** Action */
+            action: string;
+            /** Demand */
+            demand: number | string;
+            /** Item Code */
+            item_code: string;
+            /** Item Id */
+            item_id: number;
+            /** Item Name */
+            item_name: string;
+            /** On Hand */
+            on_hand: number | string;
+            /** Planned */
+            planned: number | string;
+            /** Reorder Level */
+            reorder_level: number | string;
+            /** Supply */
+            supply: number | string;
+            /** Unit */
+            unit: string;
+        };
+        /** MrpMakeIn */
+        MrpMakeIn: {
+            /** Due Date */
+            due_date?: string | null;
+            /** Item Id */
+            item_id: number;
+            /** Quantity */
+            quantity: number | string;
+            /** Warehouse Id */
+            warehouse_id?: number | null;
+        };
+        /** MrpOut */
+        MrpOut: {
+            /** Items */
+            items: components["schemas"]["MrpItemOut"][];
+            /** Suggestions */
+            suggestions: components["schemas"]["MrpSuggestionOut"][];
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+        };
+        /** MrpSuggestionOut */
+        MrpSuggestionOut: {
+            /** Action */
+            action: string;
+            /** Item Code */
+            item_code: string;
+            /** Item Id */
+            item_id: number;
+            /** Item Name */
+            item_name: string;
+            /** Late */
+            late: boolean;
+            /** Lead Time Days */
+            lead_time_days: number;
+            /**
+             * Need By
+             * Format: date
+             */
+            need_by: string;
+            /**
+             * Order By
+             * Format: date
+             */
+            order_by: string;
+            /** Quantity */
+            quantity: number | string;
+            /** Reason */
+            reason: string;
+            supplier: components["schemas"]["PartyOut"] | null;
+            /** Unit */
+            unit: string;
+        };
+        /** MsmeBillOut */
+        MsmeBillOut: {
+            /** Category */
+            category: string;
+            /** Days Overdue */
+            days_overdue: number;
+            /** Disallowed Expense */
+            disallowed_expense: number | string;
+            /** Effect */
+            effect: string;
+            /** Id */
+            id: number;
+            /** Interest */
+            interest: number | string;
+            /**
+             * Invoice Date
+             * Format: date
+             */
+            invoice_date: string;
+            /**
+             * Msme Due Date
+             * Format: date
+             */
+            msme_due_date: string;
+            /** Number */
+            number: string;
+            /** Paid Late */
+            paid_late: number | string;
+            /** Paid On Time */
+            paid_on_time: number | string;
+            /** Payable */
+            payable: number | string;
+            supplier: components["schemas"]["PartyOut"];
+            /** Supplier Invoice Number */
+            supplier_invoice_number: string;
+            /** Unpaid */
+            unpaid: number | string;
+        };
+        /** MsmeDueOut */
+        MsmeDueOut: {
+            /** Days Left */
+            days_left: number;
+            /** Id */
+            id: number;
+            /**
+             * Msme Due Date
+             * Format: date
+             */
+            msme_due_date: string;
+            /** Number */
+            number: string;
+            /** Outstanding */
+            outstanding: number | string;
+            supplier: components["schemas"]["PartyOut"];
+        };
+        /** MsmeOut */
+        MsmeOut: {
+            /** Bank Rate */
+            bank_rate: number | string;
+            /** Bills */
+            bills: components["schemas"]["MsmeBillOut"][];
+            /** Due Soon */
+            due_soon: components["schemas"]["MsmeDueOut"][];
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Fy */
+            fy: string;
+            /** Fy Options */
+            fy_options: string[];
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            summary: components["schemas"]["MsmeSummaryOut"];
+        };
+        /** MsmeSummaryOut */
+        MsmeSummaryOut: {
+            /** Disallowed Expense */
+            disallowed_expense: number | string;
+            /** Interest */
+            interest: number | string;
+            /** Open */
+            open: number | string;
+            /** Overdue */
+            overdue: number | string;
+            /** Paid Late */
+            paid_late: number | string;
+            /** Paid On Time */
+            paid_on_time: number | string;
+            /** Payable */
+            payable: number | string;
+            /** Unpaid */
+            unpaid: number | string;
+        };
+        /** NoteActionsOut */
+        NoteActionsOut: {
+            /** Cancel */
+            cancel: boolean;
+            /** Edit */
+            edit: boolean;
+            /** Post */
+            post: boolean;
+        };
+        /** NoteIn */
+        NoteIn: {
+            /** Document Id */
+            document_id: number;
+            /** Kind */
+            kind: string;
+            /** Lines */
+            lines: components["schemas"]["NoteLineIn"][];
+            /** Note Date */
+            note_date?: string | null;
+            /**
+             * Party Note Number
+             * @default
+             */
+            party_note_number: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Remarks
+             * @default
+             */
+            remarks: string;
+            /** Side */
+            side: string;
+            /** Warehouse Id */
+            warehouse_id?: number | null;
+        };
+        /** NoteLineIn */
+        NoteLineIn: {
+            /** Line Id */
+            line_id: number;
+            /**
+             * Quantity
+             * @default 0
+             */
+            quantity: number | string;
+            /**
+             * Taxable Value
+             * @default 0
+             */
+            taxable_value: number | string;
+        };
+        /** NoteLineOut */
+        NoteLineOut: {
+            /** Gst Rate */
+            gst_rate: number | string;
+            /** Hsn Code */
+            hsn_code: string;
+            /** Item Code */
+            item_code: string;
+            /** Item Name */
+            item_name: string;
+            /** Quantity */
+            quantity: number | string;
+            /** Rate */
+            rate: number | string;
+            /** Tax Amount */
+            tax_amount: number | string;
+            /** Taxable Value */
+            taxable_value: number | string;
+            /** Unit */
+            unit: string;
+        };
+        /** NoteOut */
+        NoteOut: {
+            actions: components["schemas"]["NoteActionsOut"];
+            /** Cancel Reason */
+            cancel_reason: string;
+            /** Cgst */
+            cgst: number | string;
+            /** Created By */
+            created_by: string;
+            /**
+             * Document Date
+             * Format: date
+             */
+            document_date: string;
+            /** Document Id */
+            document_id: number;
+            /** Document Number */
+            document_number: string;
+            /** Id */
+            id: number;
+            /** Igst */
+            igst: number | string;
+            /** Is Interstate */
+            is_interstate: boolean;
+            /** Kind */
+            kind: string;
+            /** Kind Label */
+            kind_label: string;
+            /** Lines */
+            lines: components["schemas"]["NoteLineOut"][];
+            /**
+             * Note Date
+             * Format: date
+             */
+            note_date: string;
+            /** Number */
+            number: string;
+            party: components["schemas"]["PartyOut"];
+            /** Party Note Number */
+            party_note_number: string;
+            /** Place Of Supply */
+            place_of_supply: string;
+            /** Posted By */
+            posted_by: string;
+            /** Reason */
+            reason: string;
+            /** Reason Label */
+            reason_label: string;
+            /** Remarks */
+            remarks: string;
+            /** Round Off */
+            round_off: number | string;
+            /** Sgst */
+            sgst: number | string;
+            /** Side */
+            side: string;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** Taxable Value */
+            taxable_value: number | string;
+            /** Total */
+            total: number | string;
+            /** Warehouse */
+            warehouse: string;
+        };
+        /** NoteRoomOut */
+        NoteRoomOut: {
+            /** Credit Deadline */
+            credit_deadline: string | null;
+            /** Credit Reasons */
+            credit_reasons: components["schemas"]["ChoiceOut"][];
+            /** Debit Reasons */
+            debit_reasons: components["schemas"]["ChoiceOut"][];
+            /**
+             * Document Date
+             * Format: date
+             */
+            document_date: string;
+            /** Document Id */
+            document_id: number;
+            /** Document Number */
+            document_number: string;
+            /** Is Interstate */
+            is_interstate: boolean;
+            /** Lines */
+            lines: components["schemas"]["RoomLineOut"][];
+            party: components["schemas"]["PartyOut"];
+        };
+        /** NotificationOut */
+        NotificationOut: {
+            /** Body */
+            body: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: number;
+            /** Kind */
+            kind: string;
+            /** Link */
+            link: string;
+            /** Read */
+            read: boolean;
+            /** Title */
+            title: string;
+        };
+        /** NotificationsOut */
+        NotificationsOut: {
+            /** Items */
+            items: components["schemas"]["NotificationOut"][];
+            /** Unread */
+            unread: number;
+            /** Unread Messages */
+            unread_messages: number;
+        };
+        /** NotificationsReadIn */
+        NotificationsReadIn: {
+            /**
+             * All
+             * @default false
+             */
+            all: boolean;
+            /**
+             * Ids
+             * @default []
+             */
+            ids: number[];
+        };
+        /** OpenDocumentOut */
+        OpenDocumentOut: {
+            /** Available */
+            available: number | string;
+            /** Bucket */
+            bucket: string;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Due Date */
+            due_date: string | null;
+            /** Id */
+            id: number;
+            /** Msme */
+            msme: boolean;
+            /** Msme Due Date */
+            msme_due_date: string | null;
+            /** Number */
+            number: string;
+            /** Order Number */
+            order_number: string;
+            /** Our Number */
+            our_number: string;
+            /** Outstanding */
+            outstanding: number | string;
+            /** Paid */
+            paid: number | string;
+            party: components["schemas"]["PartyOut"];
+            /** Pending */
+            pending: number | string;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** Total */
+            total: number | string;
+        };
+        /** OpeningIn */
+        OpeningIn: {
+            /**
+             * Batch Number
+             * @default
+             */
+            batch_number: string;
+            /** Entry Date */
+            entry_date?: string | null;
+            /** Expires On */
+            expires_on?: string | null;
+            /** Item Id */
+            item_id: number;
+            /** Manufactured On */
+            manufactured_on?: string | null;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** Quantity */
+            quantity: number | string;
+            /**
+             * Rate
+             * @default 0
+             */
+            rate: number | string;
+            /**
+             * Serials
+             * @default []
+             */
+            serials: string[];
+            /**
+             * Supplier Batch
+             * @default
+             */
+            supplier_batch: string;
+            /** Warehouse Id */
+            warehouse_id: number;
+        };
+        /** OpeningOut */
+        OpeningOut: {
+            /** Batch Number */
+            batch_number: string;
+            /**
+             * Entry Date
+             * Format: date
+             */
+            entry_date: string;
+            /** Expires On */
+            expires_on: string | null;
+            /** Id */
+            id: number;
+            /** Item Code */
+            item_code: string;
+            /** Item Id */
+            item_id: number;
+            /** Item Name */
+            item_name: string;
+            /** Note */
+            note: string;
+            /** Quantity */
+            quantity: number | string;
+            /** Rate */
+            rate: number | string;
+            /** Unit */
+            unit: string;
+            /** Value */
+            value: number | string;
+            /** Warehouse Id */
+            warehouse_id: number;
+            /** Warehouse Name */
+            warehouse_name: string;
+        };
+        /** OptionOut */
+        OptionOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+        };
+        /** OrderActionsOut */
+        OrderActionsOut: {
+            /** Approve */
+            approve: boolean;
+            /** Bill */
+            bill: boolean;
+            /** Cancel */
+            cancel: boolean;
+            /** Close */
+            close: boolean;
+            /** Edit */
+            edit: boolean;
+            /** Receive */
+            receive: boolean;
+            /** Submit */
+            submit: boolean;
+        };
+        /** OrderIn */
+        OrderIn: {
+            /** Expected Date */
+            expected_date?: string | null;
+            /** Job Id */
+            job_id?: number | null;
+            /** Lines */
+            lines: components["schemas"]["OrderLineIn"][];
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /** Order Date */
+            order_date?: string | null;
+            /** Payment Terms Days */
+            payment_terms_days?: number | null;
+            /** Ship To Id */
+            ship_to_id: number;
+            /** Supplier Id */
+            supplier_id: number;
+            /**
+             * Supplier Reference
+             * @default
+             */
+            supplier_reference: string;
+        };
+        /** OrderLineIn */
+        OrderLineIn: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Gst Rate */
+            gst_rate?: number | string | null;
+            /** Item Id */
+            item_id: number;
+            /** Quantity */
+            quantity: number | string;
+            /** Rate */
+            rate?: number | string | null;
+        };
+        /** OrderLineOut */
+        OrderLineOut: {
+            /** Billable Quantity */
+            billable_quantity: number | string;
+            /** Billed Quantity */
+            billed_quantity: number | string;
+            /** Description */
+            description: string;
+            /** Gst Rate */
+            gst_rate: number | string;
+            /** Id */
+            id: number;
+            /** Item Code */
+            item_code: string;
+            /** Item Id */
+            item_id: number;
+            /** Item Name */
+            item_name: string;
+            /** Quantity */
+            quantity: number | string;
+            /** Rate */
+            rate: number | string;
+            /** Received Quantity */
+            received_quantity: number | string;
+            /** Tax Amount */
+            tax_amount: number | string;
+            /** Taxable Value */
+            taxable_value: number | string;
+            /** Unit */
+            unit: string;
+        };
+        /** OrderOut */
+        OrderOut: {
+            actions: components["schemas"]["OrderActionsOut"];
+            /** Approved By */
+            approved_by: string;
+            /** Bills */
+            bills: components["schemas"]["DocRefOut"][];
+            /** Cgst */
+            cgst: number | string;
+            /** Created By */
+            created_by: string;
+            /** Decline Reason */
+            decline_reason: string;
+            /** Expected Date */
+            expected_date: string | null;
+            /** Id */
+            id: number;
+            /** Igst */
+            igst: number | string;
+            /** Is Interstate */
+            is_interstate: boolean;
+            /** Issued At */
+            issued_at: string | null;
+            /** Job Id */
+            job_id: number | null;
+            /** Job Number */
+            job_number: string;
+            /** Lines */
+            lines: components["schemas"]["OrderLineOut"][];
+            /** Notes */
+            notes: string;
+            /** Number */
+            number: string;
+            /**
+             * Order Date
+             * Format: date
+             */
+            order_date: string;
+            /** Payment Terms Days */
+            payment_terms_days: number | null;
+            /** Place Of Supply */
+            place_of_supply: string;
+            /** Receipts */
+            receipts: components["schemas"]["DocRefOut"][];
+            /** Rejection Reason */
+            rejection_reason: string;
+            /** Round Off */
+            round_off: number | string;
+            /** Sgst */
+            sgst: number | string;
+            /** Ship To */
+            ship_to: string;
+            /** Ship To Id */
+            ship_to_id: number;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** Submit Needs Approval */
+            submit_needs_approval: boolean;
+            supplier: components["schemas"]["PartyOut"];
+            /** Supplier Dispatches */
+            supplier_dispatches: components["schemas"]["DocRefOut"][];
+            /** Supplier Invoices */
+            supplier_invoices: components["schemas"]["DocRefOut"][];
+            /** Supplier On Network */
+            supplier_on_network: boolean;
+            /** Supplier Reference */
+            supplier_reference: string;
+            /** Supplier Response */
+            supplier_response: string;
+            /** Supplier Response Label */
+            supplier_response_label: string;
+            /** Taxable Value */
+            taxable_value: number | string;
+            /** Total */
+            total: number | string;
+        };
+        /** OrderSummaryOut */
+        OrderSummaryOut: {
+            /** Cgst */
+            cgst: number | string;
+            /** Expected Date */
+            expected_date: string | null;
+            /** Id */
+            id: number;
+            /** Igst */
+            igst: number | string;
+            /** Is Interstate */
+            is_interstate: boolean;
+            /** Number */
+            number: string;
+            /**
+             * Order Date
+             * Format: date
+             */
+            order_date: string;
+            /** Place Of Supply */
+            place_of_supply: string;
+            /** Round Off */
+            round_off: number | string;
+            /** Sgst */
+            sgst: number | string;
+            /** Ship To */
+            ship_to: string;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            supplier: components["schemas"]["PartyOut"];
+            /** Supplier On Network */
+            supplier_on_network: boolean;
+            /** Supplier Response */
+            supplier_response: string;
+            /** Supplier Response Label */
+            supplier_response_label: string;
+            /** Taxable Value */
+            taxable_value: number | string;
+            /** Total */
+            total: number | string;
+        };
         /** OrganizationIn */
         OrganizationIn: {
             /** Buying Enabled */
             buying_enabled?: boolean | null;
+            /** Einvoice Applicable */
+            einvoice_applicable?: boolean | null;
             /** Findable */
             findable?: boolean | null;
             /** Name */
             name?: string | null;
             /** Selling Enabled */
             selling_enabled?: boolean | null;
+            /** Tan */
+            tan?: string | null;
+            /** Tds 194Q */
+            tds_194q?: boolean | null;
+        };
+        /** OurBankAccountOut */
+        OurBankAccountOut: {
+            /** Id */
+            id: number;
+            /** Is Default */
+            is_default: boolean;
+            /** Label */
+            label: string;
+        };
+        /** OutstandingOut */
+        OutstandingOut: {
+            /** Buckets */
+            buckets: components["schemas"]["BucketOut"][];
+            /** Direction */
+            direction: string;
+            /** Documents */
+            documents: components["schemas"]["OpenDocumentOut"][];
+            /** Overdue */
+            overdue: number | string;
+            /** Parties */
+            parties: components["schemas"]["PartyBalanceOut"][];
+            /** Total */
+            total: number | string;
         };
         /** PartnerCompanyOut */
         PartnerCompanyOut: {
@@ -937,6 +8428,12 @@ export interface components {
             editable_terms: string[];
             /** Id */
             id: number;
+            /** Msme Activity */
+            msme_activity: string;
+            /** Msme Category */
+            msme_category: string;
+            /** Msme Covered */
+            msme_covered: boolean;
             partner: components["schemas"]["PartnerCompanyOut"];
             /** Payment Terms Days */
             payment_terms_days: number | null;
@@ -944,10 +8441,162 @@ export interface components {
             relation: string;
             /** Status */
             status: string;
+            /** Tds Section */
+            tds_section: string;
+            /** Udyam Number */
+            udyam_number: string;
             /** Vendor Code */
             vendor_code: string;
             /** Waiting On */
             waiting_on: string | null;
+        };
+        /** PartyBalanceOut */
+        PartyBalanceOut: {
+            /** Advance */
+            advance: number | string;
+            /** Current */
+            current: number | string;
+            /** D1 30 */
+            d1_30: number | string;
+            /** D31 60 */
+            d31_60: number | string;
+            /** D61 90 */
+            d61_90: number | string;
+            /** D90 Plus */
+            d90_plus: number | string;
+            /** Documents */
+            documents: number;
+            /** Outstanding */
+            outstanding: number | string;
+            /** Overdue */
+            overdue: number | string;
+            party: components["schemas"]["PartyOut"];
+        };
+        /** PartyOut */
+        PartyOut: {
+            /** Gstin */
+            gstin: string;
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** State */
+            state: string;
+        };
+        /** PartyPaymentActionsOut */
+        PartyPaymentActionsOut: {
+            /** Approve */
+            approve: boolean;
+            /** Cancel */
+            cancel: boolean;
+        };
+        /** PartyPaymentIn */
+        PartyPaymentIn: {
+            /**
+             * Allocations
+             * @default []
+             */
+            allocations: components["schemas"]["PaymentAllocationIn"][];
+            /** Amount */
+            amount: number | string;
+            /** Bank Account Id */
+            bank_account_id?: number | null;
+            /** Direction */
+            direction: string;
+            /**
+             * Mode
+             * @default bank
+             */
+            mode: string;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /** Party Id */
+            party_id: number;
+            /** Payment Date */
+            payment_date?: string | null;
+            /**
+             * Reference
+             * @default
+             */
+            reference: string;
+        };
+        /** PartyPaymentOut */
+        PartyPaymentOut: {
+            actions: components["schemas"]["PartyPaymentActionsOut"];
+            /** Allocations */
+            allocations: components["schemas"]["PaymentAllocationOut"][];
+            /** Amount */
+            amount: number | string;
+            /** Approved By */
+            approved_by: string;
+            /** Bank Account */
+            bank_account: string;
+            /** Cancel Reason */
+            cancel_reason: string;
+            /** Created By */
+            created_by: string;
+            /** Direction */
+            direction: string;
+            /** Direction Label */
+            direction_label: string;
+            /** Id */
+            id: number;
+            /** Mode */
+            mode: string;
+            /** Mode Label */
+            mode_label: string;
+            /** Notes */
+            notes: string;
+            /** Number */
+            number: string;
+            party: components["schemas"]["PartyOut"];
+            /**
+             * Payment Date
+             * Format: date
+             */
+            payment_date: string;
+            /** Reference */
+            reference: string;
+            /** Rejection Reason */
+            rejection_reason: string;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** Unallocated */
+            unallocated: number | string;
+            /** Warnings */
+            warnings: string[];
+        };
+        /** PaymentAllocationIn */
+        PaymentAllocationIn: {
+            /** Amount */
+            amount: number | string;
+            /** Document Id */
+            document_id: number;
+        };
+        /** PaymentAllocationOut */
+        PaymentAllocationOut: {
+            /** Amount */
+            amount: number | string;
+            /** Document Id */
+            document_id: number;
+            /** Number */
+            number: string;
+        };
+        /** PaymentOptionsOut */
+        PaymentOptionsOut: {
+            /** Bank Accounts */
+            bank_accounts: components["schemas"]["OurBankAccountOut"][];
+            /** Modes */
+            modes: components["schemas"]["ChoiceOut"][];
+            /** Needs Approval */
+            needs_approval: boolean;
+            /** Parties */
+            parties: components["schemas"]["PartyOut"][];
         };
         /** PaymentOut */
         PaymentOut: {
@@ -989,6 +8638,19 @@ export interface components {
             members: components["schemas"]["MemberOut"][];
             seats: components["schemas"]["SeatsOut"];
         };
+        /** Period */
+        Period: {
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+        };
         /** PermissionOut */
         PermissionOut: {
             /** Code */
@@ -1015,6 +8677,15 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** PhotoOut */
+        PhotoOut: {
+            /** Caption */
+            caption: string;
+            /** Id */
+            id: number;
+            /** Url */
+            url: string;
+        };
         /** PlanChoiceOut */
         PlanChoiceOut: {
             /** Action */
@@ -1027,6 +8698,8 @@ export interface components {
             label: string;
             /** Light Users */
             light_users: number | null;
+            /** Marketplace Label */
+            marketplace_label: string;
             /** Message */
             message: string;
             /** Monthly */
@@ -1042,6 +8715,23 @@ export interface components {
         PlanIn: {
             /** Plan */
             plan: string;
+        };
+        /** PlanLineOut */
+        PlanLineOut: {
+            /** Item Code */
+            item_code: string;
+            /** Item Id */
+            item_id: number;
+            /** Item Name */
+            item_name: string;
+            /** On Hand */
+            on_hand: number | string;
+            /** Planned */
+            planned: number | string;
+            /** Short */
+            short: number | string;
+            /** Unit */
+            unit: string;
         };
         /** PlanOut */
         PlanOut: {
@@ -1065,6 +8755,1032 @@ export interface components {
             users: number | null;
             /** Warehouses */
             warehouses: number | null;
+        };
+        /** ProgressOut */
+        ProgressOut: {
+            /** Available */
+            available: boolean;
+            /** Can Post */
+            can_post: boolean;
+            /**
+             * Can Rate
+             * @default false
+             */
+            can_rate: boolean;
+            rating?: components["schemas"]["RatingOut"] | null;
+            /** Shipments */
+            shipments: components["schemas"]["ShipmentOut"][];
+            /** Stage */
+            stage: string;
+            /** Stage Label */
+            stage_label: string;
+            /** Stages */
+            stages: components["schemas"]["StageOut"][];
+            /** Updates */
+            updates: components["schemas"]["UpdateOut"][];
+        };
+        /** QuotationIn */
+        QuotationIn: {
+            /** Customer Id */
+            customer_id: number;
+            /** Delivery Days */
+            delivery_days?: number | null;
+            /** Dispatch From Id */
+            dispatch_from_id: number;
+            /**
+             * Enquiry Reference
+             * @default
+             */
+            enquiry_reference: string;
+            /** Lines */
+            lines: components["schemas"]["QuoteLineIn"][];
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /** Payment Terms Days */
+            payment_terms_days?: number | null;
+            /** Quote Date */
+            quote_date?: string | null;
+            /**
+             * Terms
+             * @default
+             */
+            terms: string;
+            /** Valid Until */
+            valid_until?: string | null;
+        };
+        /** QuotationOut */
+        QuotationOut: {
+            actions: components["schemas"]["QuoteActionsOut"];
+            customer: components["schemas"]["PartyOut"];
+            /** Delivery Days */
+            delivery_days: number | null;
+            /** Dispatch From */
+            dispatch_from: string;
+            /** Dispatch From Id */
+            dispatch_from_id: number;
+            /** Enquiry Reference */
+            enquiry_reference: string;
+            /** Expired */
+            expired: boolean;
+            /** Id */
+            id: number;
+            /** Lines */
+            lines: components["schemas"]["QuoteLineOut"][];
+            /** Notes */
+            notes: string;
+            /** Number */
+            number: string;
+            /** Payment Terms Days */
+            payment_terms_days: number | null;
+            /** Prepared By */
+            prepared_by: string;
+            /** Purchase Order Id */
+            purchase_order_id: number | null;
+            /** Purchase Order Number */
+            purchase_order_number: string;
+            /**
+             * Quote Date
+             * Format: date
+             */
+            quote_date: string;
+            /** Responded By */
+            responded_by: string;
+            /** Response Note */
+            response_note: string;
+            /** Revision */
+            revision: number;
+            /** Revisions */
+            revisions: components["schemas"]["QuoteRevisionOut"][];
+            /** Sales Order Id */
+            sales_order_id: number | null;
+            /** Sales Order Number */
+            sales_order_number: string;
+            seller: components["schemas"]["PartyOut"];
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** Terms */
+            terms: string;
+            totals: components["schemas"]["TotalsOut"];
+            /**
+             * Valid Until
+             * Format: date
+             */
+            valid_until: string;
+        };
+        /** QuoteActionsOut */
+        QuoteActionsOut: {
+            /** Cancel */
+            cancel: boolean;
+            /** Convert */
+            convert: boolean;
+            /** Edit */
+            edit: boolean;
+            /** Raise Po */
+            raise_po: boolean;
+            /** Record Response */
+            record_response: boolean;
+            /** Respond */
+            respond: boolean;
+            /** Revise */
+            revise: boolean;
+            /** Send */
+            send: boolean;
+        };
+        /** QuoteLineIn */
+        QuoteLineIn: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Gst Rate */
+            gst_rate?: number | string | null;
+            /** Item Id */
+            item_id: number;
+            /** Quantity */
+            quantity: number | string;
+            /** Rate */
+            rate?: number | string | null;
+        };
+        /** QuoteLineOut */
+        QuoteLineOut: {
+            /** Description */
+            description: string;
+            /** Gst Rate */
+            gst_rate: number | string;
+            /** Hsn Code */
+            hsn_code: string;
+            /** Id */
+            id: number;
+            /** Item Code */
+            item_code: string;
+            /** Item Id */
+            item_id: number;
+            /** Item Name */
+            item_name: string;
+            /** Quantity */
+            quantity: number | string;
+            /** Rate */
+            rate: number | string;
+            /** Tax Amount */
+            tax_amount: number | string;
+            /** Taxable Value */
+            taxable_value: number | string;
+            /** Unit */
+            unit: string;
+        };
+        /** QuoteListOut */
+        QuoteListOut: {
+            /** Id */
+            id: number;
+            /** Number */
+            number: string;
+            party: components["schemas"]["PartyOut"];
+            /**
+             * Quote Date
+             * Format: date
+             */
+            quote_date: string;
+            /** Sales Order Number */
+            sales_order_number: string;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** Total */
+            total: number | string;
+            /**
+             * Valid Until
+             * Format: date
+             */
+            valid_until: string;
+        };
+        /** QuotePoIn */
+        QuotePoIn: {
+            /** Lines */
+            lines: components["schemas"]["QuotePoLineIn"][];
+            /** Ship To Id */
+            ship_to_id: number;
+        };
+        /** QuotePoLineIn */
+        QuotePoLineIn: {
+            /** Item Id */
+            item_id: number;
+            /** Quotation Line Id */
+            quotation_line_id: number;
+        };
+        /** QuotePoOut */
+        QuotePoOut: {
+            /** Purchase Order Id */
+            purchase_order_id: number;
+            /** Purchase Order Number */
+            purchase_order_number: string;
+        };
+        /** QuoteReasonIn */
+        QuoteReasonIn: {
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+        };
+        /** QuoteResponseIn */
+        QuoteResponseIn: {
+            /** Accepted */
+            accepted: boolean;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /** QuoteRevisionOut */
+        QuoteRevisionOut: {
+            /** Id */
+            id: number;
+            /** Number */
+            number: string;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+        };
+        /** QuoteTemplateIn */
+        QuoteTemplateIn: {
+            /** Delivery Days */
+            delivery_days?: number | null;
+            /** Name */
+            name: string;
+            /** Payment Terms Days */
+            payment_terms_days?: number | null;
+            /**
+             * Remarks
+             * @default
+             */
+            remarks: string;
+            /**
+             * Tooling Cost
+             * @default 0
+             */
+            tooling_cost: number | string;
+            /** Validity Days */
+            validity_days?: number | null;
+        };
+        /** QuoteTemplateOut */
+        QuoteTemplateOut: {
+            /** Delivery Days */
+            delivery_days?: number | null;
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Payment Terms Days */
+            payment_terms_days?: number | null;
+            /**
+             * Remarks
+             * @default
+             */
+            remarks: string;
+            /**
+             * Tooling Cost
+             * @default 0
+             */
+            tooling_cost: number | string;
+            /** Validity Days */
+            validity_days?: number | null;
+        };
+        /** QuoteTemplatesOut */
+        QuoteTemplatesOut: {
+            /** Allowed */
+            allowed: boolean;
+            /** Needs Plan */
+            needs_plan: string;
+            /** Templates */
+            templates: components["schemas"]["QuoteTemplateOut"][];
+        };
+        /** RatingIn */
+        RatingIn: {
+            /**
+             * Comment
+             * @default
+             */
+            comment: string;
+            /** Stars */
+            stars: number;
+        };
+        /** RatingOut */
+        RatingOut: {
+            /** Comment */
+            comment: string;
+            /**
+             * Rated At
+             * Format: date-time
+             */
+            rated_at: string;
+            /** Stars */
+            stars: number;
+        };
+        /** RatingRowOut */
+        RatingRowOut: {
+            /** Buyer */
+            buyer: string;
+            /** Comment */
+            comment: string;
+            /**
+             * Created At
+             * Format: date
+             */
+            created_at: string;
+            /** Order Number */
+            order_number: string;
+            /** Stars */
+            stars: number;
+        };
+        /** ReasonIn */
+        ReasonIn: {
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+        };
+        /** ReceiptIn */
+        ReceiptIn: {
+            /** Lines */
+            lines: components["schemas"]["ReceiptLineIn"][];
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /** Received Date */
+            received_date?: string | null;
+            /**
+             * Supplier Challan
+             * @default
+             */
+            supplier_challan: string;
+            /**
+             * Vehicle Number
+             * @default
+             */
+            vehicle_number: string;
+            /** Warehouse Id */
+            warehouse_id?: number | null;
+        };
+        /** ReceiptLineIn */
+        ReceiptLineIn: {
+            /**
+             * Batches
+             * @default []
+             */
+            batches: components["schemas"]["BatchIn"][];
+            /** Order Line Id */
+            order_line_id: number;
+            /** Quantity */
+            quantity: number | string;
+        };
+        /** ReceiptLineOut */
+        ReceiptLineOut: {
+            /** Batches */
+            batches: components["schemas"]["BatchQtyOut"][];
+            /** Item Code */
+            item_code: string;
+            /** Item Name */
+            item_name: string;
+            /** Quantity */
+            quantity: number | string;
+            /** Unit */
+            unit: string;
+        };
+        /** ReceiptOut */
+        ReceiptOut: {
+            /** Id */
+            id: number;
+            /** Lines */
+            lines: components["schemas"]["ReceiptLineOut"][];
+            /** Notes */
+            notes: string;
+            /** Number */
+            number: string;
+            /** Order Id */
+            order_id: number;
+            /** Order Number */
+            order_number: string;
+            /** Received By */
+            received_by: string;
+            /**
+             * Received Date
+             * Format: date
+             */
+            received_date: string;
+            supplier: components["schemas"]["PartyOut"];
+            /** Supplier Challan */
+            supplier_challan: string;
+            /** Vehicle Number */
+            vehicle_number: string;
+            /** Warehouse */
+            warehouse: string;
+        };
+        /** ReceivedOrderOut */
+        ReceivedOrderOut: {
+            buyer: components["schemas"]["PartyOut"];
+            /** Can Reply */
+            can_reply: boolean;
+            /** Cgst */
+            cgst: number | string;
+            /** Decline Reason */
+            decline_reason: string;
+            /** Expected Date */
+            expected_date: string | null;
+            /** Id */
+            id: number;
+            /** Igst */
+            igst: number | string;
+            /** Is Interstate */
+            is_interstate: boolean;
+            /** Lines */
+            lines: components["schemas"]["OrderLineOut"][];
+            /** Notes */
+            notes: string;
+            /** Number */
+            number: string;
+            /**
+             * Order Date
+             * Format: date
+             */
+            order_date: string;
+            /** Payment Terms Days */
+            payment_terms_days: number | null;
+            /** Place Of Supply */
+            place_of_supply: string;
+            /** Responded By */
+            responded_by: string;
+            /** Round Off */
+            round_off: number | string;
+            /** Sales Order Id */
+            sales_order_id: number | null;
+            /** Sales Order Number */
+            sales_order_number: string;
+            /** Sgst */
+            sgst: number | string;
+            /** Ship To */
+            ship_to: string;
+            /** Ship To Address */
+            ship_to_address: string;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** Suggested Items */
+            suggested_items: {
+                [key: string]: unknown;
+            };
+            supplier: components["schemas"]["PartyOut"];
+            /** Supplier On Network */
+            supplier_on_network: boolean;
+            /** Supplier Response */
+            supplier_response: string;
+            /** Supplier Response Label */
+            supplier_response_label: string;
+            /** Taxable Value */
+            taxable_value: number | string;
+            /** Total */
+            total: number | string;
+        };
+        /** RegisterOut */
+        RegisterOut: {
+            /** Deductions */
+            deductions: components["schemas"]["DeductionOut"][];
+            /** Deposits */
+            deposits: components["schemas"]["DepositOut"][];
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Months */
+            months: components["schemas"]["MonthOut"][];
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /** Tan */
+            tan: string;
+        };
+        /** ReleaseIn */
+        ReleaseIn: {
+            /**
+             * Make Subassemblies
+             * @default false
+             */
+            make_subassemblies: boolean;
+        };
+        /** ReturnSummaryOut */
+        ReturnSummaryOut: {
+            /** Checks */
+            checks: components["schemas"]["CheckOut"][];
+            /** Fp */
+            fp: string;
+            /** Gstin */
+            gstin: string;
+            /** Gstr1 */
+            gstr1: components["schemas"]["SectionOut"][];
+            /** Gstr3B */
+            gstr3b: components["schemas"]["TaxRowOut"][];
+            /** Period */
+            period: string;
+        };
+        /** RfqActionsOut */
+        RfqActionsOut: {
+            /** Amend */
+            amend: boolean;
+            /** Award */
+            award: boolean;
+            /** Cancel */
+            cancel: boolean;
+            /** Drawings */
+            drawings: boolean;
+            /** Edit */
+            edit: boolean;
+            /** Enter Quotes */
+            enter_quotes: boolean;
+            /** Publish */
+            publish: boolean;
+            /** Send */
+            send: boolean;
+        };
+        /** RfqAddSupplierIn */
+        RfqAddSupplierIn: {
+            /** Supplier Id */
+            supplier_id: number;
+        };
+        /** RfqAmendIn */
+        RfqAmendIn: {
+            /**
+             * Lines
+             * @default []
+             */
+            lines: components["schemas"]["RfqAmendLineIn"][];
+            /** Notes */
+            notes?: string | null;
+            /** Reason */
+            reason: string;
+            /** Required By */
+            required_by?: string | null;
+            /** Respond By */
+            respond_by?: string | null;
+        };
+        /** RfqAmendLineIn */
+        RfqAmendLineIn: {
+            /** Description */
+            description?: string | null;
+            /** Id */
+            id: number;
+            /** Quantity */
+            quantity?: number | string | null;
+        };
+        /** RfqAwardIn */
+        RfqAwardIn: {
+            /**
+             * Awards
+             * @default []
+             */
+            awards: components["schemas"]["RfqAwardLineIn"][];
+            /** Invite Id */
+            invite_id?: number | null;
+        };
+        /** RfqAwardLineIn */
+        RfqAwardLineIn: {
+            /** Invite Id */
+            invite_id: number;
+            /** Rfq Line Id */
+            rfq_line_id: number;
+        };
+        /** RfqAwardedOut */
+        RfqAwardedOut: {
+            /** Purchase Order Ids */
+            purchase_order_ids: number[];
+            rfq: components["schemas"]["RfqOut"];
+        };
+        /** RfqCompareLineOut */
+        RfqCompareLineOut: {
+            line: components["schemas"]["RfqLineOut"];
+            /** Offers */
+            offers: components["schemas"]["RfqOfferOut"][];
+        };
+        /** RfqIn */
+        RfqIn: {
+            /**
+             * Audience
+             * @default partners
+             */
+            audience: string;
+            /** Lines */
+            lines: components["schemas"]["RfqLineIn"][];
+            /**
+             * Nda Required
+             * @default false
+             */
+            nda_required: boolean;
+            /**
+             * Nda Text
+             * @default
+             */
+            nda_text: string;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /** Required By */
+            required_by?: string | null;
+            /** Respond By */
+            respond_by?: string | null;
+            /** Rfq Date */
+            rfq_date?: string | null;
+            /** Ship To Id */
+            ship_to_id: number;
+            /**
+             * Supplier Ids
+             * @default []
+             */
+            supplier_ids: number[];
+            /** Title */
+            title: string;
+        };
+        /** RfqInviteOut */
+        RfqInviteOut: {
+            /** Complete */
+            complete: boolean;
+            /** Delivery Days */
+            delivery_days: number | null;
+            /** Entered By Supplier */
+            entered_by_supplier: boolean;
+            /** Id */
+            id: number;
+            /** Lines Quoted */
+            lines_quoted: number;
+            /** Payment Terms Days */
+            payment_terms_days: number | null;
+            /** Purchase Order Id */
+            purchase_order_id: number | null;
+            /** Purchase Order Number */
+            purchase_order_number: string;
+            /** Quote File Url */
+            quote_file_url: string;
+            /** Quoted Before Change */
+            quoted_before_change: boolean;
+            /** Rejection Reason */
+            rejection_reason: string;
+            /** Remarks */
+            remarks: string;
+            /** Revised At */
+            revised_at: string | null;
+            /** Revision Note */
+            revision_note: string;
+            /** Revision Requested */
+            revision_requested: boolean;
+            /** Revisions */
+            revisions: number;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            supplier: components["schemas"]["PartyOut"];
+            /** Taxable Value */
+            taxable_value: number | string;
+            /** Their Reference */
+            their_reference: string;
+            /** Tooling Cost */
+            tooling_cost: number | string;
+            /** Total */
+            total: number | string;
+            /** Valid Until */
+            valid_until: string | null;
+            /** Via Marketplace */
+            via_marketplace: boolean;
+        };
+        /** RfqLineIn */
+        RfqLineIn: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Id */
+            id?: number | null;
+            /** Item Id */
+            item_id: number;
+            /**
+             * Material
+             * @default
+             */
+            material: string;
+            /** Quantity */
+            quantity: number | string;
+            /**
+             * Technology
+             * @default
+             */
+            technology: string;
+        };
+        /** RfqLineOut */
+        RfqLineOut: {
+            /** Awarded To */
+            awarded_to: number | null;
+            /** Description */
+            description: string;
+            /** Drawing Url */
+            drawing_url: string;
+            /** Id */
+            id: number;
+            /** Item Code */
+            item_code: string;
+            /** Item Id */
+            item_id: number;
+            /** Item Name */
+            item_name: string;
+            /** Material */
+            material: string;
+            /** Material Label */
+            material_label: string;
+            /** Quantity */
+            quantity: number | string;
+            /** Technology */
+            technology: string;
+            /** Technology Label */
+            technology_label: string;
+            /** Unit */
+            unit: string;
+        };
+        /** RfqListOut */
+        RfqListOut: {
+            /** Asked */
+            asked: number;
+            /** Id */
+            id: number;
+            /** Number */
+            number: string;
+            /** Quoted */
+            quoted: number;
+            /** Respond By */
+            respond_by: string | null;
+            /**
+             * Rfq Date
+             * Format: date
+             */
+            rfq_date: string;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** Title */
+            title: string;
+        };
+        /** RfqOfferOut */
+        RfqOfferOut: {
+            /** Gst Rate */
+            gst_rate: number | string;
+            /** Invite Id */
+            invite_id: number;
+            /** Lowest */
+            lowest: boolean;
+            /** Rate */
+            rate: number | string;
+            /** Value */
+            value: number | string;
+        };
+        /** RfqOut */
+        RfqOut: {
+            actions: components["schemas"]["RfqActionsOut"];
+            /** Amendments */
+            amendments: components["schemas"]["AmendmentOut"][];
+            /** Audience */
+            audience: string;
+            /** Audience Label */
+            audience_label: string;
+            /** Cancel Reason */
+            cancel_reason: string;
+            /** Created By */
+            created_by: string;
+            /** Id */
+            id: number;
+            /** Lines */
+            lines: components["schemas"]["RfqCompareLineOut"][];
+            /** Nda Required */
+            nda_required: boolean;
+            /** Nda Text */
+            nda_text: string;
+            /** Notes */
+            notes: string;
+            /** Number */
+            number: string;
+            /** On Marketplace */
+            on_marketplace: boolean;
+            /** Required By */
+            required_by: string | null;
+            /** Respond By */
+            respond_by: string | null;
+            /**
+             * Rfq Date
+             * Format: date
+             */
+            rfq_date: string;
+            /** Ship To */
+            ship_to: string;
+            /** Ship To Id */
+            ship_to_id: number;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** Suppliers */
+            suppliers: components["schemas"]["RfqInviteOut"][];
+            /** Title */
+            title: string;
+        };
+        /** RfqQuoteIn */
+        RfqQuoteIn: {
+            /** Delivery Days */
+            delivery_days?: number | null;
+            /** Lines */
+            lines: components["schemas"]["RfqQuoteLineIn"][];
+            /** Payment Terms Days */
+            payment_terms_days?: number | null;
+            /**
+             * Remarks
+             * @default
+             */
+            remarks: string;
+            /**
+             * Their Reference
+             * @default
+             */
+            their_reference: string;
+            /**
+             * Tooling Cost
+             * @default 0
+             */
+            tooling_cost: number | string;
+            /** Valid Until */
+            valid_until?: string | null;
+        };
+        /** RfqQuoteLineIn */
+        RfqQuoteLineIn: {
+            /** Gst Rate */
+            gst_rate?: number | string | null;
+            /** Rate */
+            rate?: number | string | null;
+            /** Rfq Line Id */
+            rfq_line_id: number;
+        };
+        /** RfqQuoteRevisionLineOut */
+        RfqQuoteRevisionLineOut: {
+            /** Gst Rate */
+            gst_rate: number | string;
+            /** Item Name */
+            item_name: string;
+            /** Rate */
+            rate: number | string;
+            /** Rfq Line Id */
+            rfq_line_id: number;
+        };
+        /** RfqQuoteRevisionOut */
+        RfqQuoteRevisionOut: {
+            /** Changed By */
+            changed_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Delivery Days */
+            delivery_days: number | null;
+            /** Lines */
+            lines: components["schemas"]["RfqQuoteRevisionLineOut"][];
+            /** Payment Terms Days */
+            payment_terms_days: number | null;
+            /** Quoted At */
+            quoted_at: string | null;
+            /** Remarks */
+            remarks: string;
+            /** Their Reference */
+            their_reference: string;
+            /** Tooling Cost */
+            tooling_cost: number | string;
+            /** Valid Until */
+            valid_until: string | null;
+        };
+        /** RfqReceivedLineOut */
+        RfqReceivedLineOut: {
+            /** Awarded To You */
+            awarded_to_you: boolean | null;
+            /** Description */
+            description: string;
+            /** Drawing Url */
+            drawing_url: string;
+            /** Gst Rate */
+            gst_rate: number | string | null;
+            /** Has Drawing */
+            has_drawing: boolean;
+            /** Hsn Code */
+            hsn_code: string;
+            /** Item Code */
+            item_code: string;
+            /** Item Name */
+            item_name: string;
+            /** Material */
+            material: string;
+            /** Material Label */
+            material_label: string;
+            /** Quantity */
+            quantity: number | string;
+            /** Rate */
+            rate: number | string | null;
+            /** Rfq Line Id */
+            rfq_line_id: number;
+            /** Technology */
+            technology: string;
+            /** Technology Label */
+            technology_label: string;
+            /** Unit */
+            unit: string;
+        };
+        /** RfqReceivedOut */
+        RfqReceivedOut: {
+            /** Amendments */
+            amendments: components["schemas"]["AmendmentOut"][];
+            buyer: components["schemas"]["PartyOut"];
+            /** Can Quote */
+            can_quote: boolean;
+            /** Deliver To */
+            deliver_to: string;
+            /** Delivery Days */
+            delivery_days: number | null;
+            /** Invite Id */
+            invite_id: number;
+            /** Lines */
+            lines: components["schemas"]["RfqReceivedLineOut"][];
+            /** Nda Accepted */
+            nda_accepted: boolean;
+            /** Nda Required */
+            nda_required: boolean;
+            /** Nda Text */
+            nda_text: string;
+            /** Notes */
+            notes: string;
+            /** Payment Terms Days */
+            payment_terms_days: number | null;
+            /** Quote File Url */
+            quote_file_url: string;
+            /** Quoted Before Change */
+            quoted_before_change: boolean;
+            /** Rejection Reason */
+            rejection_reason: string;
+            /** Remarks */
+            remarks: string;
+            /** Required By */
+            required_by: string | null;
+            /** Respond By */
+            respond_by: string | null;
+            /** Revision Note */
+            revision_note: string;
+            /** Revision Requested */
+            revision_requested: boolean;
+            /** Revisions */
+            revisions: number;
+            /**
+             * Rfq Date
+             * Format: date
+             */
+            rfq_date: string;
+            /** Rfq Id */
+            rfq_id: number;
+            /** Rfq Number */
+            rfq_number: string;
+            /** Rfq Status */
+            rfq_status: string;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** Their Reference */
+            their_reference: string;
+            /** Title */
+            title: string;
+            /** Tooling Cost */
+            tooling_cost: number | string;
+            /** Valid Until */
+            valid_until: string | null;
+            /** Via Marketplace */
+            via_marketplace: boolean;
         };
         /** RoleIn */
         RoleIn: {
@@ -1127,6 +9843,252 @@ export interface components {
             /** Permissions */
             permissions?: string[] | null;
         };
+        /** RoomLineOut */
+        RoomLineOut: {
+            /** Creditable */
+            creditable: number | string;
+            /** Gst Rate */
+            gst_rate: number | string;
+            /** Hsn Code */
+            hsn_code: string;
+            /** Item Code */
+            item_code: string;
+            /** Item Name */
+            item_name: string;
+            /** Line Id */
+            line_id: number;
+            /** Quantity */
+            quantity: number | string;
+            /** Rate */
+            rate: number | string;
+            /** Returnable */
+            returnable: number | string;
+            /** Taxable Value */
+            taxable_value: number | string;
+            /** Unit */
+            unit: string;
+        };
+        /** SalesActionsOut */
+        SalesActionsOut: {
+            /** Approve */
+            approve: boolean;
+            /** Cancel */
+            cancel: boolean;
+            /** Close */
+            close: boolean;
+            /** Dispatch */
+            dispatch: boolean;
+            /** Edit */
+            edit: boolean;
+            /** Invoice */
+            invoice: boolean;
+            /** Submit */
+            submit: boolean;
+        };
+        /** SalesLineIn */
+        SalesLineIn: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Gst Rate */
+            gst_rate?: number | string | null;
+            /** Item Id */
+            item_id: number;
+            /** Quantity */
+            quantity: number | string;
+            /** Rate */
+            rate?: number | string | null;
+        };
+        /** SalesLineOut */
+        SalesLineOut: {
+            /** Customer Item */
+            customer_item: string;
+            /** Description */
+            description: string;
+            /** Dispatched Quantity */
+            dispatched_quantity: number | string;
+            /** Gst Rate */
+            gst_rate: number | string;
+            /** Hsn Code */
+            hsn_code: string;
+            /** Id */
+            id: number;
+            /** Invoiceable Quantity */
+            invoiceable_quantity: number | string;
+            /** Invoiced Quantity */
+            invoiced_quantity: number | string;
+            /** Item Code */
+            item_code: string;
+            /** Item Id */
+            item_id: number;
+            /** Item Name */
+            item_name: string;
+            /** On Hand */
+            on_hand: number | string | null;
+            /** Quantity */
+            quantity: number | string;
+            /** Rate */
+            rate: number | string;
+            /** Tax Amount */
+            tax_amount: number | string;
+            /** Taxable Value */
+            taxable_value: number | string;
+            /** Unit */
+            unit: string;
+        };
+        /** SalesOrderIn */
+        SalesOrderIn: {
+            /** Customer Id */
+            customer_id: number;
+            /**
+             * Customer Po Number
+             * @default
+             */
+            customer_po_number: string;
+            /** Delivery Date */
+            delivery_date?: string | null;
+            /** Dispatch From Id */
+            dispatch_from_id: number;
+            /** Lines */
+            lines: components["schemas"]["SalesLineIn"][];
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /** Order Date */
+            order_date?: string | null;
+            /** Payment Terms Days */
+            payment_terms_days?: number | null;
+            /**
+             * Ship To
+             * @default
+             */
+            ship_to: string;
+        };
+        /** SalesOrderOut */
+        SalesOrderOut: {
+            actions: components["schemas"]["SalesActionsOut"];
+            /** Approved By */
+            approved_by: string;
+            /** Cancel Needs Reason */
+            cancel_needs_reason: boolean;
+            /** Cgst */
+            cgst: number | string;
+            /** Created By */
+            created_by: string;
+            customer: components["schemas"]["PartyOut"];
+            /** Customer Po Number */
+            customer_po_number: string;
+            /** Delivery Date */
+            delivery_date: string | null;
+            /** Dispatch From */
+            dispatch_from: string;
+            /** Dispatch From Id */
+            dispatch_from_id: number;
+            /** Dispatches */
+            dispatches: components["schemas"]["DocRefOut"][];
+            /** From Purchase Order */
+            from_purchase_order: boolean;
+            /** Id */
+            id: number;
+            /** Igst */
+            igst: number | string;
+            /** Invoices */
+            invoices: components["schemas"]["DocRefOut"][];
+            /** Is Interstate */
+            is_interstate: boolean;
+            /** Lines */
+            lines: components["schemas"]["SalesLineOut"][];
+            /** Notes */
+            notes: string;
+            /** Number */
+            number: string;
+            /**
+             * Order Date
+             * Format: date
+             */
+            order_date: string;
+            /** Payment Terms Days */
+            payment_terms_days: number | null;
+            /** Place Of Supply */
+            place_of_supply: string;
+            /** Rejection Reason */
+            rejection_reason: string;
+            /** Round Off */
+            round_off: number | string;
+            /** Sgst */
+            sgst: number | string;
+            /** Ship To */
+            ship_to: string;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** Submit Needs Approval */
+            submit_needs_approval: boolean;
+            /** Taxable Value */
+            taxable_value: number | string;
+            /** Total */
+            total: number | string;
+        };
+        /** SalesSummaryOut */
+        SalesSummaryOut: {
+            customer: components["schemas"]["PartyOut"];
+            /** Customer Po Number */
+            customer_po_number: string;
+            /** Delivery Date */
+            delivery_date: string | null;
+            /** Dispatch From */
+            dispatch_from: string;
+            /** From Purchase Order */
+            from_purchase_order: boolean;
+            /** Id */
+            id: number;
+            /** Number */
+            number: string;
+            /**
+             * Order Date
+             * Format: date
+             */
+            order_date: string;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** Taxable Value */
+            taxable_value: number | string;
+            /** Total */
+            total: number | string;
+        };
+        /** ScrapIn */
+        ScrapIn: {
+            /** Item Id */
+            item_id: number;
+            /** Quantity */
+            quantity: number | string;
+            /** Rate */
+            rate?: number | string | null;
+        };
+        /** ScrapOut */
+        ScrapOut: {
+            /** Item Code */
+            item_code: string;
+            /** Item Id */
+            item_id: number;
+            /** Item Name */
+            item_name: string;
+            /** Quantity */
+            quantity: number | string;
+            /** Rate */
+            rate: number | string;
+            /** Unit */
+            unit: string;
+            /** Value */
+            value: number | string;
+        };
         /** SearchResultOut */
         SearchResultOut: {
             /** City */
@@ -1165,6 +10127,107 @@ export interface components {
             /** Teams Included */
             teams_included: number | null;
         };
+        /** SectionOut */
+        SectionOut: {
+            /** Count */
+            count: number;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Tax */
+            tax: number | string;
+            /** Taxable */
+            taxable: number | string;
+        };
+        /** ShipmentOut */
+        ShipmentOut: {
+            /** Courier */
+            courier: string;
+            /**
+             * Dispatch Date
+             * Format: date
+             */
+            dispatch_date: string;
+            /** Id */
+            id: number;
+            /** Number */
+            number: string;
+            /** Tracking Number */
+            tracking_number: string;
+            /** Transporter */
+            transporter: string;
+            /** Vehicle Number */
+            vehicle_number: string;
+        };
+        /** SpareIn */
+        SpareIn: {
+            /**
+             * Batches
+             * @default []
+             */
+            batches: components["schemas"]["BatchPickIn"][];
+            /** Item Id */
+            item_id: number;
+            /** Quantity */
+            quantity: number | string;
+            /** Warehouse Id */
+            warehouse_id: number;
+        };
+        /** SpareUseOut */
+        SpareUseOut: {
+            /** Item Code */
+            item_code: string;
+            /** Item Name */
+            item_name: string;
+            /** Quantity */
+            quantity: number | string;
+            /** Rate */
+            rate: number | string;
+            /** Unit */
+            unit: string;
+        };
+        /** StageOut */
+        StageOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+        };
+        /** StandardCostOut */
+        StandardCostOut: {
+            /** Labour */
+            labour: number | string | null;
+            /** Machine */
+            machine: number | string | null;
+            /** Material */
+            material: number | string;
+            /** Overhead */
+            overhead: number | string | null;
+            /** Scrap */
+            scrap: number | string;
+            /** Total */
+            total: number | string | null;
+        };
+        /** StockRowOut */
+        StockRowOut: {
+            /** Item Code */
+            item_code: string;
+            /** Item Id */
+            item_id: number;
+            /** Item Name */
+            item_name: string;
+            /** Quantity */
+            quantity: number | string;
+            /** Unit */
+            unit: string;
+            /** Value */
+            value: number | string;
+            /** Warehouse Id */
+            warehouse_id: number;
+            /** Warehouse Name */
+            warehouse_name: string;
+        };
         /** SubscriptionOut */
         SubscriptionOut: {
             /** Auto Renew */
@@ -1198,10 +10261,83 @@ export interface components {
             /** Trial Ends At */
             trial_ends_at: string | null;
         };
+        /** SupplierOut */
+        SupplierOut: {
+            /** Gstin */
+            gstin: string;
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Payment Terms Days */
+            payment_terms_days: number | null;
+            /** State */
+            state: string;
+            /** Vendor Code */
+            vendor_code: string;
+        };
+        /** SupplierReportOut */
+        SupplierReportOut: {
+            /** Average Price Gap Percent */
+            average_price_gap_percent: number | null;
+            /** Lines Lost On Price */
+            lines_lost_on_price: number;
+            /** Lost */
+            lost: number;
+            /** Marketplace Quotes */
+            marketplace_quotes: number;
+            /** Quotes Sent */
+            quotes_sent: number;
+            /** Rfqs Opened */
+            rfqs_opened: number;
+            /** Value Won */
+            value_won: number | string;
+            /** Waiting */
+            waiting: number;
+            /** Win Rate */
+            win_rate: number | null;
+            /** Won */
+            won: number;
+        };
+        /** SupplierReportPage */
+        SupplierReportPage: {
+            /** Allowed */
+            allowed: boolean;
+            /** Needs Plan */
+            needs_plan: string;
+            period: components["schemas"]["Period"];
+            report: components["schemas"]["SupplierReportOut"] | null;
+        };
+        /** SupplierWonOut */
+        SupplierWonOut: {
+            /** Lines Won */
+            lines_won: number;
+            /** Supplier */
+            supplier: string;
+            /** Value */
+            value: number | string;
+            /** Via Marketplace */
+            via_marketplace: boolean;
+        };
         /** SwitchIn */
         SwitchIn: {
             /** Company Id */
             company_id: number;
+        };
+        /** TaxRowOut */
+        TaxRowOut: {
+            /** Cgst */
+            cgst: number | string;
+            /** Igst */
+            igst: number | string;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Sgst */
+            sgst: number | string;
+            /** Taxable */
+            taxable: number | string;
         };
         /** TeamIn */
         TeamIn: {
@@ -1238,10 +10374,119 @@ export interface components {
             credit_limit?: string | null;
             /** Customer Code */
             customer_code?: string | null;
+            /** Msme Activity */
+            msme_activity?: string | null;
+            /** Msme Category */
+            msme_category?: string | null;
             /** Payment Terms Days */
             payment_terms_days?: number | null;
+            /** Tds Section */
+            tds_section?: string | null;
+            /** Udyam Number */
+            udyam_number?: string | null;
             /** Vendor Code */
             vendor_code?: string | null;
+        };
+        /** ThreadDetailOut */
+        ThreadDetailOut: {
+            about: components["schemas"]["AboutOut"];
+            /** Closed */
+            closed: boolean;
+            counterparty: components["schemas"]["CounterpartyOut"];
+            /** Id */
+            id: number;
+            /** Last Message At */
+            last_message_at: string | null;
+            /** Messages */
+            messages: components["schemas"]["MessageOut"][];
+            /** Preview */
+            preview: string;
+            /** Side */
+            side: string;
+            /** Subject */
+            subject: string;
+            /** Unread */
+            unread: number;
+        };
+        /** ThreadOut */
+        ThreadOut: {
+            about: components["schemas"]["AboutOut"];
+            /** Closed */
+            closed: boolean;
+            counterparty: components["schemas"]["CounterpartyOut"];
+            /** Id */
+            id: number;
+            /** Last Message At */
+            last_message_at: string | null;
+            /** Preview */
+            preview: string;
+            /** Side */
+            side: string;
+            /** Subject */
+            subject: string;
+            /** Unread */
+            unread: number;
+        };
+        /** ThreadStartIn */
+        ThreadStartIn: {
+            /** Purchase Order Id */
+            purchase_order_id?: number | null;
+            /** Rfq Id */
+            rfq_id?: number | null;
+            /** Supplier Id */
+            supplier_id?: number | null;
+        };
+        /** TotalsOut */
+        TotalsOut: {
+            /** Cgst */
+            cgst: number | string;
+            /** Igst */
+            igst: number | string;
+            /** Is Interstate */
+            is_interstate: boolean;
+            /** Place Of Supply */
+            place_of_supply: string;
+            /** Round Off */
+            round_off: number | string;
+            /** Sgst */
+            sgst: number | string;
+            /** Taxable Value */
+            taxable_value: number | string;
+            /** Total */
+            total: number | string;
+        };
+        /** TrackingIn */
+        TrackingIn: {
+            /**
+             * Courier
+             * @default
+             */
+            courier: string;
+            /**
+             * Tracking Number
+             * @default
+             */
+            tracking_number: string;
+        };
+        /** UpdateOut */
+        UpdateOut: {
+            /** By */
+            by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: number;
+            /** Note */
+            note: string;
+            /** Photo Url */
+            photo_url: string;
+            /** Stage */
+            stage: string;
+            /** Stage Label */
+            stage_label: string;
         };
         /** UserOut */
         UserOut: {
@@ -1256,6 +10501,164 @@ export interface components {
             /** Phone */
             phone: string;
         };
+        /** WarehouseIn */
+        WarehouseIn: {
+            /** Address Id */
+            address_id?: number | null;
+            /**
+             * Code
+             * @default
+             */
+            code: string;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /** Is Default */
+            is_default?: boolean | null;
+            /** Name */
+            name: string;
+        };
+        /** WarehouseOut */
+        WarehouseOut: {
+            /** Address */
+            address: string;
+            /** Address Id */
+            address_id: number | null;
+            /** Code */
+            code: string;
+            /** Has Stock */
+            has_stock: boolean;
+            /** Id */
+            id: number;
+            /** Is Active */
+            is_active: boolean;
+            /** Is Default */
+            is_default: boolean;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+        };
+        /** WarehousesOut */
+        WarehousesOut: {
+            /** Included */
+            included: number | null;
+            /** Used */
+            used: number;
+            /** Warehouses */
+            warehouses: components["schemas"]["WarehouseOut"][];
+        };
+        /** WorkOrderActionsOut */
+        WorkOrderActionsOut: {
+            /** Cancel */
+            cancel: boolean;
+            /** Close */
+            close: boolean;
+            /** Edit */
+            edit: boolean;
+            /** Record */
+            record: boolean;
+            /** Release */
+            release: boolean;
+        };
+        /** WorkOrderIn */
+        WorkOrderIn: {
+            /** Bom Id */
+            bom_id?: number | null;
+            /** Due Date */
+            due_date?: string | null;
+            /** Item Id */
+            item_id: number;
+            /** Job Id */
+            job_id?: number | null;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /** Quantity */
+            quantity: number | string;
+            /** Source Warehouse Id */
+            source_warehouse_id: number;
+            /** Target Warehouse Id */
+            target_warehouse_id?: number | null;
+        };
+        /** WorkOrderOut */
+        WorkOrderOut: {
+            actions: components["schemas"]["WorkOrderActionsOut"];
+            /** Actual Unit Cost */
+            actual_unit_cost: number | string;
+            /** Bom Id */
+            bom_id: number;
+            /** Bom Name */
+            bom_name: string;
+            /** Children */
+            children: components["schemas"]["WorkOrderRefOut"][];
+            /** Close Reason */
+            close_reason: string;
+            /** Due Date */
+            due_date: string | null;
+            /** Id */
+            id: number;
+            /** Item Code */
+            item_code: string;
+            /** Item Id */
+            item_id: number;
+            /** Item Name */
+            item_name: string;
+            /** Job Id */
+            job_id: number | null;
+            /** Job Number */
+            job_number: string;
+            /** Made */
+            made: number | string;
+            /** Materials */
+            materials: components["schemas"]["MaterialOut"][];
+            /** Notes */
+            notes: string;
+            /** Number */
+            number: string;
+            /** Overdue */
+            overdue: boolean;
+            parent: components["schemas"]["WorkOrderRefOut"] | null;
+            /** Planned Unit Cost */
+            planned_unit_cost: number | string;
+            /** Quantity */
+            quantity: number | string;
+            /** Rejected */
+            rejected: number | string;
+            /** Remaining */
+            remaining: number | string;
+            /** Source Warehouse */
+            source_warehouse: string;
+            /** Source Warehouse Id */
+            source_warehouse_id: number;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** Target Warehouse */
+            target_warehouse: string;
+            /** Unit */
+            unit: string;
+        };
+        /** WorkOrderRefOut */
+        WorkOrderRefOut: {
+            /** Id */
+            id: number;
+            /** Item Name */
+            item_name: string;
+            /** Number */
+            number: string;
+            /** Quantity */
+            quantity: number | string;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -1265,6 +10668,347 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    finance_api_msme_report: {
+        parameters: {
+            query?: {
+                fy?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MsmeOut"];
+                };
+            };
+        };
+    };
+    finance_api_msme_form1: {
+        parameters: {
+            query: {
+                fy: string;
+                half: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    finance_api_outstanding: {
+        parameters: {
+            query: {
+                direction: string;
+                party_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutstandingOut"];
+                };
+            };
+        };
+    };
+    finance_api_payment_options: {
+        parameters: {
+            query: {
+                direction: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOptionsOut"];
+                };
+            };
+        };
+    };
+    approvals_api_list_rules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalRulesOut"];
+                };
+            };
+        };
+    };
+    approvals_api_create_rule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApprovalRuleIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalRuleOut"];
+                };
+            };
+        };
+    };
+    approvals_api_update_rule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApprovalRuleIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalRuleOut"];
+                };
+            };
+        };
+    };
+    approvals_api_delete_rule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    approvals_api_document_approval: {
+        parameters: {
+            query: {
+                document_type: string;
+                object_id: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalRequestOut"] | null;
+                };
+            };
+        };
+    };
+    approvals_api_inbox: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalRequestOut"][];
+                };
+            };
+        };
+    };
+    audit_api_audit_log: {
+        parameters: {
+            query?: {
+                object_type?: string;
+                object_id?: string;
+                user_id?: number | null;
+                action?: string;
+                q?: string;
+                start?: string | null;
+                end?: string | null;
+                before_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditPageOut"];
+                };
+            };
+        };
+    };
+    inventory_api_batch_labels: {
+        parameters: {
+            query: {
+                ids: string;
+                copies?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    inventory_api_list_batches: {
+        parameters: {
+            query?: {
+                item_id?: number | null;
+                warehouse_id?: number | null;
+                q?: string;
+                in_stock?: boolean;
+                expiring_within?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchOut"][];
+                };
+            };
+        };
+    };
+    inventory_api_lookup_batch: {
+        parameters: {
+            query: {
+                code: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchOut"][];
+                };
+            };
+        };
+    };
+    inventory_api_batch_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchDetailOut"];
+                };
+            };
+        };
+    };
     billing_api_get_billing: {
         parameters: {
             query?: never;
@@ -1349,6 +11093,434 @@ export interface operations {
             };
         };
     };
+    production_api_list_boms: {
+        parameters: {
+            query?: {
+                item_id?: number | null;
+                active?: boolean | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BomOut"][];
+                };
+            };
+        };
+    };
+    production_api_create_bom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BomIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BomOut"];
+                };
+            };
+        };
+    };
+    production_api_get_bom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bom_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BomOut"];
+                };
+            };
+        };
+    };
+    production_api_update_bom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bom_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BomIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BomOut"];
+                };
+            };
+        };
+    };
+    production_api_delete_bom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bom_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    production_api_explode_bom: {
+        parameters: {
+            query?: {
+                quantity?: number | string;
+                warehouse_id?: number | null;
+            };
+            header?: never;
+            path: {
+                bom_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExplodeRowOut"][];
+                };
+            };
+        };
+    };
+    sales_api_list_dispatches: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DispatchOut"][];
+                };
+            };
+        };
+    };
+    printouts_api_challan_pdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dispatch_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sales_progress_api_set_tracking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dispatch_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrackingIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipmentOut"];
+                };
+            };
+        };
+    };
+    dispatches_eway_bill_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EwbStateOut"];
+                };
+            };
+        };
+    };
+    dispatches_eway_bill_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EwbIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EwbStateOut"];
+                };
+            };
+        };
+    };
+    dispatches_eway_bill_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EwbCancelIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EwbStateOut"];
+                };
+            };
+        };
+    };
+    dispatches_eway_bill_vehicle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EwbVehicleIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EwbStateOut"];
+                };
+            };
+        };
+    };
+    purchase_api_list_receipts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiptOut"][];
+                };
+            };
+        };
+    };
+    einvoice_api_register_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GstPortalRegisterOut"];
+                };
+            };
+        };
+    };
+    gstreturns_api_gstr1_file: {
+        parameters: {
+            query: {
+                period: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    gstreturns_api_gstr3b_file: {
+        parameters: {
+            query: {
+                period: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    gstreturns_api_summary: {
+        parameters: {
+            query: {
+                period: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReturnSummaryOut"];
+                };
+            };
+        };
+    };
+    gstreturns_api_tally_file: {
+        parameters: {
+            query: {
+                period: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     core_api_health: {
         parameters: {
             query?: never;
@@ -1364,6 +11536,1066 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    core_api_ready: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    inventory_api_inventory_options: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryOptionsOut"];
+                };
+            };
+        };
+    };
+    inventory_api_list_items: {
+        parameters: {
+            query?: {
+                q?: string;
+                kind?: string;
+                active?: boolean | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemOut"][];
+                };
+            };
+        };
+    };
+    inventory_api_create_item: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemOut"];
+                };
+            };
+        };
+    };
+    inventory_api_update_item: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemOut"];
+                };
+            };
+        };
+    };
+    inventory_api_delete_item: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    jobwork_api_list_challans: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobWorkChallanOut"][];
+                };
+            };
+        };
+    };
+    jobwork_api_send: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JobWorkChallanIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobWorkChallanOut"];
+                };
+            };
+        };
+    };
+    jobwork_api_itc04_csv: {
+        parameters: {
+            query: {
+                start: string;
+                end: string;
+                table?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    jobwork_api_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                challan_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobWorkChallanOut"];
+                };
+            };
+        };
+    };
+    jobwork_api_challan_pdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                challan_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    jobwork_api_receive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                challan_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JobWorkReceiveIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobWorkChallanOut"];
+                };
+            };
+        };
+    };
+    job_work_eway_bill_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EwbStateOut"];
+                };
+            };
+        };
+    };
+    job_work_eway_bill_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EwbIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EwbStateOut"];
+                };
+            };
+        };
+    };
+    job_work_eway_bill_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EwbCancelIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EwbStateOut"];
+                };
+            };
+        };
+    };
+    job_work_eway_bill_vehicle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EwbVehicleIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EwbStateOut"];
+                };
+            };
+        };
+    };
+    jobs_api_list_jobs: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobSummaryOut"][];
+                };
+            };
+        };
+    };
+    jobs_api_create_job: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JobIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+        };
+    };
+    jobs_api_job_from_sales_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JobFromSalesOrderIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+        };
+    };
+    jobs_api_job_report: {
+        parameters: {
+            query?: {
+                start?: string | null;
+                end?: string | null;
+                customer_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobReportOut"];
+                };
+            };
+        };
+    };
+    jobs_api_job_report_csv: {
+        parameters: {
+            query?: {
+                start?: string | null;
+                end?: string | null;
+                customer_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    jobs_api_get_job: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+        };
+    };
+    jobs_api_update_job: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JobIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+        };
+    };
+    jobs_api_cancel_job: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JobReasonIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+        };
+    };
+    jobs_api_add_cost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JobCostIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+        };
+    };
+    jobs_api_update_cost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+                cost_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JobCostIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+        };
+    };
+    jobs_api_delete_cost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+                cost_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+        };
+    };
+    jobs_api_link_sales_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JobSalesOrderIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+        };
+    };
+    production_api_list_machines: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineOut"][];
+                };
+            };
+        };
+    };
+    production_api_create_machine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MachineIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineOut"];
+                };
+            };
+        };
+    };
+    production_api_update_machine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                machine_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MachineIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineOut"];
+                };
+            };
+        };
+    };
+    production_api_delete_machine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                machine_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    maintenance_api_report_breakdown: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BreakdownIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenanceJobOut"];
+                };
+            };
+        };
+    };
+    maintenance_api_list_jobs: {
+        parameters: {
+            query?: {
+                status?: string;
+                machine_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenanceJobOut"][];
+                };
+            };
+        };
+    };
+    maintenance_api_cancel_job: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JobCancelIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenanceJobOut"];
+                };
+            };
+        };
+    };
+    maintenance_api_complete_job: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JobCompleteIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenanceJobOut"];
+                };
+            };
+        };
+    };
+    maintenance_api_start_job: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JobStartIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenanceJobOut"];
+                };
+            };
+        };
+    };
+    maintenance_api_machine_health: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineHealthOut"][];
+                };
+            };
+        };
+    };
+    maintenance_api_list_plans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenancePlanOut"][];
+                };
+            };
+        };
+    };
+    maintenance_api_create_plan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MaintenancePlanIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenancePlanOut"];
+                };
+            };
+        };
+    };
+    maintenance_api_update_plan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MaintenancePlanIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenancePlanOut"];
+                };
+            };
+        };
+    };
+    maintenance_api_delete_plan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    maintenance_api_start_preventive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenanceJobOut"];
+                };
+            };
+        };
+    };
+    organizations_marketplace_api_discover_suppliers: {
+        parameters: {
+            query?: {
+                q?: string;
+                process?: string;
+                material?: string;
+                state?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscoverRowOut"][];
+                };
+            };
+        };
+    };
+    organizations_marketplace_api_discover_supplier: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscoverDetailOut"];
+                };
             };
         };
     };
@@ -1432,6 +12664,516 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["MeOut"];
                 };
+            };
+        };
+    };
+    messaging_api_list_threads: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadOut"][];
+                };
+            };
+        };
+    };
+    messaging_api_start_thread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ThreadStartIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadDetailOut"];
+                };
+            };
+        };
+    };
+    messaging_api_get_thread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadDetailOut"];
+                };
+            };
+        };
+    };
+    messaging_api_send_message: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Body
+                     * @default
+                     */
+                    body?: string;
+                    /** File */
+                    file?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadDetailOut"];
+                };
+            };
+        };
+    };
+    messaging_api_download_attachment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: number;
+                message_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    mrp_api_mrp_plan: {
+        parameters: {
+            query?: {
+                horizon_days?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MrpOut"];
+                };
+            };
+        };
+    };
+    mrp_api_buy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MrpBuyIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MrpCreatedOut"];
+                };
+            };
+        };
+    };
+    mrp_api_make: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MrpMakeIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MrpCreatedOut"];
+                };
+            };
+        };
+    };
+    adjustments_api_list_notes: {
+        parameters: {
+            query: {
+                side: string;
+                status?: string;
+                document_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteOut"][];
+                };
+            };
+        };
+    };
+    adjustments_api_create_note: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteOut"];
+                };
+            };
+        };
+    };
+    adjustments_api_note_room: {
+        parameters: {
+            query: {
+                side: string;
+                document_id: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteRoomOut"];
+                };
+            };
+        };
+    };
+    adjustments_api_get_note: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                note_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteOut"];
+                };
+            };
+        };
+    };
+    adjustments_api_update_note: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                note_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteOut"];
+                };
+            };
+        };
+    };
+    adjustments_api_delete_note: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                note_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    adjustments_api_cancel_note: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                note_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteOut"];
+                };
+            };
+        };
+    };
+    einvoice_api_note_einvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                note_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EInvoiceStateOut"];
+                };
+            };
+        };
+    };
+    einvoice_api_register_note: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                note_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EInvoiceStateOut"];
+                };
+            };
+        };
+    };
+    einvoice_api_cancel_note_irn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                note_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IrnCancelIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EInvoiceStateOut"];
+                };
+            };
+        };
+    };
+    printouts_api_note_pdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                note_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    adjustments_api_post_note: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                note_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteOut"];
+                };
+            };
+        };
+    };
+    messaging_api_list_notifications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationsOut"];
+                };
+            };
+        };
+    };
+    messaging_api_mark_notifications_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationsReadIn"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -1659,6 +13401,258 @@ export interface operations {
             };
         };
     };
+    organizations_app_api_get_branding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrandingOut"];
+                };
+            };
+        };
+    };
+    organizations_app_api_update_branding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BrandingIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrandingOut"];
+                };
+            };
+        };
+    };
+    organizations_app_api_upload_branding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * File
+                     * Format: binary
+                     */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrandingOut"];
+                };
+            };
+        };
+    };
+    organizations_app_api_remove_branding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrandingOut"];
+                };
+            };
+        };
+    };
+    organizations_marketplace_api_get_marketplace_profile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketplaceProfileOut"];
+                };
+            };
+        };
+    };
+    organizations_marketplace_api_update_marketplace_profile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarketplaceProfileIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketplaceProfileOut"];
+                };
+            };
+        };
+    };
+    organizations_marketplace_api_add_marketplace_certification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** File */
+                    file?: string | null;
+                    /** Name */
+                    name: string;
+                    /** Valid Until */
+                    valid_until?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketplaceProfileOut"];
+                };
+            };
+        };
+    };
+    organizations_marketplace_api_remove_marketplace_certification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                certification_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketplaceProfileOut"];
+                };
+            };
+        };
+    };
+    organizations_marketplace_api_add_marketplace_photo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Caption
+                     * @default
+                     */
+                    caption?: string;
+                    /**
+                     * File
+                     * Format: binary
+                     */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketplaceProfileOut"];
+                };
+            };
+        };
+    };
+    organizations_marketplace_api_remove_marketplace_photo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                photo_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketplaceProfileOut"];
+                };
+            };
+        };
+    };
     organizations_app_api_list_permissions: {
         parameters: {
             query?: never;
@@ -1857,6 +13851,127 @@ export interface operations {
             };
         };
     };
+    finance_api_list_payments: {
+        parameters: {
+            query?: {
+                direction?: string;
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartyPaymentOut"][];
+                };
+            };
+        };
+    };
+    finance_api_record_payment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartyPaymentIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartyPaymentOut"];
+                };
+            };
+        };
+    };
+    finance_api_approve_payment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartyPaymentOut"];
+                };
+            };
+        };
+    };
+    finance_api_cancel_payment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartyPaymentOut"];
+                };
+            };
+        };
+    };
+    finance_api_reject_payment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartyPaymentOut"];
+                };
+            };
+        };
+    };
     organizations_app_api_list_people: {
         parameters: {
             query?: never;
@@ -2011,6 +14126,1666 @@ export interface operations {
             };
         };
     };
+    production_api_get_cost_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostSettingsOut"];
+                };
+            };
+        };
+    };
+    production_api_put_cost_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CostSettingsIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostSettingsOut"];
+                };
+            };
+        };
+    };
+    production_api_production_costs: {
+        parameters: {
+            query: {
+                start: string;
+                end: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostReportRowOut"][];
+                };
+            };
+        };
+    };
+    production_api_list_entries: {
+        parameters: {
+            query?: {
+                item_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntryOut"][];
+                };
+            };
+        };
+    };
+    production_api_record_entry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntryIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntryOut"];
+                };
+            };
+        };
+    };
+    production_api_cancel_entry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntryOut"];
+                };
+            };
+        };
+    };
+    production_api_production_plan: {
+        parameters: {
+            query: {
+                bom_id: number;
+                quantity: number | string;
+                warehouse_id: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanLineOut"][];
+                };
+            };
+        };
+    };
+    purchase_api_list_bills: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillOut"][];
+                };
+            };
+        };
+    };
+    purchase_api_create_bill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BillIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillOut"];
+                };
+            };
+        };
+    };
+    purchase_api_get_bill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bill_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillOut"];
+                };
+            };
+        };
+    };
+    purchase_api_update_bill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bill_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BillIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillOut"];
+                };
+            };
+        };
+    };
+    purchase_api_delete_bill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bill_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    purchase_api_approve_bill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bill_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillOut"];
+                };
+            };
+        };
+    };
+    purchase_api_cancel_bill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bill_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillOut"];
+                };
+            };
+        };
+    };
+    purchase_api_reject_bill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bill_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillOut"];
+                };
+            };
+        };
+    };
+    purchase_api_submit_bill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bill_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillOut"];
+                };
+            };
+        };
+    };
+    purchase_api_list_orders: {
+        parameters: {
+            query?: {
+                status?: string;
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderSummaryOut"][];
+                };
+            };
+        };
+    };
+    purchase_api_create_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+        };
+    };
+    purchase_api_get_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+        };
+    };
+    purchase_api_update_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+        };
+    };
+    purchase_api_delete_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    purchase_api_approve_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+        };
+    };
+    purchase_api_cancel_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+        };
+    };
+    purchase_api_close_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+        };
+    };
+    printouts_api_purchase_order_pdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sales_progress_api_purchase_order_progress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgressOut"];
+                };
+            };
+        };
+    };
+    sales_progress_api_purchase_order_progress_photo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+                update_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sales_progress_api_rate_supplier: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RatingIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgressOut"];
+                };
+            };
+        };
+    };
+    purchase_api_receive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceiptIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiptOut"];
+                };
+            };
+        };
+    };
+    purchase_api_reject_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+        };
+    };
+    purchase_api_submit_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+        };
+    };
+    quotations_api_quotations_received: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteListOut"][];
+                };
+            };
+        };
+    };
+    quotations_api_quotation_received: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quotation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotationOut"];
+                };
+            };
+        };
+    };
+    quotations_api_raise_purchase_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quotation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuotePoIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotePoOut"];
+                };
+            };
+        };
+    };
+    quotations_api_respond_to_quotation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quotation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteResponseIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotationOut"];
+                };
+            };
+        };
+    };
+    quotations_reports_api_rfq_report: {
+        parameters: {
+            query?: {
+                start?: string | null;
+                end?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BuyerReportPage"];
+                };
+            };
+        };
+    };
+    purchase_api_list_suppliers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierOut"][];
+                };
+            };
+        };
+    };
+    quality_api_list_lots: {
+        parameters: {
+            query?: {
+                status?: string;
+                item_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LotOut"][];
+                };
+            };
+        };
+    };
+    quality_api_inspect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lot_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InspectIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LotOut"];
+                };
+            };
+        };
+    };
+    quotations_api_list_quotations: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteListOut"][];
+                };
+            };
+        };
+    };
+    quotations_api_create_quotation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuotationIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotationOut"];
+                };
+            };
+        };
+    };
+    quotations_api_get_quotation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quotation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotationOut"];
+                };
+            };
+        };
+    };
+    quotations_api_update_quotation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quotation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuotationIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotationOut"];
+                };
+            };
+        };
+    };
+    quotations_api_delete_quotation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quotation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    quotations_api_cancel_quotation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quotation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteReasonIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotationOut"];
+                };
+            };
+        };
+    };
+    quotations_api_convert_quotation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quotation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConvertedOut"];
+                };
+            };
+        };
+    };
+    quotations_api_quotation_pdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quotation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    quotations_api_record_quotation_response: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quotation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteResponseIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotationOut"];
+                };
+            };
+        };
+    };
+    quotations_api_revise_quotation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quotation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotationOut"];
+                };
+            };
+        };
+    };
+    quotations_api_send_quotation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quotation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotationOut"];
+                };
+            };
+        };
+    };
+    quotations_api_list_rfqs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfqListOut"][];
+                };
+            };
+        };
+    };
+    quotations_api_create_rfq: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RfqIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfqOut"];
+                };
+            };
+        };
+    };
+    quotations_api_get_rfq: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfq_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfqOut"];
+                };
+            };
+        };
+    };
+    quotations_api_update_rfq: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfq_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RfqIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfqOut"];
+                };
+            };
+        };
+    };
+    quotations_api_delete_rfq: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfq_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    quotations_api_amend_rfq: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfq_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RfqAmendIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfqOut"];
+                };
+            };
+        };
+    };
+    quotations_api_award_rfq: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfq_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RfqAwardIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfqAwardedOut"];
+                };
+            };
+        };
+    };
+    quotations_api_cancel_rfq: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfq_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteReasonIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfqOut"];
+                };
+            };
+        };
+    };
+    quotations_api_download_drawing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfq_id: number;
+                line_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    quotations_api_upload_drawing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfq_id: number;
+                line_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * File
+                     * Format: binary
+                     */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfqOut"];
+                };
+            };
+        };
+    };
+    quotations_api_remove_drawing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfq_id: number;
+                line_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfqOut"];
+                };
+            };
+        };
+    };
+    quotations_api_rfq_pdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfq_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    quotations_api_publish_rfq: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfq_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfqOut"];
+                };
+            };
+        };
+    };
+    quotations_api_send_rfq: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfq_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfqOut"];
+                };
+            };
+        };
+    };
+    quotations_api_add_rfq_supplier: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfq_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RfqAddSupplierIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfqOut"];
+                };
+            };
+        };
+    };
+    quotations_api_mark_declined: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfq_id: number;
+                invite_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteReasonIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfqOut"];
+                };
+            };
+        };
+    };
+    quotations_api_enter_quote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfq_id: number;
+                invite_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RfqQuoteIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfqOut"];
+                };
+            };
+        };
+    };
+    quotations_api_supplier_quote_file: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfq_id: number;
+                invite_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    quotations_api_reject_supplier_quote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfq_id: number;
+                invite_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteReasonIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfqOut"];
+                };
+            };
+        };
+    };
+    quotations_api_ask_to_revise: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfq_id: number;
+                invite_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteReasonIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfqOut"];
+                };
+            };
+        };
+    };
+    quotations_api_quote_revisions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfq_id: number;
+                invite_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfqQuoteRevisionOut"][];
+                };
+            };
+        };
+    };
     organizations_app_api_list_roles: {
         parameters: {
             query?: never;
@@ -2070,7 +15845,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RoleOut"][];
+                    "application/json": components["schemas"]["DefaultRoleOut"][];
                 };
             };
         };
@@ -2117,6 +15892,1331 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RoleOut"];
+                };
+            };
+        };
+    };
+    sales_api_list_invoices: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceOut"][];
+                };
+            };
+        };
+    };
+    sales_api_create_invoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvoiceIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceOut"];
+                };
+            };
+        };
+    };
+    sales_api_get_invoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceOut"];
+                };
+            };
+        };
+    };
+    sales_api_update_invoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvoiceIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceOut"];
+                };
+            };
+        };
+    };
+    sales_api_delete_invoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sales_api_cancel_invoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceOut"];
+                };
+            };
+        };
+    };
+    einvoice_api_invoice_einvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EInvoiceStateOut"];
+                };
+            };
+        };
+    };
+    einvoice_api_register_invoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EInvoiceStateOut"];
+                };
+            };
+        };
+    };
+    einvoice_api_cancel_invoice_irn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IrnCancelIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EInvoiceStateOut"];
+                };
+            };
+        };
+    };
+    printouts_api_invoice_pdf: {
+        parameters: {
+            query?: {
+                copies?: number;
+            };
+            header?: never;
+            path: {
+                invoice_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sales_api_post_invoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceOut"];
+                };
+            };
+        };
+    };
+    sales_api_list_sales_orders: {
+        parameters: {
+            query?: {
+                status?: string;
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesSummaryOut"][];
+                };
+            };
+        };
+    };
+    sales_api_create_sales_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalesOrderIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesOrderOut"];
+                };
+            };
+        };
+    };
+    sales_api_get_sales_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesOrderOut"];
+                };
+            };
+        };
+    };
+    sales_api_update_sales_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalesOrderIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesOrderOut"];
+                };
+            };
+        };
+    };
+    sales_api_delete_sales_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sales_api_approve_sales_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesOrderOut"];
+                };
+            };
+        };
+    };
+    sales_api_cancel_sales_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesOrderOut"];
+                };
+            };
+        };
+    };
+    sales_api_close_sales_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesOrderOut"];
+                };
+            };
+        };
+    };
+    sales_api_dispatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DispatchIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DispatchOut"];
+                };
+            };
+        };
+    };
+    sales_progress_api_sales_order_progress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgressOut"];
+                };
+            };
+        };
+    };
+    sales_progress_api_post_progress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Note
+                     * @default
+                     */
+                    note?: string;
+                    /** Photo */
+                    photo?: string | null;
+                    /**
+                     * Stage
+                     * @default
+                     */
+                    stage?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgressOut"];
+                };
+            };
+        };
+    };
+    sales_progress_api_sales_order_progress_photo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+                update_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sales_api_reject_sales_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesOrderOut"];
+                };
+            };
+        };
+    };
+    sales_api_submit_sales_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesOrderOut"];
+                };
+            };
+        };
+    };
+    sales_api_list_customers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerOut"][];
+                };
+            };
+        };
+    };
+    quotations_find_work_api_find_work: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FindWorkOut"];
+                };
+            };
+        };
+    };
+    quotations_find_work_api_find_work_rfq: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfq_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FindWorkDetailOut"];
+                };
+            };
+        };
+    };
+    quotations_find_work_api_decline_find_work_rfq: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfq_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeclineIn"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    quotations_find_work_api_join_find_work_rfq: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfq_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JoinOut"];
+                };
+            };
+        };
+    };
+    quotations_find_work_api_accept_find_work_nda: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfq_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FindWorkDetailOut"];
+                };
+            };
+        };
+    };
+    quotations_find_work_api_open_find_work_rfq: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfq_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FindWorkDetailOut"];
+                };
+            };
+        };
+    };
+    sales_api_list_orders_received: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceivedOrderOut"][];
+                };
+            };
+        };
+    };
+    sales_api_accept_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                po_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcceptOut"];
+                };
+            };
+        };
+    };
+    sales_api_decline_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                po_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonIn"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    quotations_reports_api_quote_report: {
+        parameters: {
+            query?: {
+                start?: string | null;
+                end?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierReportPage"];
+                };
+            };
+        };
+    };
+    quotations_api_quote_templates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteTemplatesOut"];
+                };
+            };
+        };
+    };
+    quotations_api_create_quote_template: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteTemplateIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteTemplateOut"];
+                };
+            };
+        };
+    };
+    quotations_api_update_quote_template: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteTemplateIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteTemplateOut"];
+                };
+            };
+        };
+    };
+    quotations_api_delete_quote_template: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    quotations_api_rfqs_received: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfqReceivedOut"][];
+                };
+            };
+        };
+    };
+    quotations_api_rfq_received: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invite_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfqReceivedOut"];
+                };
+            };
+        };
+    };
+    quotations_api_decline_rfq_received: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invite_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteReasonIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfqReceivedOut"];
+                };
+            };
+        };
+    };
+    quotations_api_accept_rfq_nda: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invite_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfqReceivedOut"];
+                };
+            };
+        };
+    };
+    quotations_api_quote_on_rfq: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invite_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RfqQuoteIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfqReceivedOut"];
+                };
+            };
+        };
+    };
+    quotations_api_our_quote_file: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invite_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    quotations_api_attach_quote_file: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invite_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * File
+                     * Format: binary
+                     */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfqReceivedOut"];
+                };
+            };
+        };
+    };
+    quotations_api_remove_quote_file: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invite_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfqReceivedOut"];
+                };
+            };
+        };
+    };
+    quotations_api_our_quote_revisions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invite_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfqQuoteRevisionOut"][];
+                };
+            };
+        };
+    };
+    quotations_api_supplier_drawing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rfq_id: number;
+                line_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    inventory_api_stock: {
+        parameters: {
+            query?: {
+                warehouse_id?: number | null;
+                item_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockRowOut"][];
+                };
+            };
+        };
+    };
+    inventory_api_list_opening: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpeningOut"][];
+                };
+            };
+        };
+    };
+    inventory_api_set_opening: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpeningIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpeningOut"];
+                };
+            };
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    tds_api_form_26q: {
+        parameters: {
+            query: {
+                quarter: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    tds_api_record_deposit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DepositIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    tds_api_register: {
+        parameters: {
+            query: {
+                quarter: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegisterOut"];
+                };
+            };
+        };
+    };
+    tds_api_tds_sections: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChoiceOut"][];
                 };
             };
         };
@@ -2208,6 +17308,292 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    inventory_api_list_warehouses: {
+        parameters: {
+            query?: {
+                include_system?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WarehousesOut"];
+                };
+            };
+        };
+    };
+    inventory_api_create_warehouse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WarehouseIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WarehouseOut"];
+                };
+            };
+        };
+    };
+    inventory_api_update_warehouse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                warehouse_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WarehouseIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WarehouseOut"];
+                };
+            };
+        };
+    };
+    inventory_api_delete_warehouse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                warehouse_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    production_api_list_work_orders: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderOut"][];
+                };
+            };
+        };
+    };
+    production_api_create_work_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkOrderIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderOut"];
+                };
+            };
+        };
+    };
+    production_api_get_work_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                wo_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderOut"];
+                };
+            };
+        };
+    };
+    production_api_update_work_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                wo_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkOrderIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderOut"];
+                };
+            };
+        };
+    };
+    production_api_cancel_work_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                wo_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderOut"];
+                };
+            };
+        };
+    };
+    production_api_close_work_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                wo_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderOut"];
+                };
+            };
+        };
+    };
+    production_api_work_order_costs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                wo_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostSheetOut"];
+                };
+            };
+        };
+    };
+    production_api_release_work_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                wo_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReleaseIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderOut"];
+                };
             };
         };
     };

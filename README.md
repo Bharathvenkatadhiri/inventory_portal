@@ -2,7 +2,7 @@
 
 MakeSetu is becoming an ERP for Indian manufacturers: purchase, sales, inventory, production, QC and GST invoicing, with customers and suppliers connected on one network. A company registers once as an organization; people work in it through roles, and buying and selling are relationships between organizations ([docs/organizations.md](docs/organizations.md)).
 
-The original B2B marketplace (buyers post requirements, manufacturers quote, orders run to payment) still works for existing buyer and supplier accounts.
+The marketplace is a feature of the ERP, not a separate app: an RFQ can go to your partners, to the marketplace, or both; manufacturers find matching RFQs and quote, and their quotes sit in the same comparison as partners'. Every plan, Free included, has the marketplace, with monthly limits that grow with the plan.
 
 Stack: Django 5.1 + PostgreSQL, a typed API at `/api/v1` (Django Ninja) for the web and mobile apps to come, Celery + Redis for background jobs, server-rendered public pages (htmx/Alpine, Tailwind), S3-compatible storage for uploaded files.
 
@@ -137,36 +137,36 @@ pytest                       # Django
 cd frontend && pnpm test     # the app (and pnpm typecheck)
 ```
 
-## Company teams, roles and plans
+## Organizations, roles and plans
 
-Each buyer or manufacturer company has an Owner (whoever registered it). The Owner and any
-Admins invite the team: Procurement and Viewers on a buyer company; Sales, Operations and
-Viewers on a supplier company. Only the Owner handles the subscription and billing.
+A company registers once as an organization (GST-verified) and switches on buying, selling or
+both. Whoever registers it is its Org Admin, who invites people and gives each a role; what
+they can do is the role's permissions on the sides the organization uses.
 
-Each company is on a plan, Free, Starter or Business, which sets its features, users, monthly
-RFQ/quote limits and file storage. Every action is checked as role, then plan feature, then
-limit.
+Each organization is on a plan, Free, Starter, Growth or Pro, which sets its features, users,
+marketplace limits (RFQs, quotes) and storage. Every action is checked as role, then side, then
+plan feature, then (for marketplace actions) the month's limit.
 
-- Roles, per side: [docs/roles-and-permissions.md](docs/roles-and-permissions.md), enforced in
-  `accounts/team.py` and `accounts/middleware.py`; approvals in `marketplace/approvals.py`.
-- Plans: [docs/plans.md](docs/plans.md), defined in `plans/catalog.py` and applied by
-  `plans/access.py`.
-- Billing (subscriptions, payments, renewals): `billing/`, described in docs/plans.md. Only the
-  mock gateway exists so far.
-- After deploying, run `python manage.py rebuild_storage_ledger` once, schedule
-  `python manage.py send_rfq_digests` daily (Free suppliers' RFQ alerts), and schedule
-  `python manage.py process_subscriptions` hourly (renewals, retries, expiries).
+- Roles and permissions: `organizations/catalog.py`, checked by `organizations/access.py`.
+- Plans: defined in `plans/erp.py` (features, prices and marketplace limits); usage in
+  `plans/usage.py`.
+- Billing (subscriptions, payments, renewals): `billing/erp.py`. Only the mock gateway exists
+  so far.
+- After deploying, schedule `python manage.py process_subscriptions` hourly (renewals,
+  retries, expiries); see docs/DEPLOYMENT.md.
 
 ## Project layout
 
 - `core` — custom user model (email-based auth, `role`: consumer/manufacturer/admin/member), settings, the `/api/v1` API (`core/api.py`), Celery (`core/celery.py`, `core/tasks.py`)
 - `organizations` — ERP organizations' memberships, roles and permissions, teams, invitations, addresses, bank accounts, partners (buyer/supplier relationships), the permission check (`organizations/access.py`) and the app's API (`organizations/app_api.py`)
-- `billing` — marketplace subscriptions (`services.py`) and ERP subscriptions (`erp.py`, `api.py`) on one payment gateway
+- `billing` — subscriptions and payments for the plans (`erp.py`, `api.py`)
 - `frontend/` — the signed-in React app (`apps/web`) and its typed API client (`packages/api`)
-- `accounts` — `Company` (the organization), sign-up, `ConsumerProfile`, `ManufacturerProfile`, subscription plans
-- `plans` — marketplace plans (`catalog.py`) and ERP plans (`erp.py`)
-- `marketplace` — `Requirement`, `RequirementPart`, `Quote`, `Order` (state machine), `OrderStatusHistory`
-- `homepage` — public landing pages, dashboard
+- `accounts` — `Company` (the organization) and sign-up
+- `plans` — the plans (`erp.py`) and marketplace usage (`usage.py`)
+- `quotations` — quotations, RFQs and quotes, including RFQs on the marketplace (`marketplace.py`)
+- `messaging` — conversations between buyer and supplier, and notifications
+- `marketplace` — empty; kept only so its old migrations still run
+- `homepage` — the public site and portal feedback
 
 ## Deploying (production)
 

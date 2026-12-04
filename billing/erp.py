@@ -1,8 +1,8 @@
 """ERP subscriptions: the free trial, paying for a plan, upgrades and
 downgrades, renewals and what happens when they fail. Every change to an
-OrganizationSubscription goes through here; the marketplace subscriptions
-in billing.services are separate and unchanged. Both use the same payment
-gateway (billing.gateways).
+OrganizationSubscription goes through here, through the payment gateway
+(billing.gateways). Free (plans.erp.FREE) has no trial, no period and no
+payments.
 
 - Trial: ERP_TRIAL_DAYS on the plan chosen at sign-up. Switching plans is
   free during it. Paying during the trial starts the first period when the
@@ -33,8 +33,16 @@ from plans import erp
 
 from .gateways import get_gateway
 from .gateways.base import FAILED, SUCCEEDED
-from .models import OrganizationPayment, OrganizationSubscription
-from .services import MIN_CHARGE, PAISE, grace_period
+from .models import OrganizationPayment, OrganizationSubscription, WebhookEvent
+
+PAISE = Decimal('0.01')
+# Below this, an upgrade's prorated charge isn't worth a payment (and is
+# under gateways' minimum): the upgrade applies without one.
+MIN_CHARGE = Decimal('1.00')
+
+
+def grace_period():
+    return timedelta(days=settings.BILLING_GRACE_DAYS)
 
 logger = logging.getLogger(__name__)
 
@@ -55,11 +63,30 @@ def trial_length():
 # --- The subscription and what it allows ---------------------------------------
 
 def start_trial(company, plan, now=None):
+    """A paid plan starts with a free trial; Free is simply active, for good."""
     now = now or timezone.now()
+    if plan == erp.FREE:
+        subscription, _ = Sub.objects.get_or_create(company=company, defaults=_free_fields())
+        return subscription
     subscription, _ = Sub.objects.get_or_create(company=company, defaults={
         'plan': plan, 'status': Sub.TRIALING, 'trial_ends_at': now + trial_length(),
     })
     return subscription
+
+
+def _free_fields():
+    return {'plan': erp.FREE, 'status': Sub.ACTIVE, 'trial_ends_at': None, 'current_period_start': None,
+            'expires_at': None, 'auto_renew': False, 'scheduled_plan': '', 'plan_price': Decimal('0'),
+            'price': Decimal('0'), 'extra_light_users': 0, 'grace_until': None, 'next_retry_at': None,
+            'renewal_attempts': 0}
+
+
+def _to_free(subscription):
+    """Onto Free: no period, nothing to pay, never lapses."""
+    for name, value in _free_fields().items():
+        setattr(subscription, name, value)
+    _set_plan(subscription, erp.FREE)
+    subscription.save()
 
 
 def subscription_for(company):
@@ -71,6 +98,8 @@ def subscription_for(company):
 def is_entitled(subscription, now=None):
     """Whether the organization can use the ERP right now (else read-only)."""
     now = now or timezone.now()
+    if subscription.plan == erp.FREE and subscription.status == Sub.ACTIVE:
+        return True
     if subscription.status == Sub.TRIALING:
         return subscription.trial_ends_at is not None and now < subscription.trial_ends_at
     if subscription.status == Sub.ACTIVE:
@@ -152,6 +181,21 @@ def quote(subscription, plan, now=None):
     company = subscription.company
     total, plan_price, extras = period_price(company, plan)
     order = erp.PLAN_ORDER.index
+    on_free = subscription.plan == erp.FREE and subscription.status == Sub.ACTIVE
+
+    if plan == erp.FREE:
+        if on_free:
+            return Quote('current', plan, message="You're on Free.")
+        if subscription.status == Sub.ACTIVE and is_entitled(subscription, now):
+            if subscription.scheduled_plan == erp.FREE:
+                return Quote('current', plan, message="You'll move to Free when this period ends.")
+            return Quote('schedule', plan, effective_at=subscription.expires_at,
+                         message=f"Move to Free when this period ends on "
+                                 f"{timezone.localtime(subscription.expires_at):%d %b %Y}.")
+        return Quote('free', plan, message="Move to Free now. Nothing is charged; features outside Free become read-only.")
+
+    if on_free:
+        return Quote('new', plan, total, plan_price, extras, message=f"Subscribe to {label} for ₹{total} a month.")
 
     if _in_trial(subscription, now):
         if plan != subscription.plan:
@@ -212,6 +256,9 @@ def change_plan(company, user, plan, return_url_for, now=None):
             _set_plan(subscription, plan)
             subscription.save()
             return None, f"Your trial is now on {label}."
+        if q.action == 'free':
+            _to_free(subscription)
+            return None, "You're now on Free."
         if q.action == 'keep':
             subscription.scheduled_plan = ''
             subscription.save()
@@ -233,7 +280,7 @@ def change_plan(company, user, plan, return_url_for, now=None):
 
 def cancel(company, user):
     subscription = subscription_for(company)
-    if subscription.status != Sub.ACTIVE:
+    if subscription.status != Sub.ACTIVE or subscription.plan == erp.FREE:
         raise BillingError("There's no paid subscription to cancel.")
     subscription.auto_renew = False
     subscription.scheduled_plan = ''
@@ -298,7 +345,7 @@ def _apply(payment, subscription, gateway_payment_id, mandate_id, now):
 
 def apply_result(payment, result, now=None):
     """Brings `payment` in line with the gateway's `result`. Idempotent and
-    order-safe, like billing.services.apply_result."""
+    order-safe."""
     now = now or timezone.now()
     with transaction.atomic():
         payment = Pay.objects.select_for_update().get(pk=payment.pk)
@@ -366,7 +413,7 @@ def run_due(now=None):
     process_subscriptions runs it hourly). Returns counts by outcome."""
     now = now or timezone.now()
     counts = {'erp_trial_reminders': 0, 'erp_lapsed': 0, 'erp_renewed': 0, 'erp_renewal_failed': 0,
-              'erp_retried': 0, 'erp_pending_closed': 0}
+              'erp_retried': 0, 'erp_pending_closed': 0, 'erp_moved_to_free': 0}
 
     soon = now + timedelta(days=TRIAL_REMINDER_DAYS)
     for subscription in Sub.objects.filter(status=Sub.TRIALING, trial_ends_at__gt=now, trial_ends_at__lte=soon):
@@ -384,6 +431,10 @@ def run_due(now=None):
         with transaction.atomic():
             subscription = Sub.objects.select_for_update().select_related('company').get(pk=subscription.pk)
             if subscription.status != Sub.ACTIVE or subscription.expires_at > now:
+                continue
+            if subscription.scheduled_plan == erp.FREE:
+                _to_free(subscription)
+                counts['erp_moved_to_free'] += 1
                 continue
             if not subscription.auto_renew:
                 _lapse(subscription, 'cancelled')
@@ -466,3 +517,19 @@ def _email(subscription, template, context):
     ).values_list('user__email', flat=True).distinct()
     for address in addresses:
         queue_template_email(address, f'emails/{template}_subject.txt', f'emails/{template}.txt', values)
+
+
+def process_event(gateway_name, event, now=None):
+    """A gateway webhook, processed once however many times it's delivered."""
+    record, created = WebhookEvent.objects.get_or_create(
+        gateway=gateway_name, event_id=event.event_id,
+        defaults={'event_type': event.event_type, 'payload': event.payload},
+    )
+    if not created and record.processed_at:
+        return 'duplicate'
+    payment = OrganizationPayment.objects.filter(gateway=gateway_name, gateway_order_id=event.order_id).first()
+    result = apply_result(payment, event.result, now) if payment else 'unknown order'
+    record.processed_at = timezone.now()
+    record.result = result[:200]
+    record.save(update_fields=['processed_at', 'result'])
+    return result

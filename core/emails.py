@@ -1,15 +1,12 @@
-"""Sends templated transactional email: registration OTPs (accounts.otp)
-and marketplace lifecycle notifications (marketplace.emails).
+"""Sends templated transactional email: sign-up and password codes
+(accounts.otp), invitations (organizations.people, organizations.partners)
+and billing notices (billing.erp). Everything else people need to know
+goes to their in-app notifications (messaging.services.notify).
 
-Every email goes through send_template_email, which never raises — the
-action it's attached to (posting an RFQ, awarding a quote, advancing an
-order) must complete even if SMTP is down or misconfigured, the same
-principle as core.audit.record. Failures are logged instead.
-
-There's no task queue in this project, so every send happens inline in
-the request. That's fine for a single recipient; issue_new_rfq_emails
-fans out to every matching manufacturer and is the one place volume
-could matter — see its own docstring in marketplace/emails.py.
+Every email goes through send_template_email, which never raises: the
+action it's attached to must complete even if SMTP is down or
+misconfigured, the same principle as core.audit.record. Failures are
+logged instead. core.tasks.queue_template_email sends from a worker.
 """
 import logging
 

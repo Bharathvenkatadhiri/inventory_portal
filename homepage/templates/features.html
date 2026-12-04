@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% load portal_feedback %}
 {% block title %}Features — MakeSetu ERP{% endblock %}
-{% block meta_description %}What the MakeSetu ERP does: purchase, sales, inventory, production, QC, GST invoicing, roles and connected customers and suppliers.{% endblock %}
+{% block meta_description %}What the MakeSetu ERP does: purchase, sales, inventory, production, QC, GST invoicing, roles, connected customers and suppliers, and the MakeSetu marketplace.{% endblock %}
 {% block hero %}
-{% include "_page_hero.html" with eyebrow="Features" heading="One system from <span class='text-accent-500'>purchase order to GST invoice.</span>" sub="Each module does one job, and they share one set of records. Every plan covers buying, selling, stock, GST and simple production. Add work orders, QC, job work and MRP when you need them." show_rating=True %}
+{% include "_page_hero.html" with eyebrow="Features" heading="One system from <span class='text-accent-500'>purchase order to GST invoice.</span>" sub="Each module does one job, and they share one set of records. Every plan, Free included, covers buying, selling and the marketplace. Starter adds stock, GST and simple production; add work orders, QC, job work and MRP when you need them." show_rating=True %}
 {% endblock %}
 {% block content %}
 {# Which plan includes what comes from plans/erp.py (homepage.views.FeaturesView). #}
@@ -29,19 +29,19 @@
         </ul>
     </section>
     <section class="card" aria-labelledby="f-inventory">
-        <p class="eyebrow">Store &middot; every plan</p>
+        <p class="eyebrow">Store &middot; Starter and up</p>
         <h2 id="f-inventory" class="mt-2 text-xl font-extrabold text-navy-900">Inventory and documents</h2>
         <p class="mt-2 text-sm leading-relaxed text-gray-600">Stock by item and warehouse, updated by every receipt, issue and dispatch. Delivery challans, returns, and debit and credit notes are included. Starter covers 1 warehouse, Growth 3 and Pro 10. Growth adds batch and serial tracking with barcodes.</p>
     </section>
     <section class="card" aria-labelledby="f-gst">
-        <p class="eyebrow">Accounts &middot; every plan</p>
+        <p class="eyebrow">Accounts &middot; Starter and up</p>
         <h2 id="f-gst" class="mt-2 text-xl font-extrabold text-navy-900">GST invoicing, e-way bill and Tally</h2>
         <p class="mt-2 text-sm leading-relaxed text-gray-600">GST invoices from dispatches, e-way bills, payments and ledgers, GSTR reports and Tally export. E-invoice (IRN) is included from Growth and available as an add-on on Starter.</p>
     </section>
     <section class="card" aria-labelledby="f-production">
         <p class="eyebrow">Production</p>
         <h2 id="f-production" class="mt-2 text-xl font-extrabold text-navy-900">BOM, work orders and costing</h2>
-        <p class="mt-2 text-sm leading-relaxed text-gray-600">Every plan has single-level bills of materials and production entry. Growth adds multi-level BOMs, work orders, production costing and scrap.</p>
+        <p class="mt-2 text-sm leading-relaxed text-gray-600">Starter has single-level bills of materials and production entry. Growth adds multi-level BOMs, work orders, production costing and scrap.</p>
     </section>
     <section class="card" aria-labelledby="f-qc">
         <p class="eyebrow">Quality and job work &middot; Growth</p>
@@ -57,6 +57,24 @@
         <p class="eyebrow">Planning &middot; Pro</p>
         <h2 id="f-pro" class="mt-2 text-xl font-extrabold text-navy-900">MRP, scheduling and maintenance</h2>
         <p class="mt-2 text-sm leading-relaxed text-gray-600">Plan material and production from open orders, schedule the work, keep machines maintained, and see a full audit log of who changed what.</p>
+    </section>
+    <section class="card lg:col-span-2" aria-labelledby="f-marketplace">
+        <p class="eyebrow">The MakeSetu marketplace &middot; every plan</p>
+        <h2 id="f-marketplace" class="mt-2 text-xl font-extrabold text-navy-900">Find suppliers, and find work</h2>
+        <p class="mt-2 text-sm leading-relaxed text-gray-600">The marketplace is part of the same app, not a separate site. An RFQ can go to your partners, to the marketplace, or both; quotes from manufacturers you've never worked with sit in the same comparison as your partners' quotes, and the one you award becomes a partner.</p>
+        <div class="mt-4 grid gap-6 sm:grid-cols-2">
+            <ul class="space-y-2 text-sm text-gray-600">
+                <li><span class="font-semibold text-navy-900">Buying:</span> Discover manufacturers by process, material and state, with their ratings</li>
+                <li>Drawings and an NDA on RFQ lines; change an RFQ after it's sent, ask for a revised quote, or turn one down</li>
+                <li>Messages with every supplier, and their progress, photos and tracking on your purchase order</li>
+            </ul>
+            <ul class="space-y-2 text-sm text-gray-600">
+                <li><span class="font-semibold text-navy-900">Selling:</span> Find work lists RFQs buyers have put on the marketplace</li>
+                <li>Quote with tooling, your own quote document and saved templates (from Starter)</li>
+                <li>Match scores and alerts for RFQs that fit your processes and materials (Growth and Pro)</li>
+            </ul>
+        </div>
+        <p class="mt-4 text-sm text-gray-500">Each plan includes a number of RFQs posted, RFQs opened and quotes sent every month; see <a href="{% url 'pricing' %}" class="font-semibold text-accent-500 hover:underline">pricing</a>.</p>
     </section>
     <section class="card" aria-labelledby="f-roles">
         <p class="eyebrow">People</p>

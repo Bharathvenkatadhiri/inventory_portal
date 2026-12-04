@@ -38,9 +38,28 @@ INSTALLED_APPS = [
     "plans",
     "billing",
     "organizations",
+    "inventory",
+    "purchase",
+    "sales",
+    "finance",
+    "adjustments",
+    "tds",
+    "production",
+    "quality",
+    "jobwork",
+    "quotations",
+    "einvoice",
+    "audit",
+    "approvals",
+    "maintenance",
+    "mrp",
+    "jobs",
+    "messaging",
 ]
 
 MIDDLEWARE = [
+    # Answers /healthz and /readyz before host checks and the HTTPS redirect (probes come by IP over HTTP).
+    "core.health.HealthCheckMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -51,11 +70,9 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "django_htmx.middleware.HtmxMiddleware",
     "core.middleware.HtmxMessagesMiddleware",
-    "core.middleware.GlobalSearchMiddleware",
     "core.session_security.SessionBindingMiddleware",
-    "accounts.middleware.RolePermissionMiddleware",
-    "plans.middleware.StorageLimitMiddleware",
     "organizations.middleware.WorkspaceScopeMiddleware",
+    "audit.recorder.AuditMiddleware",
     "django.contrib.auth.middleware.LoginRequiredMiddleware",
 ]
 
@@ -77,9 +94,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
-                "homepage.context_processors.dashboard_sidebar_counts",
                 "homepage.context_processors.portal_feedback_prompt",
-                "homepage.context_processors.renewal_alert",
             ],
         },
     },
@@ -220,6 +235,11 @@ if env.bool("SECURE_PROXY_SSL_HEADER", default=not DEBUG):
 # SECURE_PROXY_SSL_HEADER reports the scheme correctly; listing it here keeps
 # forms working if a proxy in front ever drops X-Forwarded-Proto.
 CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
+# How many proxies in front of the app add to X-Forwarded-For, so the audit
+# log records the client's address rather than the proxy's (audit.recorder).
+# 0 trusts none of it (REMOTE_ADDR only); behind one nginx or load balancer, 1
+# (the default whenever the app trusts a proxy's X-Forwarded-Proto, above).
+AUDIT_TRUSTED_PROXY_HOPS = env.int("AUDIT_TRUSTED_PROXY_HOPS", default=1 if globals().get("SECURE_PROXY_SSL_HEADER") else 0)
 # Start small: browsers cache HSTS for this long, so a mistake (e.g. a
 # subdomain still on HTTP) is locked in for that period. Raise to a year
 # (31536000) once HTTPS is confirmed working everywhere.
@@ -296,8 +316,7 @@ EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=True)
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="MakeSetu <no-reply@makesetu.com>")
 AWS_SES_REGION = env("AWS_SES_REGION", default="ap-southeast-2")
 # Base URL used to build absolute links in emails sent outside a request
-# (marketplace.emails) — e.g. the RFQ-matched and order-status notifications,
-# which fire from award_quote/services rather than always from a view.
+# (from services and background jobs rather than a view).
 # Defaults to the first configured host in production so a real deployment
 # that hasn't set SITE_URL explicitly still gets working links rather than
 # silently broken (relative, no-domain) ones.
@@ -309,6 +328,8 @@ SITE_URL = env("SITE_URL", default=_default_site_url).rstrip("/")
 # no external calls, deterministic results, for dev/test), "setu" or
 # "cleartax". Provider credentials belong in env vars only, never in code.
 GST_PROVIDER = env("GST_PROVIDER", default="mock")
+# Who registers e-invoices and e-way bills (einvoice.providers): "mock" until a GSP account is set up.
+EINVOICE_PROVIDER = env("EINVOICE_PROVIDER", default="mock")
 # How long a successful verification stays usable for finishing sign-up.
 GST_VERIFICATION_MAX_AGE_MINUTES = env.int("GST_VERIFICATION_MAX_AGE_MINUTES", default=60)
 
@@ -359,3 +380,41 @@ CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 # Don't let a request hang on a broker that's down: give up quickly and
 # send inline (core.tasks.queue_template_email).
 CELERY_BROKER_TRANSPORT_OPTIONS = {"max_retries": 1, "interval_start": 0, "interval_step": 0.2, "interval_max": 0.5}
+
+# Scheduled jobs, run by Celery beat (exactly ONE beat process per deployment:
+# docker-compose.prod.yml's `beat` service). Each runs a management command
+# through core.tasks.run_scheduled, which skips a run while the last one is
+# still going. Without a broker nothing is scheduled: run the commands from
+# cron instead (docs/DEPLOYMENT.md).
+from celery.schedules import crontab  # noqa: E402
+
+CELERY_BEAT_SCHEDULE = {
+    # Expiry reminders, renewals, retries, grace periods, stale checkouts.
+    "process-subscriptions": {"task": "core.tasks.run_scheduled", "schedule": crontab(minute=5),
+                              "args": ["process_subscriptions"]},
+    # Off-site logical backup of the database (core.management.commands.backup_database),
+    # when BACKUP_BUCKET is set.
+    "backup-database": {"task": "core.tasks.run_scheduled", "schedule": crontab(hour=2, minute=30),
+                        "args": ["backup_database"]},
+}
+
+# --- Error monitoring (Sentry) ------------------------------------------------
+# Set SENTRY_DSN to report unhandled errors from web requests and background
+# jobs. No personal data is sent (send_default_pii off); request bodies aren't
+# sent either.
+SENTRY_DSN = env("SENTRY_DSN", default="")
+SENTRY_ENVIRONMENT = env("SENTRY_ENVIRONMENT", default="development" if DEBUG else "production")
+SENTRY_TRACES_SAMPLE_RATE = env.float("SENTRY_TRACES_SAMPLE_RATE", default=0.0)
+if SENTRY_DSN:
+    from core.monitoring import init_sentry  # noqa: E402
+
+    init_sentry(SENTRY_DSN, SENTRY_ENVIRONMENT, SENTRY_TRACES_SAMPLE_RATE)
+
+# --- Database backups ------------------------------------------------------------
+# backup_database dumps the database (pg_dump, custom format) to this S3 bucket
+# under BACKUP_PREFIX, keeping BACKUP_KEEP_DAYS of them. A managed database's own
+# automated backups and point-in-time recovery stay the first line; this is the
+# off-site copy, and the only backup for the bundled Postgres of the test stack.
+BACKUP_BUCKET = env("BACKUP_BUCKET", default="")
+BACKUP_PREFIX = env("BACKUP_PREFIX", default="db-backups/")
+BACKUP_KEEP_DAYS = env.int("BACKUP_KEEP_DAYS", default=30)

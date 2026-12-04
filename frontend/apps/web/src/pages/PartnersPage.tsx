@@ -1,5 +1,6 @@
 import { api, unwrap, type Schemas } from "@makesetu/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { Badge, Card, Empty, ErrorText, Field, Loading, Modal, PageHeader } from "../components/ui";
@@ -73,7 +74,10 @@ export function PartnersPage() {
       <PageHeader
         title="Partners"
         description="Your customers and suppliers. On MakeSetu, a purchase order you raise to a connected supplier is the same record they see as an incoming order."
-        actions={manage ? <button type="button" className="btn-primary" onClick={() => setAdding(true)}>Add a partner</button> : null}
+        actions={<>
+          {can("marketplace.rfq") ? <Link to="/partners/discover" className="btn-secondary">Discover suppliers</Link> : null}
+          {manage ? <button type="button" className="btn-primary" onClick={() => setAdding(true)}>Add a partner</button> : null}
+        </>}
       />
 
       <div className="mb-4 flex flex-wrap gap-2" role="tablist" aria-label="Show">
@@ -303,12 +307,19 @@ function EditTerms({ partner, onClose }: { partner: Partner; onClose: () => void
   const [credit, setCredit] = useState(partner.credit_limit ?? "");
   const [vendorCode, setVendorCode] = useState(partner.vendor_code);
   const [customerCode, setCustomerCode] = useState(partner.customer_code);
+  const [tdsSection, setTdsSection] = useState(partner.tds_section);
+  const [msmeCategory, setMsmeCategory] = useState(partner.msme_category);
+  const [msmeActivity, setMsmeActivity] = useState(partner.msme_activity);
+  const [udyam, setUdyam] = useState(partner.udyam_number);
+  const sections = useQuery({ queryKey: ["tds-sections"], queryFn: async () => unwrap(await api.GET("/api/v1/tds/sections")), staleTime: Infinity });
   const save = useMutation({
     mutationFn: async () => {
       const body: Schemas["TermsIn"] = { payment_terms_days: days === "" ? null : Number(days) };
       if (editable.has("credit_limit")) body.credit_limit = credit === "" ? null : credit;
       if (editable.has("vendor_code")) body.vendor_code = vendorCode;
       if (editable.has("customer_code")) body.customer_code = customerCode;
+      if (editable.has("tds_section")) body.tds_section = tdsSection;
+      if (editable.has("msme_category")) Object.assign(body, { msme_category: msmeCategory, msme_activity: msmeActivity, udyam_number: udyam });
       return unwrap(await api.PATCH("/api/v1/partners/{relationship_id}", { params: { path: { relationship_id: partner.id } }, body }));
     },
     onSuccess: () => {
@@ -334,6 +345,49 @@ function EditTerms({ partner, onClose }: { partner: Partner; onClose: () => void
         <Field label="Your vendor code for them">
           {(id) => <input id={id} className="field-input" maxLength={30} value={vendorCode} onChange={(e) => setVendorCode(e.target.value)} />}
         </Field>
+      ) : null}
+      {editable.has("tds_section") ? (
+        <Field label="TDS you deduct when paying them" hint="Worked out on each bill when it's posted, on the value before GST.">
+          {(id) => (
+            <select id={id} className="field-input" value={tdsSection} onChange={(e) => setTdsSection(e.target.value)}>
+              <option value="">No TDS</option>
+              {(sections.data ?? []).map((sec) => <option key={sec.value} value={sec.value}>{sec.label}</option>)}
+            </select>
+          )}
+        </Field>
+      ) : null}
+      {editable.has("msme_category") ? (
+        <fieldset className="rounded border border-gray-200 p-3">
+          <legend className="px-1 text-sm font-semibold text-gray-700">MSME (from their Udyam certificate)</legend>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Enterprise">
+              {(id) => (
+                <select id={id} className="field-input" value={msmeCategory} onChange={(e) => setMsmeCategory(e.target.value)}>
+                  <option value="">Not an MSME / not known</option>
+                  <option value="micro">Micro</option>
+                  <option value="small">Small</option>
+                  <option value="medium">Medium</option>
+                </select>
+              )}
+            </Field>
+            <Field label="Activity">
+              {(id) => (
+                <select id={id} className="field-input" value={msmeActivity} disabled={!msmeCategory} onChange={(e) => setMsmeActivity(e.target.value)}>
+                  <option value="">—</option>
+                  <option value="manufacturing">Manufacturing</option>
+                  <option value="services">Services</option>
+                  <option value="trading">Trading</option>
+                </select>
+              )}
+            </Field>
+          </div>
+          <Field label="Udyam registration number" hint="E.g. UDYAM-TN-03-0012345.">
+            {(id) => <input id={id} className="field-input uppercase" maxLength={25} value={udyam} disabled={!msmeCategory} onChange={(e) => setUdyam(e.target.value)} />}
+          </Field>
+          <p className="text-xs text-gray-500">
+            Micro and small manufacturers and service providers must be paid within your credit period, at most 45 days (15 with no agreed terms). Bills from them are tracked under Accounts, MSME.
+          </p>
+        </fieldset>
       ) : null}
       {editable.has("customer_code") ? (
         <Field label="Your customer code for them">

@@ -18,10 +18,11 @@ PERMISSIONS = {
     'roles.manage': ("Create and edit roles", 'Admin', erp.ADMIN, None),
     'partners.manage': ("Invite and approve customers and suppliers", 'Admin', erp.ADMIN, None),
     'billing.manage': ("Manage the plan and payments", 'Admin', erp.ADMIN, None),
+    'audit.view': ("See the audit log (who changed what)", 'Admin', erp.MAINTENANCE_AUDIT, None),
 
     'po.create': ("Create purchase orders", 'Purchase', erp.PURCHASE, BUYING),
     'po.approve': ("Approve purchase orders", 'Purchase', erp.APPROVALS, BUYING),
-    'purchase_bill.create': ("Enter purchase bills", 'Purchase', erp.PURCHASE, BUYING),
+    'purchase_bill.create': ("Enter purchase bills", 'Purchase', erp.GST_INVOICING, BUYING),
     'purchase_bill.approve': ("Approve purchase bills", 'Purchase', erp.APPROVALS, BUYING),
 
     'quotation.create': ("Create quotations", 'Sales', erp.SALES, SELLING),
@@ -32,13 +33,28 @@ PERMISSIONS = {
     'stock.issue': ("Issue stock", 'Store', erp.INVENTORY, None),
     'dispatch.post': ("Post dispatches", 'Store', erp.INVENTORY, SELLING),
     'stock.view': ("View stock", 'Store', erp.INVENTORY, None),
+    'items.manage': ("Create and edit items", 'Store', erp.MASTERS, None),
+    'warehouses.manage': ("Manage warehouses", 'Store', erp.MASTERS, None),
+    'stock.adjust': ("Enter opening stock and stock adjustments", 'Store', erp.INVENTORY, None),
     'gate_entry.record': ("Record gate entries (vehicles in and out)", 'Store', erp.INVENTORY, None),
 
     'bom.manage': ("Manage bills of materials", 'Production', erp.BOM, None),
     'production.record': ("Record production", 'Production', erp.BOM, None),
     'work_order.manage': ("Create and update work orders", 'Production', erp.MULTI_LEVEL_BOM, None),
+    'job_work.manage': ("Send goods for job work and receive them back", 'Production', erp.JOB_WORK, BUYING),
+    'costing.manage': ("Set cost rates and see production costs", 'Production', erp.PRODUCTION_COSTING, None),
+    'maintenance.manage': ("Plan and record machine maintenance", 'Production', erp.MAINTENANCE_AUDIT, None),
+    'breakdown.report': ("Report a machine breakdown", 'Production', erp.MAINTENANCE_AUDIT, None),
+    'mrp.plan': ("See MRP: what to make and buy", 'Production', erp.MRP, None),
+    'job.manage': ("Run job costing: jobs, their costs and margins", 'Production', erp.PRODUCTION_COSTING, None),
 
     'inspection.record': ("Record QC inspections", 'QC', erp.QC, None),
+
+    # The marketplace: a feature of every plan (plans.erp.MARKETPLACE).
+    'marketplace.rfq': ("Post RFQs to the marketplace and find suppliers", 'Marketplace', erp.MARKETPLACE, BUYING),
+    'marketplace.quote': ("Find work on the marketplace and quote", 'Marketplace', erp.MARKETPLACE, SELLING),
+    'marketplace.profile': ("Edit the company's marketplace profile", 'Marketplace', erp.MARKETPLACE, None),
+    'order.progress': ("Post progress, photos and shipment on orders received", 'Marketplace', erp.MARKETPLACE, SELLING),
 
     'invoice.create': ("Raise GST invoices", 'Accounts', erp.GST_INVOICING, SELLING),
     'payment.record': ("Record payments", 'Accounts', erp.GST_INVOICING, None),
@@ -56,33 +72,37 @@ FULL, LIGHT = 'full', 'light'
 USER_TYPE_CHOICES = [(FULL, 'Full user'), (LIGHT, 'Light user')]
 LIGHT_PERMISSIONS = {
     'grn.post', 'stock.issue', 'stock.view', 'production.record', 'inspection.record', 'gate_entry.record',
-    'so.create',
+    'so.create', 'breakdown.report',
 }
 
 # key: (name, description, permission codes, user type). The Org Admin has everything.
 DEFAULT_ROLES = {
     ORG_ADMIN: ("Org Admin", "Manages company settings, people and roles", list(PERMISSIONS), FULL),
     'purchase_manager': ("Purchase Manager", "Creates and approves purchase orders and bills", [
-        'po.create', 'po.approve', 'purchase_bill.create', 'purchase_bill.approve', 'stock.view',
+        'po.create', 'po.approve', 'purchase_bill.create', 'purchase_bill.approve', 'stock.view', 'items.manage',
+        'marketplace.rfq',
     ], FULL),
     'purchase_executive': ("Purchase Executive", "Creates purchase orders and enters bills", [
-        'po.create', 'purchase_bill.create', 'stock.view',
+        'po.create', 'purchase_bill.create', 'stock.view', 'marketplace.rfq',
     ], FULL),
     'sales_manager': ("Sales Manager", "Handles and approves quotations and sales orders", [
-        'quotation.create', 'so.create', 'so.approve', 'invoice.create', 'stock.view',
+        'quotation.create', 'so.create', 'so.approve', 'invoice.create', 'stock.view', 'marketplace.quote',
+        'order.progress',
     ], FULL),
     'sales_executive': ("Sales Executive", "Prepares quotations and sales orders", [
-        'quotation.create', 'so.create', 'stock.view',
+        'quotation.create', 'so.create', 'stock.view', 'marketplace.quote',
     ], FULL),
     'store': ("Store / Warehouse", "Receives goods, issues stock and dispatches", [
-        'grn.post', 'stock.issue', 'dispatch.post', 'stock.view',
+        'grn.post', 'stock.issue', 'dispatch.post', 'stock.view', 'items.manage', 'warehouses.manage', 'stock.adjust',
+        'job_work.manage', 'order.progress',
     ], FULL),
     'production_planner': ("Production Planner", "Maintains BOMs and work orders", [
-        'bom.manage', 'production.record', 'work_order.manage', 'stock.view',
+        'bom.manage', 'production.record', 'work_order.manage', 'stock.view', 'items.manage', 'job_work.manage',
+        'costing.manage', 'maintenance.manage', 'breakdown.report', 'mrp.plan', 'job.manage', 'order.progress',
     ], FULL),
     'accounts': ("Accounts", "Invoices, payments and ledgers", [
         'invoice.create', 'purchase_bill.create', 'purchase_bill.approve', 'payment.record', 'payment.approve',
-        'ledger.view',
+        'ledger.view', 'costing.manage', 'job.manage',
     ], FULL),
     'qc': ("QC", "Records inspections", ['inspection.record', 'stock.view'], FULL),
 
@@ -90,7 +110,8 @@ DEFAULT_ROLES = {
     'store_keeper': ("Store Keeper", "Records material received (GRN) and stock issued", [
         'grn.post', 'stock.issue', 'stock.view',
     ], LIGHT),
-    'machine_operator': ("Machine Operator", "Enters quantity produced and rejected", ['production.record'], LIGHT),
+    'machine_operator': ("Machine Operator", "Enters quantity produced and rejected, reports breakdowns",
+                         ['production.record', 'breakdown.report'], LIGHT),
     'qc_inspector': ("QC Inspector", "Marks inspections pass or fail", ['inspection.record'], LIGHT),
     'security': ("Security / Gate", "Records vehicles in and out at the gate", ['gate_entry.record'], LIGHT),
     'field_sales': ("Field Sales", "Checks stock and books orders on the phone", ['stock.view', 'so.create'], LIGHT),

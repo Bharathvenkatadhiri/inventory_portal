@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Manufacturers on MakeSetu{% endblock %}
+{% block meta_description %}Indian manufacturers on the MakeSetu marketplace: what they make, the processes and materials they work with, and how buyers rate them.{% endblock %}
+{% block hero %}
+{% include "_page_hero.html" with eyebrow="Suppliers" heading="Manufacturers on <span class='text-accent-500'>MakeSetu.</span>" sub="Companies that make parts to order, with the processes and materials they work in and how buyers rate them. Sign up to ask any of them for a quote." %}
+{% endblock %}
+{% block content %}
+<form method="get" class="card grid gap-3 sm:grid-cols-5 sm:items-end">
+    <div class="sm:col-span-2"><label for="s-q" class="field-label">Search</label><input id="s-q" name="q" class="field-input" value="{{ q }}" placeholder="Name, city or what they make"></div>
+    <div><label for="s-process" class="field-label">Process</label>
+        <select id="s-process" name="process" class="field-input"><option value="">Any</option>
+            {% for key, label in process_options %}<option value="{{ key }}"{% if key == process %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div><label for="s-material" class="field-label">Material</label>
+        <select id="s-material" name="material" class="field-input"><option value="">Any</option>
+            {% for key, label in material_options %}<option value="{{ key }}"{% if key == material %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="flex gap-2"><div class="flex-1"><label for="s-state" class="field-label">State</label><input id="s-state" name="state" class="field-input" value="{{ state }}"></div>
+        <button type="submit" class="btn-primary self-end">Search</button></div>
+</form>
+
+{% if cards %}
+<div class="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+    {% for s in cards %}
+    <a href="{{ s.url }}" class="card block transition hover:shadow-md">
+        {% if s.photo_url %}<img src="{{ s.photo_url }}" alt="" class="mb-3 h-36 w-full rounded-lg object-cover">{% endif %}
+        <p class="text-lg font-bold text-navy-900">{{ s.name }}</p>
+        <p class="text-xs text-gray-500">{{ s.place }}{% if s.ratings %} &middot; <span class="font-semibold text-amber-700">{{ s.rating }} &#9733;</span> ({{ s.ratings }}){% endif %}</p>
+        {% if s.about %}<p class="mt-2 text-sm text-gray-600">{{ s.about|truncatechars:160 }}</p>{% endif %}
+        {% if s.processes or s.materials %}<p class="mt-2 text-xs text-gray-600">{{ s.processes|join:" · " }}{% if s.processes and s.materials %} · {% endif %}{{ s.materials|join:" · " }}</p>{% endif %}
+    </a>
+    {% endfor %}
+</div>
+{% if page.has_other_pages %}
+<nav class="mt-8 flex items-center justify-center gap-4 text-sm" aria-label="Pages">
+    {% if page.has_previous %}<a class="btn-outline" href="?q={{ q|urlencode }}&amp;process={{ process|urlencode }}&amp;material={{ material|urlencode }}&amp;state={{ state|urlencode }}&amp;page={{ page.previous_page_number }}">Previous</a>{% endif %}
+    <span class="text-gray-500">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a class="btn-outline" href="?q={{ q|urlencode }}&amp;process={{ process|urlencode }}&amp;material={{ material|urlencode }}&amp;state={{ state|urlencode }}&amp;page={{ page.next_page_number }}">Next</a>{% endif %}
+</nav>
+{% endif %}
+{% else %}
+<p class="mt-8 text-center text-sm text-gray-500">No manufacturers match. Try fewer filters.</p>
+{% endif %}
+
+<section class="mt-16 rounded-2xl bg-navy-900 px-6 py-10 text-center text-white">
+    <h2 class="text-2xl font-extrabold">Make parts to order?</h2>
+    <p class="mt-2 text-sm text-white/70">Sign up free, fill in your marketplace profile, and turn on your public page in Settings.</p>
+    <a href="{% url 'register' %}?plan=free" class="btn-primary mt-4">Get started free</a>
+</section>
+{% endblock %}

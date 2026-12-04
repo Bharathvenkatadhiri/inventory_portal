@@ -3,24 +3,29 @@ features each one includes. The pricing page, the Features page, sign-up,
 the /api/v1/plans endpoint and organizations.access all read from here, so
 this is the only place to change them.
 
-The older marketplace plans for buyer and supplier accounts are in
-plans/catalog.py; existing marketplace accounts are still billed on those.
+The marketplace is a feature of these plans: every plan, Free included,
+can find suppliers and work on it, within monthly limits (MARKETPLACE_LIMITS)
+that grow with the plan. plans/catalog.py still describes the old
+marketplace accounts' plans until those are removed (marketplace
+unification, phase 2).
 
 Prices are per organization per month, excluding GST. Billing for ERP plans
 isn't switched on yet: an organization records the plan it chose at sign-up
 (accounts.Company.erp_plan).
 """
-STARTER, GROWTH, PRO = 'starter', 'growth', 'pro'
-PLAN_ORDER = [STARTER, GROWTH, PRO]
+FREE, STARTER, GROWTH, PRO = 'free', 'starter', 'growth', 'pro'
+PLAN_ORDER = [FREE, STARTER, GROWTH, PRO]
 DEFAULT_PLAN = STARTER
+PAID_PLANS = [STARTER, GROWTH, PRO]
 
 # How a plan has a feature. A feature missing from a plan's map isn't on it.
 INCLUDED, ADDON = 'included', 'addon'
 
 # Feature keys. organizations.catalog maps every permission to one.
 ADMIN = 'admin'                          # company settings, people, roles, partners: every plan
-PURCHASE = 'purchase'                    # PO, GRN, purchase bills
-SALES = 'sales'                          # quotation, sales order, dispatch
+MASTERS = 'masters'                      # items and warehouses: every plan (orders need them)
+PURCHASE = 'purchase'                    # RFQs, purchase orders
+SALES = 'sales'                          # quotations, sales orders
 INVENTORY = 'inventory'                  # stock, warehouses
 GST_INVOICING = 'gst_invoicing'          # GST invoices, payments, ledgers
 CHALLANS_RETURNS = 'challans_returns'    # delivery challan, returns, debit/credit notes
@@ -37,10 +42,20 @@ APPROVALS = 'approvals'                  # basic (single-level) approvals
 MULTI_LEVEL_APPROVALS = 'multi_level_approvals'
 MRP = 'mrp'                              # MRP planning, scheduling
 MAINTENANCE_AUDIT = 'maintenance_audit'  # maintenance, audit log
+# The marketplace (every plan, within MARKETPLACE_LIMITS).
+MARKETPLACE = 'marketplace'              # discover suppliers, post RFQs, find work, quote, profile, messages, progress
+QUOTE_TEMPLATES = 'quote_templates'
+MARKETPLACE_MATCHING = 'marketplace_matching'  # match scores and RFQ recommendations
+MARKETPLACE_REPORTS = 'marketplace_reports'    # spend, win rate, price gap
 
 # The rows of the pricing table, in order: (label, feature keys). A row is
 # ticked for a plan when the plan has every key in it.
 FEATURE_ROWS = [
+    ('Marketplace: find suppliers and work, post RFQs, quote', [MARKETPLACE]),
+    ('Purchase and sales orders for marketplace work', [PURCHASE, SALES]),
+    ('Quote templates', [QUOTE_TEMPLATES]),
+    ('Match scores and RFQ recommendations', [MARKETPLACE_MATCHING]),
+    ('Marketplace reports: spend, win rate', [MARKETPLACE_REPORTS]),
     ('Purchase, Sales, Inventory, GST invoicing', [PURCHASE, SALES, INVENTORY, GST_INVOICING]),
     ('Delivery challan, returns, debit/credit notes', [CHALLANS_RETURNS]),
     ('GSTR reports + Tally export', [GSTR_TALLY]),
@@ -58,8 +73,11 @@ FEATURE_ROWS = [
     ('Maintenance, audit log', [MAINTENANCE_AUDIT]),
 ]
 
-_ON_EVERY_PLAN = [PURCHASE, SALES, INVENTORY, GST_INVOICING, CHALLANS_RETURNS, GSTR_TALLY, EWAY_BILL, BOM]
-_GROWTH_ADDS = [EINVOICE, MULTI_LEVEL_BOM, QC, BATCH_SERIAL, JOB_WORK, PRODUCTION_COSTING, APPROVALS]
+# Free: the marketplace, and orders for the work found there (no stock, invoicing or GST).
+_FREE = [MASTERS, PURCHASE, SALES, MARKETPLACE]
+_ON_EVERY_PLAN = _FREE + [INVENTORY, GST_INVOICING, CHALLANS_RETURNS, GSTR_TALLY, EWAY_BILL, BOM, QUOTE_TEMPLATES]
+_GROWTH_ADDS = [EINVOICE, MULTI_LEVEL_BOM, QC, BATCH_SERIAL, JOB_WORK, PRODUCTION_COSTING, APPROVALS,
+                MARKETPLACE_MATCHING, MARKETPLACE_REPORTS]
 _PRO_ADDS = [MULTI_LEVEL_APPROVALS, MRP, MAINTENANCE_AUDIT]
 
 
@@ -74,7 +92,30 @@ def _features(included, addons=()):
 # only); each one beyond that costs EXTRA_LIGHT_USER_MONTHLY. None means no
 # limit.
 EXTRA_LIGHT_USER_MONTHLY = 150
+
+# Marketplace use per calendar month (None: no limit), and how the company's
+# profile is listed in Discover. plans.usage counts and enforces them.
+RFQS_POSTED, RFQS_RECEIVED, QUOTES_SENT = 'rfqs_per_month', 'rfqs_received_per_month', 'quotes_per_month'
+LIMIT_LABELS = {
+    RFQS_POSTED: 'RFQs posted to the marketplace',
+    RFQS_RECEIVED: 'Matched RFQs in Find work',
+    QUOTES_SENT: 'Quotes sent on the marketplace',
+}
+MARKETPLACE_LIMITS = {
+    FREE: {RFQS_POSTED: 5, RFQS_RECEIVED: 10, QUOTES_SENT: 10},
+    STARTER: {RFQS_POSTED: 25, RFQS_RECEIVED: 50, QUOTES_SENT: 50},
+    GROWTH: {RFQS_POSTED: 100, RFQS_RECEIVED: None, QUOTES_SENT: None},
+    PRO: {RFQS_POSTED: None, RFQS_RECEIVED: None, QUOTES_SENT: None},
+}
+LISTING = {FREE: 'Basic', STARTER: 'Full', GROWTH: 'Full', PRO: 'Priority'}
+STORAGE_GB = {FREE: 1, STARTER: 5, GROWTH: 25, PRO: 100}
+
 PLANS = {
+    FREE: {
+        'label': 'Free', 'monthly': 0, 'users': 2, 'light_users': 0, 'teams': 1, 'warehouses': 1, 'support': 'Email',
+        'summary': 'Find suppliers and work on the marketplace, and turn wins into orders.',
+        'features': _features(_FREE),
+    },
     STARTER: {
         'label': 'Starter', 'monthly': 1500, 'users': 3, 'light_users': 5, 'teams': 2, 'warehouses': 1, 'support': 'Email/chat',
         'summary': 'Buy, sell, keep stock, make simple products and file GST.',
@@ -97,6 +138,25 @@ PLAN_CHOICES = [(key, PLANS[key]['label']) for key in PLAN_ORDER]
 
 def plan(key):
     return PLANS[key]
+
+
+def marketplace_limit(plan_key, key):
+    """This plan's monthly limit for `key` (None: no limit)."""
+    return MARKETPLACE_LIMITS.get(plan_key, MARKETPLACE_LIMITS[FREE]).get(key)
+
+
+def first_plan_above(plan_key, key, used):
+    """The smallest plan whose limit for `key` is above `used`, for "upgrade to ..." hints."""
+    for k in PLAN_ORDER:
+        limit = marketplace_limit(k, key)
+        if limit is None or limit > used:
+            if PLAN_ORDER.index(k) > PLAN_ORDER.index(plan_key):
+                return k
+    return None
+
+
+def _limit_word(value):
+    return 'Unlimited' if value is None else str(value)
 
 
 def includes(plan_key, feature):
@@ -157,6 +217,10 @@ def cards():
             'includes_previous': PLANS[previous]['label'] if previous else None,
             'added_features': added,
             'addons': [label for label, keys in FEATURE_ROWS if _row_level(key, keys) == ADDON],
+            'marketplace': {k: marketplace_limit(key, k) for k in LIMIT_LABELS},
+            'featured': key == GROWTH,
+            'marketplace_label': (f"Marketplace: {_limit_word(marketplace_limit(key, RFQS_POSTED)).lower()} RFQs, "
+                                  f"{_limit_word(marketplace_limit(key, QUOTES_SENT)).lower()} quotes a month"),
             'features': [f for f, level in entry['features'].items() if level == INCLUDED],
         })
         previous = key
@@ -173,7 +237,10 @@ def comparison_rows():
         ('Extra light users', [f"₹{EXTRA_LIGHT_USER_MONTHLY} / month each" for k in PLAN_ORDER]),
         ('Teams / departments', ['Unlimited' if PLANS[k]['teams'] is None else str(PLANS[k]['teams']) for k in PLAN_ORDER]),
         ('Warehouses', ['Unlimited' if PLANS[k]['warehouses'] is None else str(PLANS[k]['warehouses']) for k in PLAN_ORDER]),
+        ('Marketplace listing in Discover', [LISTING[k] for k in PLAN_ORDER]),
     ]
+    rows += [(f"{label} / month", [_limit_word(marketplace_limit(k, key)) for k in PLAN_ORDER]) for key, label in LIMIT_LABELS.items()]
+    rows.append(('File storage', [f"{STORAGE_GB[k]} GB" for k in PLAN_ORDER]))
     rows += [(label, [marks[_row_level(k, keys)] for k in PLAN_ORDER]) for label, keys in FEATURE_ROWS]
     rows.append(('Support', [PLANS[k]['support'] for k in PLAN_ORDER]))
     return rows

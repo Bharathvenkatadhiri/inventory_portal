@@ -11,6 +11,7 @@ from ninja.errors import HttpError
 from organizations.app_api import SeatsOut, SubscriptionOut, membership_for, subscription_out
 from organizations.workspace import seat_usage
 from plans import erp as erp_plans
+from plans import usage
 
 from . import erp
 from .models import OrganizationPayment
@@ -26,6 +27,7 @@ class PlanChoiceOut(Schema):
     light_users: Optional[int]
     teams: Optional[int]
     warehouses: Optional[int]
+    marketplace_label: str
     action: str
     amount: str
     message: str
@@ -46,11 +48,21 @@ class PaymentOut(Schema):
     paid_at: Optional[datetime]
 
 
+class MarketplaceUsageOut(Schema):
+    key: str
+    label: str
+    used: int
+    limit: Optional[int]
+    left: Optional[int]
+
+
 class BillingOut(Schema):
     subscription: SubscriptionOut
     plans: List[PlanChoiceOut]
     payments: List[PaymentOut]
     seats: SeatsOut
+    # This calendar month's marketplace use against the plan's limits (plans.usage).
+    marketplace_usage: List[MarketplaceUsageOut]
 
 
 class PlanIn(Schema):
@@ -70,7 +82,7 @@ def _billing_out(company):
         plans.append({
             'key': card['key'], 'label': card['label'], 'monthly': card['monthly'], 'users': card['users'],
             'light_users': card['light_users'], 'teams': card['teams'], 'warehouses': card['warehouses'],
-            'action': q.action, 'amount': str(q.amount), 'message': q.message,
+            'marketplace_label': card['marketplace_label'], 'action': q.action, 'amount': str(q.amount), 'message': q.message,
         })
     payments = OrganizationPayment.objects.filter(subscription=subscription).exclude(status=OrganizationPayment.CANCELED)[:24]
     return {
@@ -83,6 +95,7 @@ def _billing_out(company):
             'created_at': p.created_at, 'paid_at': p.paid_at,
         } for p in payments],
         'seats': seat_usage(company),
+        'marketplace_usage': usage.usage(company),
     }
 
 

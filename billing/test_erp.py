@@ -17,7 +17,7 @@ from plans import erp as plans
 from . import erp
 from .gateways import get_gateway
 from .models import OrganizationPayment, OrganizationSubscription
-from .services import process_event
+from .erp import process_event
 from .views import _SignedRequest
 
 Sub = OrganizationSubscription
@@ -198,4 +198,4 @@ class PaymentSafetyTests(ERPBillingTestCase):
         data = self.api('get', '/billing').json()
         self.assertEqual(data['subscription']['status'], 'trialing')
         actions = {p['key']: p['action'] for p in data['plans']}
-        self.assertEqual(actions, {'starter': 'subscribe', 'growth': 'switch', 'pro': 'switch'})
+        self.assertEqual(actions, {'free': 'free', 'starter': 'subscribe', 'growth': 'switch', 'pro': 'switch'})

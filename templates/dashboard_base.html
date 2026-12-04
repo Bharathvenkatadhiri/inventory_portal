@@ -3,47 +3,30 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Dashboard — MakeSetu{% endblock %}</title>
+    <title>{% block title %}MakeSetu{% endblock %}</title>
     <link rel="stylesheet" href="{% load static %}{% static 'css/tailwind-built.css' %}">
     <link rel="icon" type="image/svg+xml" href="{% static 'images/logo.svg' %}">
     <script src="https://unpkg.com/htmx.org@1.9.12" defer></script>
     <script src="https://unpkg.com/alpinejs@3.14.1/dist/cdn.min.js" defer></script>
     {% block extra_head %}{% endblock %}
-    {% if read_only %}
-    {# Buyer viewers are read-only (accounts.team). accounts.middleware refuses their writes anyway; this hides the controls. Forms a Viewer may use carry data-viewer-ok. #}
-    <style>main form[method="post" i]:not([data-viewer-ok]), main [hx-post]:not([data-viewer-ok]), main [data-hide-for-viewer] { display: none !important; }</style>
-    {% elif is_viewer %}
-    <style>main [data-hide-for-viewer] { display: none !important; }</style>
-    {% endif %}
 </head>
-<body class="h-full antialiased text-navy-900" {% if request.htmx %}hx-boost="true"{% endif %} x-data="{ sidebarOpen: false }" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
-<div class="flex min-h-screen">
-    <div class="hidden lg:block">
-        {% include "_dashboard_sidebar.html" %}
-    </div>
-    <div x-show="sidebarOpen" x-cloak class="fixed inset-0 z-40 lg:hidden">
-        <div class="absolute inset-0 bg-black/40" @click="sidebarOpen = false"></div>
-        <div class="relative h-full">{% include "_dashboard_sidebar.html" %}</div>
-    </div>
-
-    <div class="flex min-h-screen flex-1 flex-col">
-        {% include "_dashboard_topbar.html" %}
-        <div class="flex items-center gap-2 border-b border-gray-200 bg-white px-6 py-2 lg:hidden">
-            <button @click="sidebarOpen = true" class="text-gray-500">
-                <span class="sr-only">Open sidebar</span>&#9776;
-            </button>
+{# A plain signed-in page outside the app: password change, feedback, staff screens. Everything else is in /app/. #}
+<body class="h-full antialiased text-navy-900" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+<header class="border-b border-gray-200 bg-white">
+    <div class="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-6">
+        <a href="/app/" class="text-xl font-extrabold tracking-tight text-navy-900">Make<span class="text-accent-500">Setu</span></a>
+        <div class="flex items-center gap-4 text-sm">
+            <a href="/app/" class="font-semibold text-gray-600 hover:text-navy-900">Back to the app</a>
+            {% if request.user.is_staff %}<a href="{% url 'portal-feedback-summary' %}" class="font-semibold text-gray-600 hover:text-navy-900">Feedback summary</a>{% endif %}
+            {% include "_logout_button.html" %}
         </div>
-
-        <main class="flex-1 px-6 py-8 lg:px-10">
-            {% include "_flash_messages.html" %}
-            {% include "_renewal_alert.html" %}
-            {% if read_only %}<p class="mb-4 rounded-md bg-navy-50 px-4 py-2 text-sm text-navy-700">You have view-only access to this company account.</p>{% endif %}
-            {% if live_sig %}{% include "live/_topbar_poller.html" %}{% endif %}
-            {% block page_header %}{% endblock %}
-            {% block content %}{% endblock %}
-        </main>
     </div>
-</div>
+</header>
+<main class="mx-auto max-w-5xl px-6 py-8">
+    {% include "_flash_messages.html" %}
+    {% block page_header %}{% endblock %}
+    {% block content %}{% endblock %}
+</main>
 {% include "_session_broadcast.html" %}
 </body>
 </html>

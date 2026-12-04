@@ -4,10 +4,13 @@ import { useCan } from "../../lib/session";
 
 const TABS = [
   { to: "/settings/company", label: "Company" },
+  { to: "/settings/marketplace", label: "Marketplace profile" },
   { to: "/settings/people", label: "People" },
   { to: "/settings/roles", label: "Roles" },
   { to: "/settings/teams", label: "Teams" },
   { to: "/settings/billing", label: "Billing", needs: "billing.manage" },
+  { to: "/settings/approvals", label: "Approvals", needs: "org.manage" },
+  { to: "/settings/audit", label: "Audit log", needs: "audit.view" },
 ] as const;
 
 export function SettingsLayout() {

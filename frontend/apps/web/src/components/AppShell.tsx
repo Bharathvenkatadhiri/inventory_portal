@@ -4,16 +4,42 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { day } from "../lib/format";
 import { useMe, useSwitchOrganization, type Active, type Me } from "../lib/session";
+import { MessagesLink, NotificationBell } from "./Messaging";
 import { ErrorText, Loading, Notice } from "./ui";
 
-const NAV = [
+const PURCHASE_ROLES = ["po.create", "po.approve", "grn.post", "purchase_bill.create", "purchase_bill.approve", "payment.record", "ledger.view"];
+// Anyone who works with items or stock: the Items and Warehouses tabs need no permission of their own.
+const INVENTORY_ROLES = ["stock.view", "items.manage", "warehouses.manage", "stock.adjust", "stock.issue", "grn.post", "po.create"];
+const ACCOUNTS_ROLES = ["payment.record", "payment.approve", "ledger.view"];
+const SALES_ROLES = ["so.create", "so.approve", "quotation.create", "invoice.create", "dispatch.post"];
+
+type NavItem = { to: string; label: string; exact: boolean; show?: (active: Active) => boolean };
+const NAV: NavItem[] = [
   { to: "/", label: "Home", exact: true },
   { to: "/partners", label: "Partners", exact: false },
+  {
+    to: "/purchase", label: "Purchase", exact: false,
+    show: (a) => a.company.buying_enabled && PURCHASE_ROLES.some((code) => a.allowed.includes(code)),
+  },
+  {
+    to: "/sales", label: "Sales", exact: false,
+    show: (a) => a.company.selling_enabled && SALES_ROLES.some((code) => a.allowed.includes(code)),
+  },
+  {
+    to: "/production", label: "Production", exact: false,
+    show: (a) => PRODUCTION_ROLES.some((code) => a.allowed.includes(code)),
+  },
+  { to: "/qc", label: "QC", exact: false, show: (a) => a.allowed.includes("inspection.record") },
+  { to: "/inventory", label: "Inventory", exact: false, show: (a) => INVENTORY_ROLES.some((code) => a.allowed.includes(code)) },
+  { to: "/accounts", label: "Accounts", exact: false, show: (a) => ACCOUNTS_ROLES.some((code) => a.allowed.includes(code)) },
+  { to: "/approvals", label: "Approvals", exact: false, show: (a) => a.features.includes("multi_level_approvals")
+      && ["po.approve", "so.approve", "purchase_bill.approve", "payment.approve"].some((code) => a.allowed.includes(code)) },
   { to: "/settings", label: "Settings", exact: false },
-] as const;
+];
 
 // The modules the ERP is growing into, shown so people know what's coming.
-const COMING = ["Purchase", "Sales", "Inventory", "Production", "Accounts"];
+const COMING: string[] = [];
+const PRODUCTION_ROLES = ["bom.manage", "production.record", "job_work.manage", "work_order.manage", "costing.manage", "maintenance.manage", "breakdown.report", "mrp.plan"];
 
 export function AppShell() {
   const { data: me, error, isLoading } = useMe();
@@ -46,7 +72,7 @@ export function AppShell() {
           </a>
         </div>
         <nav className="flex-1 space-y-1 px-3 py-2">
-          {NAV.map((item) => (
+          {NAV.filter((item) => !item.show || item.show(me.active!)).map((item) => (
             <Link
               key={item.to}
               to={item.to}
@@ -58,7 +84,7 @@ export function AppShell() {
               {item.label}
             </Link>
           ))}
-          <p className="px-3 pb-1 pt-6 text-xs font-bold uppercase tracking-wide text-gray-400">Modules</p>
+          {COMING.length ? <p className="px-3 pb-1 pt-6 text-xs font-bold uppercase tracking-wide text-gray-400">Modules</p> : null}
           {COMING.map((name) => (
             <span key={name} className="flex items-center justify-between rounded-lg px-3 py-2 text-sm text-gray-400">
               {name}
@@ -83,7 +109,9 @@ export function AppShell() {
             </svg>
           </button>
           <CompanySwitcher me={me} active={me.active} />
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-1">
+            <MessagesLink />
+            <NotificationBell />
             <UserMenu me={me} />
           </div>
         </header>

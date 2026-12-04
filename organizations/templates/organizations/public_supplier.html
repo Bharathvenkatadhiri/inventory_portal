@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ supplier.name }}{% if supplier.place %}, {{ supplier.place }}{% endif %} — MakeSetu{% endblock %}
+{% block meta_description %}{{ supplier.name }}{% if supplier.place %}, {{ supplier.place }}{% endif %}: {{ supplier.processes|join:", " }}. {{ supplier.about|truncatechars:120 }}{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-4xl">
+    <a href="{% url 'public-suppliers' %}" class="text-sm font-semibold text-accent-500 hover:underline">&larr; All manufacturers</a>
+    <div class="mt-4 flex flex-wrap items-start justify-between gap-4">
+        <div>
+            <h1 class="text-3xl font-extrabold tracking-tight text-navy-900">{{ supplier.name }}</h1>
+            <p class="mt-1 text-sm text-gray-500">{{ supplier.place }}{% if supplier.year_founded %} &middot; since {{ supplier.year_founded }}{% endif %}{% if supplier.employees %} &middot; {{ supplier.employees }} people{% endif %}{% if supplier.gst_verified %} &middot; <span class="font-semibold text-green-700">GST verified</span>{% endif %}</p>
+            {% if supplier.ratings %}<p class="mt-1 text-sm"><span class="font-semibold text-amber-700">{{ supplier.rating }} &#9733;</span> <span class="text-gray-500">from {{ supplier.ratings }} order{{ supplier.ratings|pluralize }} on MakeSetu</span></p>{% endif %}
+        </div>
+        <a href="{% if user.is_authenticated %}/app/partners/discover{% else %}{% url 'register' %}{% endif %}" class="btn-primary">Ask for a quote</a>
+    </div>
+
+    {% if supplier.about %}<p class="mt-6 whitespace-pre-line text-base leading-relaxed text-gray-700">{{ supplier.about }}</p>{% endif %}
+
+    <dl class="mt-8 grid gap-4 sm:grid-cols-2">
+        <div class="card"><dt class="field-label">Processes</dt><dd class="text-sm text-gray-700">{{ supplier.processes|join:", "|default:"—" }}</dd></div>
+        <div class="card"><dt class="field-label">Materials</dt><dd class="text-sm text-gray-700">{{ supplier.materials|join:", "|default:"—" }}</dd></div>
+        {% if supplier.capacity %}<div class="card"><dt class="field-label">Capacity</dt><dd class="text-sm text-gray-700">{{ supplier.capacity }}</dd></div>{% endif %}
+        {% if supplier.minimum_order_quantity or supplier.typical_lead_time_days %}<div class="card"><dt class="field-label">Minimum order &middot; usual lead time</dt><dd class="text-sm text-gray-700">{% if supplier.minimum_order_quantity %}{{ supplier.minimum_order_quantity }} pieces{% else %}—{% endif %} &middot; {% if supplier.typical_lead_time_days %}{{ supplier.typical_lead_time_days }} days{% else %}—{% endif %}</dd></div>{% endif %}
+        {% if supplier.certifications %}<div class="card sm:col-span-2"><dt class="field-label">Certifications</dt><dd class="text-sm text-gray-700">{{ supplier.certifications|join:", " }}</dd></div>{% endif %}
+    </dl>
+
+    {% if supplier.photos %}
+    <div class="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {% for p in supplier.photos %}<figure><img src="{{ p.url }}" alt="{{ p.caption|default:supplier.name }}" class="h-40 w-full rounded-lg object-cover">{% if p.caption %}<figcaption class="mt-1 text-xs text-gray-500">{{ p.caption }}</figcaption>{% endif %}</figure>{% endfor %}
+    </div>
+    {% endif %}
+    {% if supplier.website %}<p class="mt-6 text-sm"><a href="{{ supplier.website }}" rel="nofollow noopener" target="_blank" class="font-semibold text-accent-500 hover:underline">{{ supplier.website }}</a></p>{% endif %}
+
+    <section class="mt-12 rounded-2xl bg-navy-50 p-6">
+        <h2 class="text-lg font-bold text-navy-900">Need parts made?</h2>
+        <p class="mt-1 text-sm text-gray-600">Sign up free, then send {{ supplier.name }} an RFQ with your drawings, or put it on the marketplace for every manufacturer who makes it. Quotes come back side by side.</p>
+    </section>
+</div>
+{% endblock %}

@@ -6,6 +6,8 @@ invitations, so a company can't invite past it; light users can go past the
 number included and are billed for the extra ones (billing.erp). After a
 downgrade nobody is removed, but nobody new can be added until it fits.
 """
+import hashlib
+import secrets
 from datetime import timedelta
 
 from django.conf import settings
@@ -13,7 +15,6 @@ from django.db import transaction
 from django.urls import reverse
 from django.utils import timezone
 
-from accounts import team as marketplace_team
 from core.tasks import queue_template_email
 from plans import erp
 
@@ -26,6 +27,16 @@ INVITATION_TTL_DAYS = 7
 class PeopleError(Exception):
     """A request that can't be carried out; the message says why."""
 
+
+
+def new_invitation_token():
+    """(raw token for the invitation link, its hash to store)."""
+    raw = secrets.token_urlsafe(32)
+    return raw, hash_token(raw)
+
+
+def hash_token(raw):
+    return hashlib.sha256(raw.encode()).hexdigest()
 
 def _bigger_plan(plan_key, field, current_limit):
     if plan_key not in erp.PLANS:
@@ -78,7 +89,7 @@ def invite(company, inviter, *, email, first_name, last_name='', role, teams=())
         if not ok:
             raise PeopleError(message)
 
-    raw, token_hash = marketplace_team.new_invitation_token()
+    raw, token_hash = new_invitation_token()
     invitation = Invitation.objects.create(
         company=company, email=email, first_name=first_name[:150], last_name=(last_name or '').strip()[:150],
         role=role, token_hash=token_hash, invited_by=inviter,
@@ -93,7 +104,7 @@ def resend(invitation, by):
     """A new link (the old one stops working) and a fresh expiry."""
     if invitation.accepted_at or invitation.revoked_at:
         raise PeopleError("This invitation was already accepted or revoked.")
-    raw, invitation.token_hash = marketplace_team.new_invitation_token()
+    raw, invitation.token_hash = new_invitation_token()
     invitation.expires_at = timezone.now() + timedelta(days=INVITATION_TTL_DAYS)
     invitation.save(update_fields=['token_hash', 'expires_at'])
     _send_invitation(invitation, raw)
@@ -126,7 +137,7 @@ def _send_invitation(invitation, raw_token):
 
 def find_invitation(raw_token):
     return Invitation.objects.select_related('company', 'role', 'invited_by').filter(
-        token_hash=marketplace_team.hash_token(raw_token or '')).first()
+        token_hash=hash_token(raw_token or '')).first()
 
 
 @transaction.atomic

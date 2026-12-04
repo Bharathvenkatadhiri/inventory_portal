@@ -15,7 +15,7 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.shortcuts import get_object_or_404
 from django.utils.text import slugify
-from ninja import Router, Schema
+from ninja import File, Router, Schema, UploadedFile
 from ninja.errors import HttpError
 
 from billing import erp as erp_billing
@@ -35,6 +35,7 @@ def membership_for(request, perm=None, write=False):
     membership = workspace.active_membership(request)
     if membership is None:
         raise HttpError(403, "You aren't an active member of any organization.")
+    request._audit_company_id = membership.company_id  # whose audit log this request's changes go in
     if perm is not None:
         decision = access.check(membership, perm)
         if not decision:
@@ -92,6 +93,9 @@ class CompanyOut(Schema):
     findable: bool
     plan: str
     plan_label: str
+    tan: str
+    tds_194q: bool
+    einvoice_applicable: bool
 
 
 class SeatsOut(Schema):
@@ -132,6 +136,8 @@ class ActiveOut(Schema):
     allowed: List[str]
     subscription: SubscriptionOut
     seats: SeatsOut
+    # Plan feature keys (plans.erp) the organization's plan includes, e.g. 'batch_serial'.
+    features: List[str]
 
 
 class MeOut(Schema):
@@ -159,6 +165,7 @@ def company_out(company):
         'state': company.state, 'state_code': company.state_code, 'pincode': company.pincode,
         'buying_enabled': company.buying_enabled, 'selling_enabled': company.selling_enabled,
         'findable': company.findable, 'plan': company.erp_plan, 'plan_label': plan['label'] if plan else '',
+        'tan': company.tan, 'tds_194q': company.tds_194q, 'einvoice_applicable': company.einvoice_applicable,
     }
 
 
@@ -195,6 +202,8 @@ def me_out(request):
             'allowed': [code for code in granted if code in catalog.PERMISSIONS and access.check(active, code)],
             'subscription': subscription_out(active.company),
             'seats': workspace.seat_usage(active.company),
+            'features': sorted({k for _label, keys in erp.FEATURE_ROWS for k in keys
+                                if erp.includes(active.company.erp_plan, k)}),
         }
     return data
 
@@ -240,6 +249,9 @@ class OrganizationIn(Schema):
     findable: Optional[bool] = None
     buying_enabled: Optional[bool] = None
     selling_enabled: Optional[bool] = None
+    tan: Optional[str] = None
+    tds_194q: Optional[bool] = None
+    einvoice_applicable: Optional[bool] = None
 
 
 @router.get('/organization', response=CompanyOut, tags=['organization'])
@@ -256,9 +268,15 @@ def update_organization(request, payload: OrganizationIn):
         if not name:
             raise HttpError(400, "Enter the name your company goes by.")
         company.name = name[:255]
-    for field in ('findable', 'buying_enabled', 'selling_enabled'):
+    for field in ('findable', 'buying_enabled', 'selling_enabled', 'tds_194q', 'einvoice_applicable'):
         if field in changes and changes[field] is not None:
             setattr(company, field, changes[field])
+    if 'tan' in changes and changes['tan'] is not None:
+        import re
+        tan = changes['tan'].strip().upper()
+        if tan and not re.fullmatch(r'[A-Z]{4}\d{5}[A-Z]', tan):
+            raise HttpError(400, "A TAN is 4 letters, 5 digits and a letter, e.g. CHEA12345B.")
+        company.tan = tan
     if not company.buying_enabled and not company.selling_enabled:
         raise HttpError(400, "Keep buying, selling or both switched on.")
     company.save()
@@ -279,6 +297,84 @@ class AddressIn(Schema):
 
 class AddressOut(AddressIn):
     id: int
+
+
+# --- Branding on printed documents ------------------------------------------------
+
+BRANDING_KINDS = ('logo', 'signature')
+BRANDING_EXTENSIONS = {'.png', '.jpg', '.jpeg'}
+BRANDING_MAX_BYTES = 1024 * 1024
+
+
+class BrandingOut(Schema):
+    logo_url: str
+    signature_url: str
+    signatory_name: str
+    invoice_terms: str
+
+
+class BrandingIn(Schema):
+    signatory_name: str = ''
+    invoice_terms: str = ''
+
+
+def _branding_out(company):
+    def url(field):
+        try:
+            return field.url if field else ''
+        except Exception:
+            return ''
+    return {'logo_url': url(company.logo), 'signature_url': url(company.signature),
+            'signatory_name': company.signatory_name, 'invoice_terms': company.invoice_terms}
+
+
+@router.get('/organization/branding', response=BrandingOut, tags=['organization'])
+def get_branding(request):
+    return _branding_out(membership_for(request).company)
+
+
+@router.put('/organization/branding', response=BrandingOut, tags=['organization'])
+def update_branding(request, payload: BrandingIn):
+    company = membership_for(request, 'org.manage', write=True).company
+    company.signatory_name = payload.signatory_name.strip()[:100]
+    company.invoice_terms = payload.invoice_terms.strip()[:2000]
+    company.save(update_fields=['signatory_name', 'invoice_terms', 'updated_at'])
+    return _branding_out(company)
+
+
+def _branding_kind(kind):
+    if kind not in BRANDING_KINDS:
+        raise HttpError(404, "Unknown image.")
+    return kind
+
+
+@router.post('/organization/branding/{kind}', response=BrandingOut, tags=['organization'])
+def upload_branding(request, kind: str, file: UploadedFile = File(...)):
+    """The logo or signature printed on invoices, challans and purchase orders."""
+    from core.validators import validate_upload
+
+    company = membership_for(request, 'org.manage', write=True).company
+    kind = _branding_kind(kind)
+    try:
+        validate_upload(file, BRANDING_EXTENSIONS, max_bytes=BRANDING_MAX_BYTES, verify_image=True)
+    except ValidationError as exc:
+        raise HttpError(400, ' '.join(exc.messages))
+    field = getattr(company, kind)
+    if field:
+        field.delete(save=False)
+    field.save(f"{company.pk}-{kind}{file.name[file.name.rfind('.'):].lower()}", file, save=False)
+    company.save(update_fields=[kind, 'updated_at'])
+    return _branding_out(company)
+
+
+@router.delete('/organization/branding/{kind}', response=BrandingOut, tags=['organization'])
+def remove_branding(request, kind: str):
+    company = membership_for(request, 'org.manage', write=True).company
+    field = getattr(company, _branding_kind(kind))
+    if field:
+        field.delete(save=False)
+        company.save(update_fields=[kind, 'updated_at'])
+    return _branding_out(company)
 
 
 def _address_out(address):
@@ -793,6 +889,12 @@ class PartnerOut(Schema):
     credit_limit: Optional[str]
     vendor_code: str
     customer_code: str
+    tds_section: str
+    msme_category: str
+    msme_activity: str
+    udyam_number: str
+    # A micro or small manufacturer or service provider: bills are due within 45 days.
+    msme_covered: bool
     editable_terms: List[str]
     created_at: datetime
     activated_at: Optional[datetime]
@@ -824,6 +926,10 @@ class TermsIn(Schema):
     credit_limit: Optional[str] = None
     vendor_code: Optional[str] = None
     customer_code: Optional[str] = None
+    tds_section: Optional[str] = None
+    msme_category: Optional[str] = None
+    msme_activity: Optional[str] = None
+    udyam_number: Optional[str] = None
 
 
 def _partner_out(relationship, company):
@@ -912,6 +1018,25 @@ def update_partner_terms(request, relationship_id: int, payload: TermsIn):
     company = membership_for(request, 'partners.manage', write=True).company
     relationship = _relationship(company, relationship_id)
     changes = payload.dict(exclude_unset=True)
+    if 'tds_section' in changes:
+        from tds.rules import SECTIONS
+        changes['tds_section'] = changes['tds_section'] or ''
+        if changes['tds_section'] and changes['tds_section'] not in SECTIONS:
+            raise HttpError(400, "Choose a TDS section from the list.")
+    from finance import msme
+    for field, choices in (('msme_category', ('', 'micro', 'small', 'medium')),
+                           ('msme_activity', ('', 'manufacturing', 'services', 'trading'))):
+        if field in changes:
+            changes[field] = changes[field] or ''
+            if changes[field] not in choices:
+                raise HttpError(400, "Choose the enterprise and activity from the lists.")
+    if 'udyam_number' in changes:
+        try:
+            changes['udyam_number'] = msme.clean_udyam(changes['udyam_number'])
+        except msme.MsmeError as exc:
+            raise HttpError(400, str(exc))
+    if changes.get('msme_category') == '':
+        changes.update(msme_activity='', udyam_number='')
     if 'payment_terms_days' in changes and changes['payment_terms_days'] is not None \
             and not 0 <= changes['payment_terms_days'] <= 365:
         raise HttpError(400, "Payment terms are 0 to 365 days.")

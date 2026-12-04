@@ -27,11 +27,8 @@ ORGANIZATION = 'organization'
 
 def signing_up_user(request):
     """The person this session is signing up (email verified, not yet in any
-    organization or marketplace account), or None."""
-    return User.objects.filter(
-        pk=request.session.get('session_user_id'), team_membership__isnull=True,
-        manufacturerprofile__isnull=True, consumerprofile__isnull=True, memberships__isnull=True,
-    ).first()
+    organization), or None."""
+    return User.objects.filter(pk=request.session.get('session_user_id'), memberships__isnull=True).first()
 
 
 def signing_up_role(request):
@@ -42,13 +39,13 @@ def signing_up_role(request):
 
 def registration_conflict(request, gstin, role=None):
     """Why this GSTIN can't be used for a new organization, or None. A
-    company registers once: if it's already on MakeSetu, as an organization
-    or with a marketplace account, the person needs an invitation from it
-    instead of a second registration."""
+    company registers once: if it's already an organization on MakeSetu,
+    the person needs an invitation from it instead of a second registration.
+    (A company someone added as an off-network partner can still be claimed.)"""
     company = Company.objects.filter(gstin=gstin).first()
     if company is None:
         return None
-    if company.memberships.exists() or hasattr(company, 'consumer_profile') or hasattr(company, 'manufacturer_profile'):
+    if company.memberships.exists():
         return ("This company is already registered on MakeSetu. Ask its Org Admin to invite you, "
                 "or contact us if you think this is a mistake.")
     return None

@@ -4,7 +4,7 @@ core.validators.PasswordHistoryValidator can block reusing a recent one.
 Call `record(user, password_hash)` at every point a password is actually
 saved to the database — not just in the password-change flow. As of this
 writing that's: accounts.otp.complete_registration (registration),
-accounts.team_views.team_join (team invite acceptance),
+organizations.views.accept_invitation (joining an organization),
 homepage.views.PasswordChangeVerifyView (change-password), and
 homepage.views.ThrottledPasswordResetConfirmView (forgot-password reset).
 """
