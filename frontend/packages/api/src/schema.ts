@@ -404,6 +404,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dispatches/{dispatch_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Dispatch */
+        get: operations["sales_api_get_dispatch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dispatches/{dispatch_id}/packing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update Packing
+         * @description Box / pallet details and freight, added or corrected after the goods went.
+         */
+        put: operations["sales_api_update_packing"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dispatches/{dispatch_id}/pdf": {
         parameters: {
             query?: never;
@@ -5978,6 +6015,11 @@ export interface components {
             courier: string;
             /** Dispatch Date */
             dispatch_date?: string | null;
+            /**
+             * Freight Amount
+             * @default 0
+             */
+            freight_amount: number | string;
             /** Lines */
             lines: components["schemas"]["DispatchLineIn"][];
             /**
@@ -5985,6 +6027,11 @@ export interface components {
              * @default
              */
             notes: string;
+            /**
+             * Packages
+             * @default []
+             */
+            packages: components["schemas"]["PackageIn"][];
             /**
              * Tracking Number
              * @default
@@ -6023,6 +6070,8 @@ export interface components {
             item_code: string;
             /** Item Name */
             item_name: string;
+            /** Order Line Id */
+            order_line_id: number;
             /** Quantity */
             quantity: number | string;
             /** Unit */
@@ -6040,10 +6089,16 @@ export interface components {
             dispatch_date: string;
             /** Dispatched By */
             dispatched_by: string;
+            /** Freight Amount */
+            freight_amount: number | string;
+            /** Gross Kg */
+            gross_kg: number | string;
             /** Id */
             id: number;
             /** Lines */
             lines: components["schemas"]["DispatchLineOut"][];
+            /** Net Kg */
+            net_kg: number | string;
             /** Notes */
             notes: string;
             /** Number */
@@ -6052,6 +6107,10 @@ export interface components {
             order_id: number;
             /** Order Number */
             order_number: string;
+            /** Package Count */
+            package_count: number;
+            /** Packages */
+            packages: components["schemas"]["PackageOut"][];
             /** Tracking Number */
             tracking_number: string;
             /** Transporter */
@@ -9093,6 +9152,60 @@ export interface components {
              * @default
              */
             pincode: string;
+        };
+        /** PackageIn */
+        PackageIn: {
+            /** Gross Kg */
+            gross_kg?: number | string | null;
+            /**
+             * Kind
+             * @default box
+             */
+            kind: string;
+            /** Net Kg */
+            net_kg?: number | string | null;
+            /** Number */
+            number?: number | null;
+            /** Order Line Id */
+            order_line_id?: number | null;
+            /** Quantity */
+            quantity?: number | string | null;
+        };
+        /** PackageOut */
+        PackageOut: {
+            /** Gross Kg */
+            gross_kg: number | string | null;
+            /** Id */
+            id: number;
+            /** Item Name */
+            item_name: string;
+            /** Kind */
+            kind: string;
+            /** Kind Label */
+            kind_label: string;
+            /** Net Kg */
+            net_kg: number | string | null;
+            /** Number */
+            number: number;
+            /** Order Line Id */
+            order_line_id: number | null;
+            /** Quantity */
+            quantity: number | string | null;
+            /** Unit */
+            unit: string;
+        };
+        /** PackingIn */
+        PackingIn: {
+            /**
+             * Freight Amount
+             * @default 0
+             */
+            freight_amount: number | string;
+            /**
+             * Packages
+             * @default []
+             */
+            packages: components["schemas"]["PackageIn"][];
         };
         /** PartnerCompanyOut */
         PartnerCompanyOut: {
@@ -12170,6 +12283,54 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DispatchOut"][];
+                };
+            };
+        };
+    };
+    sales_api_get_dispatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dispatch_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DispatchOut"];
+                };
+            };
+        };
+    };
+    sales_api_update_packing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dispatch_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PackingIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DispatchOut"];
                 };
             };
         };

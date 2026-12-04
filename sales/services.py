@@ -28,10 +28,11 @@ from purchase.models import PurchaseOrder
 from purchase.services import _decimal, _state_of, apply_totals, approvals_on, is_interstate, next_number
 
 from . import currency
-from .models import Dispatch, DispatchLine, SalesInvoice, SalesInvoiceLine, SalesOrder, SalesOrderLine
+from .models import Dispatch, DispatchLine, DispatchPackage, SalesInvoice, SalesInvoiceLine, SalesOrder, SalesOrderLine
 
 Order, Invoice, PO = SalesOrder, SalesInvoice, PurchaseOrder
 MAX_LINES = 200
+MAX_PACKAGES = 500
 
 
 class SalesError(Exception):
@@ -475,7 +476,7 @@ def post_dispatch(membership, order, data):
         dispatch_date=dispatch_date, vehicle_number=(data.get('vehicle_number') or '').strip().upper()[:20],
         transporter=(data.get('transporter') or '').strip()[:100], notes=(data.get('notes') or '').strip()[:300],
         courier=(data.get('courier') or '').strip()[:60], tracking_number=(data.get('tracking_number') or '').strip()[:60],
-        created_by=membership.user,
+        freight_amount=_freight(data), created_by=membership.user,
     )
     customer_name = order.customer.name or order.customer.legal_name
     for line, quantity, picks in wanted:
@@ -488,10 +489,77 @@ def post_dispatch(membership, order, data):
                           reference=dispatch.number, note=f"To {customer_name} against {order.number}", user=membership.user)
         line.dispatched_quantity += quantity
         line.save(update_fields=['dispatched_quantity'])
+    _pack(dispatch, data.get('packages') or [])
     complete = all(l.dispatched_quantity >= l.quantity for l in order_lines.values())
     order.status = Order.Status.DISPATCHED if complete else Order.Status.PARTIALLY_DISPATCHED
     order.save(update_fields=['status', 'updated_at'])
     _dispatch_progress(order, dispatch, complete)
+    return dispatch
+
+
+def _freight(data):
+    freight = _decimal(data.get('freight_amount') or 0, 'the freight')
+    if freight < 0:
+        raise SalesError("The freight can't be negative.")
+    return freight
+
+
+def _pack(dispatch, rows):
+    """Box / pallet details: each package names a line of the dispatch (by
+    its order line), how many of it are inside, and the weights. What's
+    packed of a line can't be more than was sent."""
+    if len(rows) > MAX_PACKAGES:
+        raise SalesError(f"A dispatch can have up to {MAX_PACKAGES} packages.")
+    lines = {l.order_line_id: l for l in dispatch.lines.select_related('order_line__item')}
+    packed, packages = {}, []
+    for n, row in enumerate(rows, start=1):
+        kind = row.get('kind') or DispatchPackage.Kind.BOX
+        if kind not in DispatchPackage.Kind.values:
+            raise SalesError(f"Package {n}: choose box, pallet, crate or bag.")
+        try:
+            number = int(row.get('number') or n)
+        except (TypeError, ValueError):
+            raise SalesError(f"Package {n}: the package number must be a whole number.")
+        if not 1 <= number <= 32767:
+            raise SalesError(f"Package {n}: the package number must be 1 or more.")
+        line = None
+        if row.get('order_line_id'):
+            line = lines.get(row['order_line_id'])
+            if line is None:
+                raise SalesError(f"Package {number}: that item isn't on this dispatch.")
+        quantity = _decimal(row['quantity'], 'the quantity') if row.get('quantity') not in (None, '') else None
+        if quantity is not None and quantity <= 0:
+            raise SalesError(f"Package {number}: the quantity must be more than 0.")
+        if quantity is not None and line is None:
+            raise SalesError(f"Package {number}: say which item the quantity is of.")
+        weights = []
+        for field, what in (('net_kg', 'net weight'), ('gross_kg', 'gross weight')):
+            value = _decimal(row[field], f"the {what}") if row.get(field) not in (None, '') else None
+            if value is not None and value < 0:
+                raise SalesError(f"Package {number}: the {what} can't be negative.")
+            weights.append(value)
+        net, gross = weights
+        if net is not None and gross is not None and gross < net:
+            raise SalesError(f"Package {number}: the gross weight can't be less than the net weight.")
+        if line is not None and quantity is not None:
+            packed[line.pk] = packed.get(line.pk, Decimal('0')) + quantity
+            if packed[line.pk] > line.quantity:
+                raise SalesError(f"{line.order_line.item.name}: more packed than the {line.quantity.normalize():f} "
+                                 f"{line.order_line.unit} sent.")
+        packages.append(DispatchPackage(dispatch=dispatch, number=number, kind=kind, dispatch_line=line, quantity=quantity,
+                                        net_kg=net, gross_kg=gross))
+    dispatch.packages.all().delete()
+    DispatchPackage.objects.bulk_create(packages)
+
+
+@transaction.atomic
+def update_packing(membership, dispatch, data):
+    """Box / pallet details and freight, added or corrected after the goods went."""
+    _check(membership, 'dispatch.post', counterparty=dispatch.order.customer)
+    dispatch = Dispatch.objects.select_for_update().get(pk=dispatch.pk)
+    dispatch.freight_amount = _freight(data)
+    dispatch.save(update_fields=['freight_amount'])
+    _pack(dispatch, data.get('packages') or [])
     return dispatch
 
 

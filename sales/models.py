@@ -124,6 +124,8 @@ class Dispatch(models.Model):
     courier = models.CharField(max_length=60, blank=True)
     tracking_number = models.CharField(max_length=60, blank=True)
     notes = models.CharField(max_length=300, blank=True)
+    # What the shipment's freight cost, before GST: an expense on the order (its job), not charged to the customer.
+    freight_amount = models.DecimalField(max_digits=14, decimal_places=2, default=0)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name='+')
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -140,6 +142,29 @@ class DispatchLine(models.Model):
     dispatch = models.ForeignKey(Dispatch, on_delete=models.CASCADE, related_name='lines')
     order_line = models.ForeignKey(SalesOrderLine, on_delete=models.PROTECT, related_name='dispatch_lines')
     quantity = models.DecimalField(**QUANTITY)
+
+
+class DispatchPackage(models.Model):
+    """A box, pallet or crate in a dispatch (Box_Pallet_Details): what's in it
+    and its weights. What's packed of a line can't exceed what was sent."""
+    class Kind(models.TextChoices):
+        BOX = 'box', 'Box'
+        PALLET = 'pallet', 'Pallet'
+        CRATE = 'crate', 'Crate'
+        BAG = 'bag', 'Bag'
+
+    dispatch = models.ForeignKey(Dispatch, on_delete=models.CASCADE, related_name='packages')
+    number = models.PositiveSmallIntegerField()  # box 1, box 2...
+    kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.BOX)
+    dispatch_line = models.ForeignKey(DispatchLine, on_delete=models.CASCADE, null=True, blank=True, related_name='packages')
+    quantity = models.DecimalField(**QUANTITY, null=True, blank=True)
+    net_kg = models.DecimalField(max_digits=10, decimal_places=3, null=True, blank=True)
+    gross_kg = models.DecimalField(max_digits=10, decimal_places=3, null=True, blank=True)
+
+    class Meta:
+        ordering = ['dispatch', 'number', 'id']
+        constraints = [models.CheckConstraint(condition=Q(net_kg__gte=0) | Q(net_kg__isnull=True), name='package_net_kg'),
+                       models.CheckConstraint(condition=Q(gross_kg__gte=0) | Q(gross_kg__isnull=True), name='package_gross_kg')]
 
 
 class SalesInvoice(TaxTotals, DocumentCurrency, SentVia):

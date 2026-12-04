@@ -12,6 +12,8 @@ cost is everything charged to it:
   scrap. A work order whose output another of the job's work orders uses
   (a sub-assembly) isn't counted again: its cost is in what the other
   order used.
+- freight paid on the linked sales order's dispatches
+  (Dispatch.freight_amount), as an other expense.
 
 Stock bought on the job's bills and then used by its work orders would
 count twice, so the bills' stock lines give way to production as it uses
@@ -494,6 +496,11 @@ def figures(jobs):
         debit, credit = invoice_notes.get(i.pk, (ZERO, ZERO))
         ratio = (i.taxable_value / i.total) if i.total else Decimal('1')
         invoiced[i.order_id] += i.taxable_value + (debit - credit) * ratio
+    # Freight paid on the orders' dispatches counts as an other expense.
+    from django.db.models import Sum
+    from sales.models import Dispatch
+    freight = dict(Dispatch.objects.filter(order_id__in=order_ids).values('order_id').annotate(f=Sum('freight_amount'))
+                   .values_list('order_id', 'f'))
 
     out = {}
     for job in jobs:
@@ -503,6 +510,8 @@ def figures(jobs):
         for c in costs[job.pk]:
             by_kind[c.kind] += c.amount
             hours += c.production_hours or ZERO
+        if job.sales_order_id:
+            by_kind['other'] += freight.get(job.sales_order_id) or ZERO
 
         mine = orders_by_job[job.pk]
         # A sub-assembly order's output is used by another of the job's orders: counted there.

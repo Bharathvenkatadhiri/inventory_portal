@@ -377,11 +377,39 @@ def delivery_challan(dispatch):
                          ('LINEABOVE', (0, -1), (-1, -1), 0.8, kit.navy)], repeat=1),
               Spacer(1, 3 * mm),
               kit.P("Goods sent against the order above. The tax invoice is issued separately.", kit.small)]
+    story += _packing_list(kit, dispatch)
     if dispatch.notes:
         story += [Spacer(1, 2 * mm), kit.P(_esc(dispatch.notes))]
     received = [kit.P("Received in good condition", kit.label), Spacer(1, 14 * mm), kit.P("Receiver's signature and stamp", kit.small)]
     story += [Spacer(1, 8 * mm), kit.table([[received, kit.signature(seller, 'Authorised signatory')]], [kit.width / 2, kit.width / 2])]
     return _build(kit, f"Delivery challan {dispatch.number}", [story])
+
+
+def _packing_list(kit, dispatch):
+    """Box / pallet details, with the number of packages and their weights."""
+    from reportlab.platypus import Spacer
+    mm = kit.mm
+    packages = list(dispatch.packages.select_related('dispatch_line__order_line__item'))
+    if not packages:
+        return []
+    kg = lambda v: f"{_qty(v)} kg" if v is not None else ''  # noqa: E731
+    head = [kit.P(h, kit.label if i < 3 else kit.label_right)
+            for i, h in enumerate(['PACKAGE', 'KIND', 'CONTENTS', 'QTY', 'NET', 'GROSS'])]
+    rows = [head]
+    for p in packages:
+        line = p.dispatch_line.order_line if p.dispatch_line_id else None
+        rows.append([kit.P(str(p.number)), kit.P(p.get_kind_display()), kit.P(_esc(line.item.name) if line else ''),
+                     kit.P(f"{_qty(p.quantity)} {line.unit}" if p.quantity is not None and line else '', kit.right),
+                     kit.P(kg(p.net_kg), kit.right), kit.P(kg(p.gross_kg), kit.right)])
+    count = len({p.number for p in packages})
+    net = sum((p.net_kg or 0 for p in packages), Decimal('0'))
+    gross = sum((p.gross_kg or 0 for p in packages), Decimal('0'))
+    rows.append([kit.P(f"<b>{count} package{'s' if count != 1 else ''}</b>"), '', '', '',
+                 kit.P(kg(net) if net else '', kit.right_bold), kit.P(kg(gross) if gross else '', kit.right_bold)])
+    return [Spacer(1, 4 * mm), kit.P("Packing list", kit.label), Spacer(1, 1 * mm),
+            kit.table(rows, [20 * mm, 18 * mm, kit.width - 112 * mm, 26 * mm, 24 * mm, 24 * mm],
+                      [('LINEBELOW', (0, 0), (-1, 0), 0.8, kit.navy), ('LINEBELOW', (0, 1), (-1, -2), 0.3, kit.rule),
+                       ('LINEABOVE', (0, -1), (-1, -1), 0.8, kit.navy)], repeat=1)]
 
 
 # --- Purchase order ---------------------------------------------------------------------------

@@ -15,9 +15,10 @@ import { salesOrderKey, useSalesOrder } from "./SalesLayout";
 import { EwayBillPanel } from "../../components/GstPortal";
 import { ApprovalChain } from "../../components/Approvals";
 import { OrderProgressCard, TrackingEditor } from "../../components/OrderProgress";
-import { useWritable } from "../../lib/session";
+import { useCan, useWritable } from "../../lib/session";
 import { ActivitiesCard, CustomerPoCard, OrderJobCard } from "./CustomerPoPanel";
 import { AssetUtilizationCard, DeliveryChallansCard, useOrderJob, VendorInvoicesCard } from "./OrderCostsPanel";
+import { PackingEditor, PackingModal, packagesBody, type PackageRow } from "./Packing";
 
 type Order = Schemas["SalesOrderOut"];
 type Action = "submit" | "approve" | "close";
@@ -27,10 +28,12 @@ export function SalesOrderDetailPage() {
   const order = useSalesOrder(orderId);
   const hidden = useHidden();
   const writable = useWritable();
+  const can = useCan();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [modal, setModal] = useState<"dispatch" | "invoice" | "reject" | "cancel" | null>(null);
   const [ewbFor, setEwbFor] = useState<{ id: number; number: string } | null>(null);
+  const [packingFor, setPackingFor] = useState<number | null>(null);
   const refresh = (data?: Order) => {
     if (data) queryClient.setQueryData(salesOrderKey(orderId), data);
     else queryClient.invalidateQueries({ queryKey: salesOrderKey(orderId) });
@@ -179,6 +182,7 @@ export function SalesOrderDetailPage() {
                   <div><span className="font-semibold">{d.number}</span><p className="text-xs text-gray-500">{day(d.date)} · {d.detail}</p></div>
                   <span className="flex items-center gap-3">
                     <TrackingEditor dispatchId={d.id} courier="" trackingNumber="" onSaved={() => { void order.refetch(); }} />
+                    {writable && can("dispatch.post") ? <button type="button" className="btn-link" onClick={() => setPackingFor(d.id)}>Packing</button> : null}
                     <button type="button" className="btn-link" onClick={() => setEwbFor({ id: d.id, number: d.number })}>E-way bill</button>
                     <PdfButton url={`/api/v1/dispatches/${d.id}/pdf`} label="Challan" className="btn-link" />
                   </span>
@@ -211,6 +215,7 @@ export function SalesOrderDetailPage() {
           <EwayBillPanel kind="dispatch" id={ewbFor.id} />
         </Modal>
       ) : null}
+      {packingFor ? <PackingModal dispatchId={packingFor} onClose={() => setPackingFor(null)} onSaved={() => { refresh(); setPackingFor(null); }} /> : null}
       {modal === "dispatch" ? <DispatchModal order={o} onClose={() => setModal(null)} onDone={() => { refresh(); setModal(null); }} /> : null}
       {modal === "invoice" ? <InvoiceModal order={o} onClose={() => setModal(null)} onDone={(id) => { refresh(); navigate({ to: "/sales/invoices", search: { invoice: id } }); }} /> : null}
       {modal === "reject" ? (
@@ -241,12 +246,15 @@ function DispatchModal({ order, onClose, onDone }: { order: Order; onClose: () =
   const [transporter, setTransporter] = useState("");
   const [courier, setCourier] = useState("");
   const [trackingNumber, setTrackingNumber] = useState("");
+  const [freight, setFreight] = useState("");
+  const [packages, setPackages] = useState<PackageRow[]>([]);
   const tracking = useTracking();
   const lineBatches = useLineBatches<number>();
   const post = useMutation({
     mutationFn: async () => unwrap(await api.POST("/api/v1/sales-orders/{order_id}/dispatches", {
       params: { path: { order_id: order.id } },
       body: { warehouse_id: warehouseId, dispatch_date: sent, vehicle_number: vehicle, transporter, courier, tracking_number: trackingNumber, notes: "",
+              freight_amount: freight || "0", packages: packagesBody(packages),
               lines: open.map((x) => ({ order_line_id: x.line.id, quantity: quantities[x.line.id] || "0",
                                         batches: picksIn(lineBatches.picks(x.line.id)) })) },
     })),
@@ -272,6 +280,7 @@ function DispatchModal({ order, onClose, onDone }: { order: Order; onClose: () =
         <Field label="Transporter">{(id) => <input id={id} className="field-input" value={transporter} onChange={(e) => setTransporter(e.target.value)} maxLength={100} />}</Field>
         <Field label="Courier (optional)" hint="Your customer sees it on their order, to track it.">{(id) => <input id={id} className="field-input" value={courier} onChange={(e) => setCourier(e.target.value)} maxLength={60} />}</Field>
         <Field label="Tracking number (optional)">{(id) => <input id={id} className="field-input" value={trackingNumber} onChange={(e) => setTrackingNumber(e.target.value)} maxLength={60} />}</Field>
+        <Field label="Freight paid (₹, optional)" hint="Before GST. An expense on the order; not charged to the customer.">{(id) => <input id={id} className="field-input" inputMode="decimal" value={freight} onChange={(e) => setFreight(e.target.value)} />}</Field>
       </div>
       <table className="w-full">
         <thead className="border-b border-gray-100">
@@ -295,6 +304,10 @@ function DispatchModal({ order, onClose, onDone }: { order: Order; onClose: () =
         </tbody>
       </table>
       <p className="text-xs text-gray-500">"In stock" is for {order.dispatch_from}. Goods leave stock at their average cost.</p>
+      <div className="mt-4 border-t border-gray-100 pt-4">
+        <PackingEditor rows={packages} onChange={setPackages}
+          items={open.filter((x) => Number(quantities[x.line.id] || 0) > 0).map((x) => ({ order_line_id: x.line.id, name: x.line.item_name, unit: x.line.unit }))} />
+      </div>
       <ErrorText error={post.error} />
     </Modal>
   );

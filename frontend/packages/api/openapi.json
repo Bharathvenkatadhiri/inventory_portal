@@ -4123,6 +4123,18 @@
             ],
             "title": "Dispatch Date"
           },
+          "freight_amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "0",
+            "title": "Freight Amount"
+          },
           "lines": {
             "items": {
               "$ref": "#/components/schemas/DispatchLineIn"
@@ -4134,6 +4146,14 @@
             "default": "",
             "title": "Notes",
             "type": "string"
+          },
+          "packages": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PackageIn"
+            },
+            "title": "Packages",
+            "type": "array"
           },
           "tracking_number": {
             "default": "",
@@ -4218,6 +4238,10 @@
             "title": "Item Name",
             "type": "string"
           },
+          "order_line_id": {
+            "title": "Order Line Id",
+            "type": "integer"
+          },
           "quantity": {
             "anyOf": [
               {
@@ -4235,6 +4259,7 @@
           }
         },
         "required": [
+          "order_line_id",
           "item_code",
           "item_name",
           "quantity",
@@ -4262,6 +4287,28 @@
             "title": "Dispatched By",
             "type": "string"
           },
+          "freight_amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Freight Amount"
+          },
+          "gross_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Gross Kg"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -4272,6 +4319,17 @@
             },
             "title": "Lines",
             "type": "array"
+          },
+          "net_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Net Kg"
           },
           "notes": {
             "title": "Notes",
@@ -4288,6 +4346,17 @@
           "order_number": {
             "title": "Order Number",
             "type": "string"
+          },
+          "package_count": {
+            "title": "Package Count",
+            "type": "integer"
+          },
+          "packages": {
+            "items": {
+              "$ref": "#/components/schemas/PackageOut"
+            },
+            "title": "Packages",
+            "type": "array"
           },
           "tracking_number": {
             "title": "Tracking Number",
@@ -4320,7 +4389,12 @@
           "tracking_number",
           "notes",
           "dispatched_by",
-          "lines"
+          "freight_amount",
+          "lines",
+          "packages",
+          "package_count",
+          "net_kg",
+          "gross_kg"
         ],
         "title": "DispatchOut",
         "type": "object"
@@ -13833,6 +13907,202 @@
         "title": "OverseasCustomerIn",
         "type": "object"
       },
+      "PackageIn": {
+        "properties": {
+          "gross_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gross Kg"
+          },
+          "kind": {
+            "default": "box",
+            "title": "Kind",
+            "type": "string"
+          },
+          "net_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net Kg"
+          },
+          "number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Number"
+          },
+          "order_line_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Line Id"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          }
+        },
+        "title": "PackageIn",
+        "type": "object"
+      },
+      "PackageOut": {
+        "properties": {
+          "gross_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gross Kg"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "item_name": {
+            "title": "Item Name",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "kind_label": {
+            "title": "Kind Label",
+            "type": "string"
+          },
+          "net_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net Kg"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "order_line_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Line Id"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "kind",
+          "kind_label",
+          "order_line_id",
+          "item_name",
+          "quantity",
+          "unit",
+          "net_kg",
+          "gross_kg"
+        ],
+        "title": "PackageOut",
+        "type": "object"
+      },
+      "PackingIn": {
+        "properties": {
+          "freight_amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "0",
+            "title": "Freight Amount"
+          },
+          "packages": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PackageIn"
+            },
+            "title": "Packages",
+            "type": "array"
+          }
+        },
+        "title": "PackingIn",
+        "type": "object"
+      },
       "PartnerCompanyOut": {
         "properties": {
           "city": {
@@ -22825,6 +23095,91 @@
           }
         ],
         "summary": "List Dispatches",
+        "tags": [
+          "sales"
+        ]
+      }
+    },
+    "/api/v1/dispatches/{dispatch_id}": {
+      "get": {
+        "operationId": "sales_api_get_dispatch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dispatch_id",
+            "required": true,
+            "schema": {
+              "title": "Dispatch Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DispatchOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Get Dispatch",
+        "tags": [
+          "sales"
+        ]
+      }
+    },
+    "/api/v1/dispatches/{dispatch_id}/packing": {
+      "put": {
+        "description": "Box / pallet details and freight, added or corrected after the goods went.",
+        "operationId": "sales_api_update_packing",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dispatch_id",
+            "required": true,
+            "schema": {
+              "title": "Dispatch Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PackingIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DispatchOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Update Packing",
         "tags": [
           "sales"
         ]

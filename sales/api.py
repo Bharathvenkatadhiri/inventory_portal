@@ -6,7 +6,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import List, Optional
 
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.http import FileResponse
 from django.shortcuts import get_object_or_404
 from ninja import File, Router, Schema
@@ -368,8 +368,11 @@ def _sales_out(order, membership):
         'dispatches': [{
             'id': d.pk, 'number': d.number, 'date': d.dispatch_date, 'status': 'posted', 'status_label': 'Posted',
             'detail': f"From {d.warehouse.name}" + (f" · {d.vehicle_number}" if d.vehicle_number else '')
-                      + (f" · {d.courier} {d.tracking_number}".rstrip() if d.tracking_number else ''), 'total': None,
-        } for d in order.dispatches.select_related('warehouse')],
+                      + (f" · {d.courier} {d.tracking_number}".rstrip() if d.tracking_number else '')
+                      + (f" · {d.package_count} package{'s' if d.package_count != 1 else ''}" if d.package_count else '')
+                      + (f" · freight ₹{d.freight_amount:,.2f}" if d.freight_amount else ''), 'total': None,
+        } for d in order.dispatches.select_related('warehouse').annotate(
+            package_count=Count('packages__number', distinct=True))],
         'invoices': [{
             'id': i.pk, 'number': i.number or 'Draft', 'date': i.invoice_date, 'status': i.status, 'status_label': i.get_status_display(),
             'detail': f"Due {i.due_date:%d %b %Y}" if i.due_date else '', 'total': i.total,
@@ -630,10 +633,43 @@ class DispatchIn(Schema):
     courier: str = ''           # for the customer to track the consignment
     tracking_number: str = ''
     notes: str = ''
+    freight_amount: Decimal = Decimal('0')  # the freight it cost us, before GST: an expense on the order
     lines: List[DispatchLineIn]
+    packages: List['PackageIn'] = []  # box / pallet details
+
+
+class PackageIn(Schema):
+    number: Optional[int] = None  # defaults to its position
+    kind: str = 'box'  # box, pallet, crate, bag
+    order_line_id: Optional[int] = None  # the item inside (a line of the order that's on this dispatch)
+    quantity: Optional[Decimal] = None
+    net_kg: Optional[Decimal] = None
+    gross_kg: Optional[Decimal] = None
+
+
+DispatchIn.model_rebuild()
+
+
+class PackingIn(Schema):
+    freight_amount: Decimal = Decimal('0')
+    packages: List[PackageIn] = []
+
+
+class PackageOut(Schema):
+    id: int
+    number: int
+    kind: str
+    kind_label: str
+    order_line_id: Optional[int]
+    item_name: str
+    quantity: Optional[Decimal]
+    unit: str
+    net_kg: Optional[Decimal]
+    gross_kg: Optional[Decimal]
 
 
 class DispatchLineOut(Schema):
+    order_line_id: int
     item_code: str
     item_name: str
     quantity: Decimal
@@ -655,7 +691,12 @@ class DispatchOut(Schema):
     tracking_number: str
     notes: str
     dispatched_by: str
+    freight_amount: Decimal
     lines: List[DispatchLineOut]
+    packages: List[PackageOut]
+    package_count: int  # distinct package numbers
+    net_kg: Decimal
+    gross_kg: Decimal
 
 
 def _dispatch_out(d):
@@ -665,9 +706,24 @@ def _dispatch_out(d):
         'warehouse': d.warehouse.name, 'dispatch_date': d.dispatch_date, 'vehicle_number': d.vehicle_number,
         'transporter': d.transporter, 'courier': d.courier, 'tracking_number': d.tracking_number,
         'notes': d.notes, 'dispatched_by': _name(d.created_by),
-        'lines': [{'item_code': l.order_line.item.code, 'item_name': l.order_line.item.name, 'quantity': l.quantity,
-                   'unit': l.order_line.unit, 'batches': batch_rows(moved.get((d.number, l.order_line.item_id)))}
+        'lines': [{'order_line_id': l.order_line_id, 'item_code': l.order_line.item.code, 'item_name': l.order_line.item.name,
+                   'quantity': l.quantity, 'unit': l.order_line.unit, 'batches': batch_rows(moved.get((d.number, l.order_line.item_id)))}
                   for l in d.lines.select_related('order_line__item')],
+        'freight_amount': d.freight_amount, **packing_out(d),
+    }
+
+
+def packing_out(d):
+    packages = list(d.packages.select_related('dispatch_line__order_line__item'))
+    return {
+        'packages': [{'id': p.pk, 'number': p.number, 'kind': p.kind, 'kind_label': p.get_kind_display(),
+                      'order_line_id': p.dispatch_line.order_line_id if p.dispatch_line_id else None,
+                      'item_name': p.dispatch_line.order_line.item.name if p.dispatch_line_id else '', 'quantity': p.quantity,
+                      'unit': p.dispatch_line.order_line.unit if p.dispatch_line_id else '', 'net_kg': p.net_kg, 'gross_kg': p.gross_kg}
+                     for p in packages],
+        'package_count': len({p.number for p in packages}),
+        'net_kg': sum((p.net_kg or 0 for p in packages), Decimal('0')),
+        'gross_kg': sum((p.gross_kg or 0 for p in packages), Decimal('0')),
     }
 
 
@@ -683,6 +739,24 @@ def list_dispatches(request):
     dispatches = (Dispatch.objects.filter(company=membership.company)
                   .select_related('order__customer', 'warehouse', 'created_by')[:LIST_LIMIT])
     return [_dispatch_out(d) for d in dispatches]
+
+
+def _dispatch(membership, dispatch_id):
+    return get_object_or_404(Dispatch.objects.select_related('order__customer', 'warehouse', 'created_by', 'company'),
+                             pk=dispatch_id, company=membership.company)
+
+
+@router.get('/dispatches/{dispatch_id}', response=DispatchOut)
+def get_dispatch(request, dispatch_id: int):
+    return _dispatch_out(_dispatch(viewer(request), dispatch_id))
+
+
+@router.put('/dispatches/{dispatch_id}/packing', response=DispatchOut)
+def update_packing(request, dispatch_id: int, payload: PackingIn):
+    """Box / pallet details and freight, added or corrected after the goods went."""
+    membership = _actor(request, 'dispatch.post')
+    dispatch = _run(services.update_packing, membership, _dispatch(membership, dispatch_id), payload.dict())
+    return _dispatch_out(_dispatch(membership, dispatch.pk))
 
 
 # --- Invoices --------------------------------------------------------------------------------------
