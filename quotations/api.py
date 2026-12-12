@@ -62,12 +62,23 @@ def _writer(request):
 
 # --- Sales quotations ------------------------------------------------------------------------
 
+class QuoteOperationIn(Schema):
+    process_id: Optional[int] = None
+    description: str = ''
+    hours_per_unit: Optional[Decimal] = None
+    rate_per_hour: Optional[Decimal] = None  # left out with a process: the process's rate
+    cost_per_unit: Optional[Decimal] = None  # material or an outside vendor's charge, a piece
+    vendor_id: Optional[int] = None
+
+
 class QuoteLineIn(Schema):
     item_id: int
     quantity: Decimal
     rate: Optional[Decimal] = None       # in the quotation's currency; left out (rupees only): the item's sale price
     gst_rate: Optional[Decimal] = None   # left out: the item's GST rate
     description: str = ''
+    # How the price was worked out (ours only; the customer never sees it).
+    operations: List[QuoteOperationIn] = []
 
 
 class QuotationIn(Schema):
@@ -85,6 +96,19 @@ class QuotationIn(Schema):
     lines: List[QuoteLineIn]
 
 
+class QuoteOperationOut(Schema):
+    sequence: int
+    process_id: Optional[int]
+    process: str
+    description: str
+    hours_per_unit: Decimal
+    rate_per_hour: Decimal
+    cost_per_unit: Decimal
+    vendor_id: Optional[int]
+    vendor: str
+    unit_cost: Decimal
+
+
 class QuoteLineOut(Schema):
     id: int
     item_id: int
@@ -99,6 +123,9 @@ class QuoteLineOut(Schema):
     gst_rate: Decimal
     taxable_value: Decimal
     tax_amount: Decimal
+    # Cost workings and their total a piece (rupees): ours only, empty / null for the customer.
+    operations: List[QuoteOperationOut]
+    unit_cost: Optional[Decimal]
 
 
 class QuoteActionsOut(Schema):
@@ -162,6 +189,20 @@ def _status(q):
     return q.status, q.get_status_display()
 
 
+def _workings(line, mine):
+    if not mine:
+        return {'operations': [], 'unit_cost': None}
+    ops = list(line.operations.all())
+    return {
+        'operations': [{'sequence': o.sequence, 'process_id': o.process_id, 'process': o.process.name if o.process else '',
+                        'description': o.description, 'hours_per_unit': o.hours_per_unit, 'rate_per_hour': o.rate_per_hour,
+                        'cost_per_unit': o.cost_per_unit, 'vendor_id': o.vendor_id,
+                        'vendor': (o.vendor.name or o.vendor.legal_name) if o.vendor else '',
+                        'unit_cost': o.unit_cost.quantize(Decimal('0.01'))} for o in ops],
+        'unit_cost': sum((o.unit_cost for o in ops), Decimal('0')).quantize(Decimal('0.01')) if ops else None,
+    }
+
+
 def _quote_out(q, membership):
     mine = q.company_id == membership.company_id
     writable = _writes_allowed(membership)
@@ -186,8 +227,9 @@ def _quote_out(q, membership):
         'totals': _totals(q),
         'lines': [{'id': l.pk, 'item_id': l.item_id, 'item_code': l.item.code, 'item_name': l.item.name, 'hsn_code': l.item.hsn_code,
                    'description': l.description, 'quantity': l.quantity, 'unit': l.unit, 'rate': l.rate, 'foreign_rate': l.foreign_rate,
-                   'gst_rate': l.gst_rate, 'taxable_value': l.taxable_value, 'tax_amount': l.tax_amount}
-                  for l in q.lines.select_related('item')],
+                   'gst_rate': l.gst_rate, 'taxable_value': l.taxable_value, 'tax_amount': l.tax_amount,
+                   **_workings(l, mine)}
+                  for l in q.lines.select_related('item').prefetch_related('operations__process', 'operations__vendor')],
         'prepared_by': _name(q.created_by) if mine else '',
         'actions': {
             'edit': sell and q.status == S.DRAFT, 'send': sell and q.status == S.DRAFT,

@@ -9,9 +9,11 @@ from decimal import Decimal
 from typing import List, Optional
 
 from django.db.models import Q, Sum
+from django.http import FileResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
-from ninja import Router, Schema
+from ninja import File, Router, Schema
+from ninja.files import UploadedFile
 from ninja.errors import HttpError
 
 from organizations.app_api import membership_for
@@ -44,6 +46,8 @@ class InventoryOptionsOut(Schema):
     tracking: List[ChoiceOut]
     # Whether the plan includes batch/serial tracking.
     batches_available: bool
+    # The categories the company's items already use, for suggestions.
+    categories: List[str]
 
 
 @router.get('/inventory/options', response=InventoryOptionsOut)
@@ -56,6 +60,8 @@ def inventory_options(request):
         'gst_rates': GST_RATES,
         'tracking': [{'value': v, 'label': l} for v, l in Item._meta.get_field('tracking').choices],
         'batches_available': batches.available(membership.company),
+        'categories': list(Item.objects.filter(company=membership.company).exclude(category='')
+                           .order_by('category').values_list('category', flat=True).distinct()[:200]),
     }
 
 
@@ -66,6 +72,7 @@ class ItemIn(Schema):
     name: str
     kind: str = Item.Kind.RAW_MATERIAL
     unit: str = 'NOS'
+    category: Optional[str] = None  # left out: unchanged
     hsn_code: str = ''
     gst_rate: Decimal = Decimal('18')
     purchase_price: Optional[Decimal] = None
@@ -86,6 +93,9 @@ class ItemOut(Schema):
     kind: str
     kind_label: str
     unit: str
+    category: str
+    # 'DRG-101 rev B' when the item has part details with a drawing number.
+    drawing: str
     hsn_code: str
     gst_rate: Decimal
     purchase_price: Optional[Decimal]
@@ -108,7 +118,7 @@ def _item_out(item, on_hand=None):
     quantity = on_hand.get(item.pk, Decimal('0')) if on_hand is not None and item.tracks_stock else None
     return {
         'id': item.pk, 'code': item.code, 'name': item.name, 'kind': item.kind, 'kind_label': item.get_kind_display(),
-        'unit': item.unit, 'hsn_code': item.hsn_code, 'gst_rate': item.gst_rate,
+        'unit': item.unit, 'category': item.category, 'drawing': _drawing_label(item), 'hsn_code': item.hsn_code, 'gst_rate': item.gst_rate,
         'purchase_price': item.purchase_price, 'sale_price': item.sale_price, 'reorder_level': item.reorder_level,
         'description': item.description, 'is_active': item.is_active, 'inspection_required': item.inspection_required,
         'tracking': item.tracking if item.tracks_stock else 'none', 'shelf_life_days': item.shelf_life_days,
@@ -119,22 +129,35 @@ def _item_out(item, on_hand=None):
     }
 
 
+def _drawing_label(item):
+    try:
+        spec = item.part_spec
+    except Exception:  # no part details
+        return ''
+    if not spec.drawing_number:
+        return ''
+    return f"{spec.drawing_number} rev {spec.revision}" if spec.revision else spec.drawing_number
+
+
 def _stock_visible(membership):
     from organizations import access
     return bool(access.check(membership, 'stock.view'))
 
 
 @router.get('/items', response=List[ItemOut])
-def list_items(request, q: str = '', kind: str = '', active: Optional[bool] = None):
+def list_items(request, q: str = '', kind: str = '', active: Optional[bool] = None, category: str = ''):
     # `q` for the search text, like the app's other list endpoints.
     membership = membership_for(request)
     company = membership.company
-    items = Item.objects.filter(company=company)
+    items = Item.objects.filter(company=company).select_related('part_spec')
     q = q.strip()
     if q:
-        items = items.filter(Q(code__icontains=q) | Q(name__icontains=q) | Q(hsn_code__startswith=q))
+        items = items.filter(Q(code__icontains=q) | Q(name__icontains=q) | Q(hsn_code__startswith=q)
+                             | Q(category__icontains=q) | Q(part_spec__drawing_number__icontains=q))
     if kind:
         items = items.filter(kind=kind)
+    if category:
+        items = items.filter(category__iexact=category.strip())
     if active is not None:
         items = items.filter(is_active=active)
     on_hand = services.on_hand_by_item(company) if _stock_visible(membership) else None
@@ -162,6 +185,93 @@ def delete_item(request, item_id: int):
     membership = membership_for(request, 'items.manage', write=True)
     _run(services.delete_item, get_object_or_404(Item, pk=item_id, company=membership.company))
     return 204, None
+
+
+# --- Part details (drawing, raw material, size, weights) ----------------------------------
+
+class PartSpecIn(Schema):
+    drawing_number: Optional[str] = None
+    revision: Optional[str] = None
+    raw_material: Optional[str] = None
+    shape: Optional[str] = None
+    diameter_mm: Optional[Decimal] = None
+    width_mm: Optional[Decimal] = None
+    thickness_mm: Optional[Decimal] = None
+    length_mm: Optional[Decimal] = None
+    density_g_cc: Optional[Decimal] = None
+    finish_weight_kg: Optional[Decimal] = None
+    raw_weight_kg: Optional[Decimal] = None
+
+
+class PartSpecOut(Schema):
+    item_id: int
+    drawing_number: str
+    revision: str
+    raw_material: str
+    shape: str
+    diameter_mm: Optional[Decimal]
+    width_mm: Optional[Decimal]
+    thickness_mm: Optional[Decimal]
+    length_mm: Optional[Decimal]
+    density_g_cc: Optional[Decimal]
+    finish_weight_kg: Optional[Decimal]
+    raw_weight_kg: Optional[Decimal]
+    # Worked out from the shape, size and density, when they're enough.
+    estimated_raw_kg: Optional[Decimal]
+    drawing_name: str
+    drawing_url: str
+    # Whether the person can change them.
+    editable: bool
+
+
+def _part_out(item, spec, membership):
+    from organizations import access
+    text = {f: getattr(spec, f) if spec else '' for f in services.PART_TEXT}
+    numbers = {f: getattr(spec, f) if spec else None for f in services.PART_NUMBERS}
+    return {'item_id': item.pk, **text, **numbers,
+            'estimated_raw_kg': spec.estimated_raw_kg() if spec else None,
+            'drawing_name': spec.drawing_name if spec and spec.drawing else '',
+            'drawing_url': f"/api/v1/items/{item.pk}/drawing" if spec and spec.drawing else '',
+            'editable': bool(access.check(membership, 'items.manage'))}
+
+
+@router.get('/items/{item_id}/part-details', response=PartSpecOut)
+def get_part_details(request, item_id: int):
+    membership = membership_for(request)
+    item = get_object_or_404(Item, pk=item_id, company=membership.company)
+    return _part_out(item, services.part_spec(item), membership)
+
+
+@router.put('/items/{item_id}/part-details', response=PartSpecOut)
+def save_part_details(request, item_id: int, payload: PartSpecIn):
+    """Fields left out keep their values; send null (numbers) or '' (text) to clear one."""
+    membership = membership_for(request, 'items.manage', write=True)
+    item = get_object_or_404(Item, pk=item_id, company=membership.company)
+    return _part_out(item, _run(services.save_part_spec, item, payload.dict(exclude_unset=True)), membership)
+
+
+@router.post('/items/{item_id}/drawing', response=PartSpecOut)
+def attach_drawing(request, item_id: int, file: UploadedFile = File(...)):
+    membership = membership_for(request, 'items.manage', write=True)
+    item = get_object_or_404(Item, pk=item_id, company=membership.company)
+    return _part_out(item, _run(services.attach_drawing, item, file), membership)
+
+
+@router.delete('/items/{item_id}/drawing', response=PartSpecOut)
+def remove_drawing(request, item_id: int):
+    membership = membership_for(request, 'items.manage', write=True)
+    item = get_object_or_404(Item, pk=item_id, company=membership.company)
+    return _part_out(item, services.remove_drawing(item), membership)
+
+
+@router.get('/items/{item_id}/drawing')
+def download_drawing(request, item_id: int):
+    membership = membership_for(request)
+    item = get_object_or_404(Item, pk=item_id, company=membership.company)
+    spec = services.part_spec(item)
+    if not (spec and spec.drawing):
+        raise HttpError(404, "No drawing is attached to this item.")
+    return FileResponse(spec.drawing.open('rb'), as_attachment=True, filename=spec.drawing_name or 'Drawing')
 
 
 # --- Warehouses -------------------------------------------------------------------

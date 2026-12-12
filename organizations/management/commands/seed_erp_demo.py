@@ -52,7 +52,7 @@ from production.models import BillOfMaterials, Machine, ProductionEntry
 from quality import services as quality
 from quality.models import InspectionLot
 from purchase import services as purchase
-from purchase.models import GoodsReceipt, PurchaseBill, PurchaseOrder
+from purchase.models import GoodsReceipt, PurchaseAllocation, PurchaseBill, PurchaseOrder
 from sales import services as sales
 from sales.models import Dispatch, SalesInvoice, SalesOrder
 
@@ -166,6 +166,12 @@ ITEMS = {
         ('FG-PH-75', 'Pump housing PH-75', 'finished_good', 'NOS', '8413', '18', None, '2400', None, {'AMB': ('85', '1720')}),
         ('SV-CNC', 'CNC machining charges', 'service', 'OTH', '998898', '18', None, '1200', None, {}),
         ('BO-CAST-VB50', 'Valve body casting VB-50 (from Kaveri)', 'component', 'NOS', '73251000', '18', '980', None, '50', {}),
+        # Order to payment (v2): raw material bought on a bill and allocated to sales order parts.
+        ('RM-AL', 'Aluminium', 'raw_material', 'KGS', '7601', '18', '300', None, None, {}),
+        ('RM-SR', 'Steel rod', 'raw_material', 'KGS', '7214', '18', '1200', None, None, {}),
+        ('FG-PART-A', 'Part A', 'finished_good', 'NOS', '8483', '18', None, '650', None, {}),
+        ('FG-PART-B', 'Part B', 'finished_good', 'NOS', '8483', '18', None, '540', None, {}),
+        ('FG-PART-C', 'Part C', 'finished_good', 'NOS', '8483', '18', None, '720', None, {}),
     ],
     'kaveri': [
         ('RM-PIG-IRON', 'Foundry-grade pig iron', 'raw_material', 'TON', '7201', '18', '41000', None, '20', {'FS': ('48', '40500')}),
@@ -316,6 +322,7 @@ class Command(BaseCommand):
         Rfq.objects.filter(Q(company__in=companies) | Q(suppliers__supplier__in=companies)).delete()
         CreditDebitNote.objects.filter(Q(company__in=companies) | Q(party__in=companies)).delete()
         Payment.objects.filter(Q(company__in=companies) | Q(party__in=companies)).delete()
+        PurchaseAllocation.objects.filter(company__in=companies).delete()  # PROTECTs bill lines and sales orders
         SalesInvoice.objects.filter(Q(company__in=companies) | Q(customer__in=companies)).delete()
         Dispatch.objects.filter(Q(company__in=companies) | Q(order__customer__in=companies)).delete()
         SalesOrder.objects.filter(Q(company__in=companies) | Q(customer__in=companies)).delete()
@@ -412,6 +419,7 @@ class Command(BaseCommand):
             )
 
         self._purchases(users, now)
+        self._order_to_payment(users, now)
         self._quotations(users, now)
         self._marketplace_rfq(users, now)
         self._jobs(users, now)
@@ -681,6 +689,77 @@ class Command(BaseCommand):
                                           ('labour', '46000', 'Moulding and fettling, 400 castings'),
                                           ('vendor', '28000', 'Radiography (outside lab)')):
             jobs.add_cost(rahul, kaveri_job, {'kind': kind, 'amount': Decimal(amount), 'description': description, 'cost_date': ago(14)})
+
+    def _order_to_payment(self, users, now):
+        """Order to payment (v2) for Sri Lakshmi: two sales orders from Tejas, a
+        free-text purchase order, Kaveri's bill entered without a PO (Aluminium
+        200 kg, Steel rod 50 kg and freight), the Aluminium allocated to the
+        sales orders' parts (Steel rod left to allocate), and money paid and
+        received against them."""
+        sri, tejas, kaveri = self.orgs['sri_lakshmi'], self.orgs['tejas'], self.orgs['kaveri']
+
+        def member(local):
+            return Membership.objects.select_related('company', 'role', 'user').get(company=sri, user=users['sri_lakshmi'][local])
+
+        def item(code):
+            return Item.objects.get(company=sri, code=code)
+
+        def ago(days):
+            return (now - timedelta(days=days)).date()
+
+        arjun = member('arjun')  # Org Admin: can approve what he enters
+        orders = []
+        for days, customer_po, parts in ((10, 'TEJ/PO/2627/0411', [('FG-PART-A', '100'), ('FG-PART-B', '100')]),
+                                          (8, 'TEJ/PO/2627/0418', [('FG-PART-C', '100')])):
+            order = sales.save_order(arjun, SalesOrder(), {
+                'customer_id': tejas.pk, 'order_date': ago(days), 'customer_po_number': customer_po,
+                'lines': [{'item_id': item(code).pk, 'quantity': quantity} for code, quantity in parts],
+            })
+            orders.append(sales.submit_order(arjun, order))
+        so1, so2 = orders
+
+        # A free-text purchase order: no Part master item, just what's being bought.
+        sheet = purchase.save_order(arjun, PurchaseOrder(), {
+            'supplier_id': kaveri.pk, 'order_date': ago(9), 'expected_date': ago(2),
+            'lines': [{'description': 'Aluminium 6061 sheet, 3 mm', 'unit': 'KGS', 'quantity': '120', 'rate': '310',
+                       'gst_rate': '18', 'remarks': 'Mill test certificate with the supply'}],
+        })
+        purchase.submit_order(arjun, sheet)
+
+        # Kaveri's bill, entered by hand without a purchase order.
+        bill = purchase.save_bill(arjun, PurchaseBill(), None, {
+            'supplier_id': kaveri.pk, 'supplier_invoice_number': 'KC/2627/1442', 'invoice_date': ago(3),
+            'lines': [
+                {'line_type': 'direct', 'item_id': item('RM-AL').pk, 'quantity': '200', 'rate': '300', 'gst_rate': '18'},
+                {'line_type': 'direct', 'item_id': item('RM-SR').pk, 'quantity': '50', 'rate': '1200', 'gst_rate': '18'},
+                {'line_type': 'overhead', 'description': 'Freight to Chennai', 'unit': 'OTH', 'quantity': '1',
+                 'rate': '2500', 'gst_rate': '18'},
+            ],
+        })
+        bill = purchase.submit_bill(arjun, bill)
+        aluminium = bill.lines.get(item__code='RM-AL')
+        for order, part, quantity in ((so1, 'FG-PART-A', '60'), (so1, 'FG-PART-B', '40'), (so2, 'FG-PART-C', '100')):
+            purchase.save_allocation(arjun, PurchaseAllocation(), {
+                'bill_line_id': aluminium.pk, 'sales_order_id': order.pk, 'quantity': quantity, 'allocated_on': ago(2),
+                'sales_order_line_id': order.lines.get(item__code=part).pk,
+            })
+
+        # Part of the bill paid; Tejas pays part of SO-1's invoice.
+        bank = sri.bank_accounts.first()
+        finance.record_payment(arjun, {
+            'direction': 'made', 'party_id': kaveri.pk, 'amount': Decimal('80000'), 'payment_date': ago(1), 'mode': 'bank',
+            'reference': 'HDFCN52026121000412', 'bank_account_id': bank.pk if bank else None,
+            'allocations': [{'document_id': bill.pk, 'amount': Decimal('80000')}],
+        })
+        invoice = sales.save_invoice(arjun, SalesInvoice(), so1, {
+            'invoice_date': ago(2), 'lines': [{'order_line_id': so1.lines.get(item__code='FG-PART-A').pk, 'quantity': '100'}],
+        })
+        invoice = sales.post_invoice(arjun, invoice)
+        finance.record_payment(arjun, {
+            'direction': 'received', 'party_id': tejas.pk, 'amount': Decimal('40000'), 'payment_date': ago(1), 'mode': 'bank',
+            'reference': 'UTIBR52026121100981', 'bank_account_id': bank.pk if bank else None, 'sales_order_id': so1.pk,
+            'allocations': [{'document_id': invoice.pk, 'amount': Decimal('40000')}],
+        })
 
     def _purchases(self, users, now):
         """Purchase documents in each state, made through purchase.services

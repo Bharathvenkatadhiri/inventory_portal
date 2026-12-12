@@ -101,7 +101,8 @@ def _received_out(po, membership, can_reply):
         'ship_to_address': ', '.join(p for p in (address.line1, address.city, address.pincode) if p) if address else '',
         'payment_terms_days': po.payment_terms_days, 'notes': po.notes,
         'lines': [{
-            'id': l.pk, 'item_id': l.item_id, 'item_code': l.item.code, 'item_name': l.item.name, 'description': l.description,
+            'id': l.pk, 'item_id': l.item_id, 'item_code': l.item.code if l.item_id else '',
+            'item_name': l.item.name if l.item_id else l.description, 'description': l.description, 'remarks': l.remarks,
             'quantity': l.quantity, 'unit': l.unit, 'rate': l.rate, 'gst_rate': l.gst_rate, 'taxable_value': l.taxable_value,
             'tax_amount': l.tax_amount, 'received_quantity': l.received_quantity, 'billed_quantity': Decimal('0'),
             'billable_quantity': Decimal('0'),
@@ -193,7 +194,8 @@ class SalesLineIn(Schema):
 
 class SalesOrderIn(Schema):
     customer_id: int
-    dispatch_from_id: int
+    # Optional: left out, the order dispatches from the main store.
+    dispatch_from_id: Optional[int] = None
     order_date: Optional[date] = None
     delivery_date: Optional[date] = None
     customer_po_number: str = ''
@@ -283,6 +285,36 @@ class OrderJobOut(Schema):
     can_open: bool  # the person may open it under Production → Jobs
 
 
+class AllocatedMaterialOut(Schema):
+    id: int
+    sales_order_line_id: int
+    part_code: str
+    part_name: str
+    bill_id: int
+    bill_number: str
+    supplier: str
+    item_code: str
+    item_name: str
+    quantity: Decimal
+    unit: str
+    value: Decimal
+    allocated_on: date
+
+
+def _allocated_materials(order):
+    from purchase.models import PurchaseAllocation
+    rows = (PurchaseAllocation.objects.filter(sales_order=order)
+            .select_related('bill_line__bill__supplier', 'bill_line__item', 'sales_order_line__item')
+            .order_by('sales_order_line__position', 'allocated_on', 'id'))
+    return [{
+        'id': a.pk, 'sales_order_line_id': a.sales_order_line_id, 'part_code': a.sales_order_line.item.code,
+        'part_name': a.sales_order_line.item.name, 'bill_id': a.bill_line.bill_id, 'bill_number': a.bill_line.bill.number,
+        'supplier': a.bill_line.bill.supplier.name or a.bill_line.bill.supplier.legal_name,
+        'item_code': a.bill_line.item.code, 'item_name': a.bill_line.item.name, 'quantity': a.quantity,
+        'unit': a.bill_line.unit or a.bill_line.item.unit, 'value': a.value, 'allocated_on': a.allocated_on,
+    } for a in rows]
+
+
 class SalesOrderOut(SalesSummaryOut):
     place_of_supply: str
     is_interstate: bool
@@ -312,6 +344,9 @@ class SalesOrderOut(SalesSummaryOut):
     custom_fields: List[CustomValueOut]
     job: Optional[OrderJobOut]
     open_activities: int
+    # Direct material from suppliers' bills allocated to this order's parts (purchase allocation).
+    allocated_materials: List[AllocatedMaterialOut]
+    material_cost: Decimal
     edit_po_details: bool  # how the PO came in, its name, value and own fields can still be changed
 
 
@@ -342,6 +377,7 @@ def _sales_out(order, membership):
     from inventory import services as inventory
 
     invoiced = services.invoiced_quantities(order)
+    open_to_invoice = services.invoiceable(order)
     see_stock = _can(membership, 'stock.view')
     lines = []
     for l in order.lines.select_related('item', 'customer_item'):
@@ -353,7 +389,7 @@ def _sales_out(order, membership):
             'taxable_value': l.taxable_value,
             'tax_amount': l.tax_amount, 'dispatched_quantity': l.dispatched_quantity, 'comments': l.comments,
             'invoiced_quantity': done,
-            'invoiceable_quantity': l.dispatched_quantity - done,
+            'invoiceable_quantity': open_to_invoice.get(l.pk, Decimal('0')),
             'on_hand': inventory.on_hand(order.company, l.item, order.dispatch_from)[0] if see_stock and l.item.tracks_stock else None,
         })
     S = Order.Status
@@ -383,7 +419,8 @@ def _sales_out(order, membership):
             'approve': order.status == S.PENDING_APPROVAL and can('so.approve'),
             'cancel': order.status in (S.PENDING_APPROVAL, S.CONFIRMED) and nothing_sent and (can('so.approve') or can('so.create')),
             'close': order.status == S.PARTIALLY_DISPATCHED and (can('so.approve') or can('so.create')),
-            'dispatch': order.status in (S.CONFIRMED, S.PARTIALLY_DISPATCHED) and can('dispatch.post'),
+            'dispatch': services.dispatches_on() and order.status in (S.CONFIRMED, S.PARTIALLY_DISPATCHED)
+                        and can('dispatch.post'),
             'invoice': order.status not in (S.DRAFT, S.PENDING_APPROVAL, S.CANCELLED)
                        and any(l['invoiceable_quantity'] > 0 for l in lines) and can('invoice.create'),
         },
@@ -397,6 +434,8 @@ def _sales_out(order, membership):
                           for f, v in naming.shown(order.company, order.extra)],
         'job': _order_job(order, membership),
         'open_activities': order.activities.filter(done=False).count(),
+        'allocated_materials': (materials := _allocated_materials(order)),
+        'material_cost': sum((m['value'] for m in materials), Decimal('0')),
         'edit_po_details': order.status not in (S.CANCELLED, S.CLOSED) and (can('so.create') or can('so.approve')),
     }
 

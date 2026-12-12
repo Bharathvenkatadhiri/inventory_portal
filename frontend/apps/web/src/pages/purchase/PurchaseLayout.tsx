@@ -11,9 +11,9 @@ import { useHidden } from "../../lib/options";
 const TABS = [
   { to: "/purchase/rfqs", label: "RFQs", hint: "Buying, step 1 (optional): ask suppliers what they'd charge. Awarding an RFQ drafts the purchase orders for you." },
   { to: "/purchase/quotations-received", label: "Quotations received", hint: "Prices suppliers offered you on MakeSetu. Accept the one you want; the supplier then raises the order. Quotations you send to customers are under Sales → Quotations." },
-  { to: "/purchase/orders", label: "Purchase orders", hint: "Orders YOUR company sends to suppliers, to buy material or get work done. Got a PO from a customer by email or phone? That's a sale: enter it under Sales → Sales orders." },
+  { to: "/purchase/orders", label: "Purchase orders", hint: "Orders YOUR company sends to suppliers, to buy material or get work done. Optional: a bill can be entered without one. Got a PO from a customer by email or phone? That's a sale: enter it under Sales → Sales orders." },
   { to: "/purchase/receipts", label: "Goods receipts", hint: "What suppliers delivered against your purchase orders (GRN). Receiving adds the goods to stock. Receive from the purchase order page." },
-  { to: "/purchase/bills", label: "Bills", hint: "The supplier's invoice to you. Bills are what you owe: they feed Accounts → Payables, TDS and MSME. Your invoices to customers are under Sales → Invoices." },
+  { to: "/purchase/bills", label: "Bills", hint: "The supplier's invoice to you, entered by hand with or without a purchase order. Each line is Direct (material for your sales orders, allocated under Purchase allocation), Overhead or Asset. Bills are what you owe: Accounts → Payables. Your invoices to customers are under Sales → Invoices." },
   { to: "/purchase/notes", label: "Supplier notes", hint: "Credit or debit notes from a supplier against their bill: returns, short supply or rate corrections." },
   { to: "/purchase/rfq-report", label: "RFQ report", hint: "How your RFQs went: quotes received, what you awarded, and what comparing quotes saved." },
 ] as const;
@@ -55,6 +55,8 @@ const TONES: Record<string, Tone> = {
   pending_approval: "amber",
   issued: "navy",
   partially_received: "orange",
+  partially_billed: "orange",
+  billed: "green",
   received: "green",
   closed: "gray",
   cancelled: "red",

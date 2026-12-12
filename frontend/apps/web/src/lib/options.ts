@@ -3,18 +3,32 @@ import { useActive } from "./session";
 /**
  * Options the MakeSetu technology team can hide for every organization, and
  * the page each one opens (organizations/hidden_options.py lists the same
- * keys; keep the two in step). Hiding is display only: the page leaves menus,
- * tabs and buttons, and opening it shows a notice; its API still answers.
+ * keys; keep the two in step; docs/hidden-features.md describes each). A
+ * hidden page leaves menus, tabs and buttons, opening it shows a notice, its
+ * code is only downloaded if someone opens it (lazy routes in router.tsx),
+ * and most of its API answers "not available".
  */
 export const OPTION_PATHS: Record<string, string | null> = {
   qc: "/qc",
   approvals: "/approvals",
+  production: "/production",
+  inventory: "/inventory",
   "purchase.rfqs": "/purchase/rfqs",
   "purchase.quotations_received": "/purchase/quotations-received",
+  "purchase.receipts": "/purchase/receipts",
+  "purchase.notes": "/purchase/notes",
   "purchase.rfq_report": "/purchase/rfq-report",
   "sales.find_work": "/sales/find-work",
   "sales.rfqs_received": "/sales/rfqs-received",
+  "sales.quotations": "/sales/quotations",
+  "sales.orders_received": "/sales/orders-received",
+  "sales.dispatches": "/sales/dispatches",
+  "sales.notes": "/sales/notes",
   "sales.quote_report": "/sales/quote-report",
+  "accounts.tds": "/accounts/tds",
+  "accounts.msme": "/accounts/msme",
+  "accounts.gst_portal": "/accounts/gst-portal",
+  "accounts.gst_returns": "/accounts/gst-returns",
   "production.work_orders": "/production/work-orders",
   "production.entries": "/production/entries",
   "production.boms": "/production/boms",
@@ -24,6 +38,7 @@ export const OPTION_PATHS: Record<string, string | null> = {
   "inventory.batches": "/inventory/batches",
   "partners.discover": "/partners/discover",
   "settings.marketplace_profile": "/settings/marketplace",
+  "settings.names": "/settings/names",
   "settings.teams": "/settings/teams",
   "settings.approval_rules": "/settings/approvals",
   // A panel on order pages, not a page of its own.

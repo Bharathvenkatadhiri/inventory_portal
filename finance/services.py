@@ -118,12 +118,18 @@ def _bucket(due_date, today):
     return '1_30' if days <= 30 else '31_60' if days <= 60 else '61_90' if days <= 90 else '90_plus'
 
 
-def open_documents(company, direction, party_id=None):
+def open_documents(company, direction, party_id=None, order_id=None, no_order=False):
     """Posted invoices (received) or bills (made) with something left to
-    settle, oldest due first, each with its balance and ageing bucket."""
+    settle, oldest due first, each with its balance and ageing bucket.
+    `order_id` keeps those of one sales order (received) or purchase order
+    (made); `no_order` keeps bills entered without a purchase order."""
     docs = _documents(company, direction).select_related('customer' if direction == Direction.RECEIVED else 'supplier', 'order')
     if party_id:
         docs = docs.filter(**{('customer_id' if direction == Direction.RECEIVED else 'supplier_id'): party_id})
+    if order_id:
+        docs = docs.filter(order_id=order_id)
+    elif no_order:
+        docs = docs.filter(order__isnull=True)
     docs = list(docs)
     sums = settled(direction, [d.pk for d in docs])
     totals = adjusted_totals(direction, docs)
@@ -191,6 +197,34 @@ def warnings_for(payment):
 
 
 @transaction.atomic
+def _linked_order(company, direction, party, data, documents):
+    """(sales order, purchase order) the payment is for. Money received is for
+    a sales order: the one given, else the one all its invoices are on. Money
+    paid can name a purchase order. Settled documents must be on that order."""
+    from purchase.models import PurchaseOrder
+    from sales.models import SalesOrder
+
+    orders = {d.order_id for d in documents}
+    if direction == Direction.RECEIVED:
+        order_id = data.get('sales_order_id') or (orders.pop() if len(orders) == 1 else None)
+        if not order_id:
+            raise FinanceError("Choose the sales order this money is for.")
+        order = SalesOrder.objects.filter(company=company, customer=party, pk=order_id).first()
+        if order is None:
+            raise FinanceError(f"Choose one of {party.name or party.legal_name}'s sales orders.")
+        if any(d.order_id != order.pk for d in documents):
+            raise FinanceError(f"Only invoices on {order.number} can be settled from this receipt.")
+        return order, None
+    if not data.get('purchase_order_id'):
+        return None, None
+    order = PurchaseOrder.objects.filter(company=company, supplier=party, pk=data['purchase_order_id']).first()
+    if order is None:
+        raise FinanceError(f"Choose one of your purchase orders to {party.name or party.legal_name}.")
+    if any(d.order_id != order.pk for d in documents):
+        raise FinanceError(f"Only bills on {order.number} can be settled against it.")
+    return None, order
+
+
 def record_payment(membership, data):
     """Records money received or paid, allocated to that party's open
     documents. Unallocated money stays as an advance."""
@@ -247,6 +281,7 @@ def record_payment(membership, data):
         allocated += share
     if allocated > amount:
         raise FinanceError(f"The allocations add up to ₹{allocated:,.2f}, more than the ₹{amount:,.2f} {'received' if direction == Direction.RECEIVED else 'paid'}.")
+    sales_order, purchase_order = _linked_order(company, direction, party, data, [a.sales_invoice or a.purchase_bill for a in allocations])
 
     from approvals import flow
     chained = direction == Direction.MADE and flow.rule_for(company, 'payment', amount) is not None
@@ -258,6 +293,7 @@ def record_payment(membership, data):
         status=Status.PENDING_APPROVAL if pending else Status.POSTED, payment_date=payment_date, amount=amount, mode=mode,
         reference=(data.get('reference') or '').strip()[:60], bank_account=bank_account,
         notes=(data.get('notes') or '').strip()[:300], created_by=membership.user,
+        sales_order=sales_order, purchase_order=purchase_order,
         approved_by=None if pending else membership.user, approved_at=None if pending else timezone.now(),
     )
     for allocation in allocations:

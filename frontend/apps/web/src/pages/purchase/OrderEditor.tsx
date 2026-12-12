@@ -6,12 +6,24 @@ import { useEffect, useState } from "react";
 import { Card, Empty, ErrorText, Field, Loading, PageHeader } from "../../components/ui";
 import { rupees } from "../../lib/format";
 import { useCan } from "../../lib/session";
-import { useItems, useWarehouses } from "../inventory/InventoryLayout";
+import { useHidden } from "../../lib/options";
+import { useInventoryOptions, useWarehouses } from "../inventory/InventoryLayout";
 import { orderKey, todayIso, useOrder } from "./PurchaseLayout";
 
-type Line = { key: number; item_id: number | null; quantity: string; rate: string; gst_rate: string; description: string; job_line_id: number | null };
+// A line is free text (description + unit). Lines of older orders may name an item; they keep it.
+type Line = {
+  key: number; item_id: number | null; item_label: string; quantity: string; unit: string; rate: string; gst_rate: string;
+  description: string; remarks: string; job_line_id: number | null;
+};
 let nextKey = 1;
-const blankLine = (): Line => ({ key: nextKey++, item_id: null, quantity: "", rate: "", gst_rate: "", description: "", job_line_id: null });
+const blankLine = (): Line => ({
+  key: nextKey++, item_id: null, item_label: "", quantity: "", unit: "NOS", rate: "", gst_rate: "18", description: "", remarks: "", job_line_id: null,
+});
+
+/** A line is ready to save when it says what's bought, how many and at what rate and GST. */
+export function lineReady(l: Pick<Line, "item_id" | "description" | "quantity" | "rate" | "gst_rate">) {
+  return (l.item_id !== null || l.description.trim() !== "") && Number(l.quantity) > 0 && l.rate.trim() !== "" && l.gst_rate.trim() !== "";
+}
 
 /** New order (/purchase/orders/new) or editing a draft (/purchase/orders/:id/edit). */
 export function OrderEditor() {
@@ -40,9 +52,10 @@ function OrderForm({ order }: { order: Order | null }) {
     queryKey: ["jobs", "for-po"], enabled: can("job.manage"),
     queryFn: async () => unwrap(await api.GET("/api/v1/jobs")),
   });
-  const items = useItems();
   const warehouses = useWarehouses();
-  const activeItems = (items.data ?? []).filter((i) => i.is_active);
+  const options = useInventoryOptions();
+  // With Inventory hidden the goods go to the main store, which the server picks.
+  const pickWarehouse = !useHidden().option("inventory");
   const activeWarehouses = (warehouses.data?.warehouses ?? []).filter((w) => w.is_active);
 
   const [supplierId, setSupplierId] = useState<number | null>(order?.supplier.id ?? null);
@@ -64,7 +77,11 @@ function OrderForm({ order }: { order: Order | null }) {
   const parts = jobId !== null ? job.data?.lines ?? [] : [];
   const [lines, setLines] = useState<Line[]>(
     order
-      ? order.lines.map((l) => ({ key: nextKey++, item_id: l.item_id, quantity: String(Number(l.quantity)), rate: String(Number(l.rate)), gst_rate: String(Number(l.gst_rate)), description: l.description, job_line_id: l.job_line_id ?? null }))
+      ? order.lines.map((l) => ({
+        key: nextKey++, item_id: l.item_id ?? null, item_label: l.item_id ? `${l.item_code} · ${l.item_name}` : "",
+        quantity: String(Number(l.quantity)), unit: l.unit, rate: String(Number(l.rate)), gst_rate: String(Number(l.gst_rate)),
+        description: l.description, remarks: l.remarks, job_line_id: l.job_line_id ?? null,
+      }))
       : [blankLine()],
   );
 
@@ -74,14 +91,6 @@ function OrderForm({ order }: { order: Order | null }) {
   }, [activeWarehouses, shipToId]);
 
   const setLine = (key: number, patch: Partial<Line>) => setLines(lines.map((l) => (l.key === key ? { ...l, ...patch } : l)));
-  const pickItem = (key: number, itemId: number | null) => {
-    const item = activeItems.find((i) => i.id === itemId);
-    setLine(key, {
-      item_id: itemId,
-      rate: item?.purchase_price != null ? String(Number(item.purchase_price)) : "",
-      gst_rate: item ? String(Number(item.gst_rate)) : "",
-    });
-  };
 
   // A preview; the server works out the final figures (and the CGST/SGST or IGST split).
   const preview = lines.reduce(
@@ -96,16 +105,16 @@ function OrderForm({ order }: { order: Order | null }) {
     mutationFn: async () => {
       const body = {
         supplier_id: supplierId!,
-        ship_to_id: shipToId!,
+        ship_to_id: pickWarehouse ? shipToId : null,
         order_date: orderDate,
         expected_date: expected || null,
         payment_terms_days: terms.trim() === "" ? null : Number(terms),
         supplier_reference: reference,
         notes,
         job_id: jobId,
-        lines: lines.filter((l) => l.item_id !== null).map((l) => ({
-          item_id: l.item_id!, quantity: l.quantity, rate: l.rate === "" ? null : l.rate, gst_rate: l.gst_rate === "" ? null : l.gst_rate, description: l.description,
-          job_line_id: jobId !== null ? l.job_line_id : null,
+        lines: lines.filter(lineReady).map((l) => ({
+          item_id: l.item_id, quantity: l.quantity, unit: l.unit, rate: l.rate, gst_rate: l.gst_rate,
+          description: l.description, remarks: l.remarks, job_line_id: jobId !== null ? l.job_line_id : null,
         })),
       };
       return order
@@ -119,18 +128,20 @@ function OrderForm({ order }: { order: Order | null }) {
     },
   });
 
-  if (suppliers.isLoading || items.isLoading || warehouses.isLoading) return <Loading />;
+  if (suppliers.isLoading || warehouses.isLoading || options.isLoading) return <Loading />;
   if ((suppliers.data ?? []).length === 0) {
     return <Empty title="No suppliers to order from yet">Add a supplier under Partners first; orders can go to active suppliers. <Link to="/partners" className="btn-link">Go to Partners</Link></Empty>;
   }
-  if (activeWarehouses.length === 0 || activeItems.length === 0) {
-    return <Empty title="Set up inventory first">An order needs at least one item and a warehouse to deliver to. <Link to="/inventory/items" className="btn-link">Go to Inventory</Link></Empty>;
+  if (pickWarehouse && activeWarehouses.length === 0) {
+    return <Empty title="Set up a warehouse first">An order needs a warehouse to deliver to. <Link to="/inventory/warehouses" className="btn-link">Go to Inventory</Link></Empty>;
   }
-  const ready = supplierId !== null && shipToId !== null && lines.some((l) => l.item_id !== null && Number(l.quantity) > 0);
+  const units = options.data?.units ?? [];
+  const ready = supplierId !== null && (!pickWarehouse || shipToId !== null) && lines.some(lineReady)
+    && lines.every((l) => lineReady(l) || (l.description.trim() === "" && l.item_id === null && l.quantity === ""));
 
   return (
     <div className="space-y-6">
-      <PageHeader title={order ? `Edit ${order.number}` : "New purchase order"} description="Saved as a draft. Issue it from the order page when it's ready." />
+      <PageHeader title={order ? `Edit ${order.number}` : "New purchase order"} description="Optional: bills can also be entered without one. Lines are free text: say what you're buying. Saved as a draft; issue it from the order page." />
       <Card>
         <div className="grid gap-4 sm:grid-cols-3">
           <Field label="Supplier">
@@ -146,13 +157,15 @@ function OrderForm({ order }: { order: Order | null }) {
               </select>
             )}
           </Field>
-          <Field label="Deliver to">
-            {(id) => (
-              <select id={id} className="field-input" value={shipToId ?? ""} onChange={(e) => setShipToId(e.target.value ? Number(e.target.value) : null)}>
-                {activeWarehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
-              </select>
-            )}
-          </Field>
+          {pickWarehouse ? (
+            <Field label="Deliver to">
+              {(id) => (
+                <select id={id} className="field-input" value={shipToId ?? ""} onChange={(e) => setShipToId(e.target.value ? Number(e.target.value) : null)}>
+                  {activeWarehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+                </select>
+              )}
+            </Field>
+          ) : null}
           <Field label="Payment terms (days)" hint="From the supplier's terms; change it for this order if needed.">
             {(id) => <input id={id} className="field-input" inputMode="numeric" value={terms} onChange={(e) => setTerms(e.target.value.replace(/\D/g, ""))} />}
           </Field>
@@ -172,55 +185,54 @@ function OrderForm({ order }: { order: Order | null }) {
         </div>
       </Card>
 
-      <Card title="Items" className="overflow-x-auto">
-        <table className="w-full min-w-[760px]">
+      <Card title="Lines" description="What you're buying, in your words. A line isn't tied to Part master; bills tag their material to it." className="overflow-x-auto">
+        <table className="w-full min-w-[960px]">
           <thead className="border-b border-gray-100">
             <tr>
-              <th scope="col" className="table-head">Item</th>
-              <th scope="col" className="table-head w-32">Quantity</th>
-              <th scope="col" className="table-head w-32">Rate (₹)</th>
-              <th scope="col" className="table-head w-28">GST %</th>
+              <th scope="col" className="table-head">Description</th>
+              <th scope="col" className="table-head w-28">Quantity</th>
+              <th scope="col" className="table-head w-28">Unit</th>
+              <th scope="col" className="table-head w-28">Rate (₹)</th>
+              <th scope="col" className="table-head w-24">GST %</th>
               <th scope="col" className="table-head w-32 text-right">Amount</th>
               <th scope="col" className="table-head w-10"><span className="sr-only">Remove</span></th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
-            {lines.map((l, index) => {
-              const item = activeItems.find((i) => i.id === l.item_id);
-              return (
-                <tr key={l.key}>
-                  <td className="table-cell">
-                    <select className="field-input" aria-label={`Item, line ${index + 1}`} value={l.item_id ?? ""} onChange={(e) => pickItem(l.key, e.target.value ? Number(e.target.value) : null)}>
-                      <option value="">Choose an item</option>
-                      {activeItems.map((i) => <option key={i.id} value={i.id}>{i.code} · {i.name}</option>)}
+            {lines.map((l, index) => (
+              <tr key={l.key}>
+                <td className="table-cell">
+                  {l.item_id !== null ? <p className="mb-1 text-xs font-semibold text-gray-600">{l.item_label}</p> : null}
+                  <input className="field-input" aria-label={`Description, line ${index + 1}`} placeholder="e.g. Aluminium 6061 sheet, 3 mm"
+                    value={l.description} onChange={(e) => setLine(l.key, { description: e.target.value })} maxLength={200} />
+                  <input className="field-input mt-1 text-xs" placeholder="Remarks for the supplier (optional)" aria-label={`Remarks, line ${index + 1}`}
+                    value={l.remarks} onChange={(e) => setLine(l.key, { remarks: e.target.value })} maxLength={300} />
+                  {parts.length ? (
+                    <select className="field-input mt-1 text-xs" aria-label={`For part, line ${index + 1}`} value={l.job_line_id ?? ""}
+                      onChange={(e) => setLine(l.key, { job_line_id: e.target.value ? Number(e.target.value) : null })}>
+                      <option value="">For the whole job</option>
+                      {parts.map((p) => <option key={p.id} value={p.id}>For part: {p.item_code ? `${p.item_code} · ` : ""}{p.description}</option>)}
                     </select>
-                    <input className="field-input mt-1 text-xs" placeholder="Note for the supplier (optional)" aria-label={`Note, line ${index + 1}`}
-                      value={l.description} onChange={(e) => setLine(l.key, { description: e.target.value })} maxLength={200} />
-                    {parts.length ? (
-                      <select className="field-input mt-1 text-xs" aria-label={`For part, line ${index + 1}`} value={l.job_line_id ?? ""}
-                        onChange={(e) => setLine(l.key, { job_line_id: e.target.value ? Number(e.target.value) : null })}>
-                        <option value="">For the whole job</option>
-                        {parts.map((p) => <option key={p.id} value={p.id}>For part: {p.item_code ? `${p.item_code} · ` : ""}{p.description}</option>)}
-                      </select>
-                    ) : null}
-                  </td>
-                  <td className="table-cell">
-                    <div className="flex items-center gap-1">
-                      <input className="field-input" inputMode="decimal" aria-label={`Quantity, line ${index + 1}`} value={l.quantity} onChange={(e) => setLine(l.key, { quantity: e.target.value })} />
-                      <span className="text-xs text-gray-500">{item?.unit}</span>
-                    </div>
-                  </td>
-                  <td className="table-cell"><input className="field-input" inputMode="decimal" aria-label={`Rate, line ${index + 1}`} value={l.rate} onChange={(e) => setLine(l.key, { rate: e.target.value })} /></td>
-                  <td className="table-cell"><input className="field-input" inputMode="decimal" aria-label={`GST rate, line ${index + 1}`} value={l.gst_rate} onChange={(e) => setLine(l.key, { gst_rate: e.target.value })} /></td>
-                  <td className="table-cell text-right text-sm">{rupees((Number(l.quantity) || 0) * (Number(l.rate) || 0))}</td>
-                  <td className="table-cell">
-                    {lines.length > 1 ? (
-                      <button type="button" className="text-gray-400 hover:text-red-600" aria-label={`Remove line ${index + 1}`} onClick={() => setLines(lines.filter((x) => x.key !== l.key))}>✕</button>
-                    ) : null}
-                  </td>
-                </tr>
-              );
-            })}
+                  ) : null}
+                </td>
+                <td className="table-cell align-top"><input className="field-input" inputMode="decimal" aria-label={`Quantity, line ${index + 1}`} value={l.quantity} onChange={(e) => setLine(l.key, { quantity: e.target.value })} /></td>
+                <td className="table-cell align-top">
+                  {l.item_id !== null ? <span className="text-sm">{l.unit}</span> : (
+                    <select className="field-input" aria-label={`Unit, line ${index + 1}`} value={l.unit} onChange={(e) => setLine(l.key, { unit: e.target.value })}>
+                      {units.map((u) => <option key={u.value} value={u.value}>{u.value}</option>)}
+                    </select>
+                  )}
+                </td>
+                <td className="table-cell align-top"><input className="field-input" inputMode="decimal" aria-label={`Rate, line ${index + 1}`} value={l.rate} onChange={(e) => setLine(l.key, { rate: e.target.value })} /></td>
+                <td className="table-cell align-top"><input className="field-input" inputMode="decimal" aria-label={`GST rate, line ${index + 1}`} value={l.gst_rate} onChange={(e) => setLine(l.key, { gst_rate: e.target.value })} /></td>
+                <td className="table-cell text-right align-top text-sm">{rupees((Number(l.quantity) || 0) * (Number(l.rate) || 0))}</td>
+                <td className="table-cell align-top">
+                  {lines.length > 1 ? (
+                    <button type="button" className="text-gray-400 hover:text-red-600" aria-label={`Remove line ${index + 1}`} onClick={() => setLines(lines.filter((x) => x.key !== l.key))}>✕</button>
+                  ) : null}
+                </td>
+              </tr>
+            ))}
           </tbody>
         </table>
         <button type="button" className="btn-link mt-3" onClick={() => setLines([...lines, blankLine()])}>+ Add a line</button>

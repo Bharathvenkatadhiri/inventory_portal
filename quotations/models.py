@@ -94,6 +94,34 @@ class QuotationLine(models.Model):
         ordering = ['quotation', 'position', 'id']
 
 
+class QuotationLineOperation(models.Model):
+    """One step in working out a quoted line's price (Salesforce RFQ
+    Operation): a process at so many hours a piece and a rate per hour,
+    and/or a cost a piece (material, an outside vendor's charge). Kept for
+    us only: the customer never sees them. The line's cost a piece is
+    their total; it suggests the rate, which stays ours to set."""
+    line = models.ForeignKey(QuotationLine, on_delete=models.CASCADE, related_name='operations')
+    sequence = models.PositiveSmallIntegerField()
+    process = models.ForeignKey('production.Process', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    description = models.CharField(max_length=100, blank=True)  # e.g. "EN8 bar, 1.2 kg at ₹85", "Zinc plating"
+    hours_per_unit = models.DecimalField(max_digits=10, decimal_places=4, default=0)
+    rate_per_hour = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    cost_per_unit = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    vendor = models.ForeignKey('accounts.Company', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+
+    class Meta:
+        ordering = ['line', 'sequence']
+        constraints = [
+            models.UniqueConstraint(fields=['line', 'sequence'], name='quote_operation_sequence_unique'),
+            models.CheckConstraint(condition=models.Q(hours_per_unit__gte=0, rate_per_hour__gte=0, cost_per_unit__gte=0),
+                                   name='quote_operation_not_negative'),
+        ]
+
+    @property
+    def unit_cost(self):
+        return self.hours_per_unit * self.rate_per_hour + self.cost_per_unit
+
+
 class Rfq(models.Model):
     class Status(models.TextChoices):
         DRAFT = 'draft', 'Draft'

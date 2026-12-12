@@ -49,7 +49,7 @@ export function useInventoryOptions() {
   });
 }
 
-export function useItems(params: { q?: string; kind?: string } = {}) {
+export function useItems(params: { q?: string; kind?: string; category?: string } = {}) {
   return useQuery({
     queryKey: ["items", params],
     queryFn: async () => unwrap(await api.GET("/api/v1/items", { params: { query: params } })),

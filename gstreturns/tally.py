@@ -116,7 +116,7 @@ def export(period):
                                  n.lines.all(), n, 'sales', f"{n.get_reason_display()} against {n.sales_invoice.number}"))
     for b in p.bills:
         messages.append(_voucher('Purchase', b.supplier_invoice_number, b.invoice_date, b.supplier, False, b.total, b.lines.all(), b,
-                                 'purchase', f"Our ref {b.number}, against {b.order.number}"))
+                                 'purchase', f"Our ref {b.number}" + (f", against {b.order.number}" if b.order_id else '')))
     for n in p.supplier_notes:
         credit = n.kind == CreditDebitNote.Kind.CREDIT
         # A supplier's credit note is a debit note in our books (and the other way round).

@@ -1,6 +1,7 @@
 import { Link, Outlet } from "@tanstack/react-router";
 
 import { TabHints } from "../../components/TabHints";
+import { useHidden } from "../../lib/options";
 import { useActive, useCan } from "../../lib/session";
 
 const TABS = [
@@ -16,11 +17,13 @@ const TABS = [
 export function AccountsLayout() {
   const { company } = useActive();
   const can = useCan();
+  const hidden = useHidden();
+  const tabs = TABS.filter((tab) => (!("side" in tab) || (tab.side === "selling" ? company.selling_enabled : company.buying_enabled))
+    && (!("needs" in tab) || can(tab.needs)) && !hidden.path(tab.to));
   return (
     <div>
       <nav className="mb-6 flex gap-1 overflow-x-auto border-b border-gray-200" aria-label="Accounts">
-        {TABS.filter((tab) => (!("side" in tab) || (tab.side === "selling" ? company.selling_enabled : company.buying_enabled))
-          && (!("needs" in tab) || can(tab.needs))).map((tab) => (
+        {tabs.map((tab) => (
           <Link
             key={tab.to}
             to={tab.to}
@@ -31,7 +34,7 @@ export function AccountsLayout() {
           </Link>
         ))}
       </nav>
-      <TabHints tabs={TABS} />
+      <TabHints tabs={tabs} />
       <Outlet />
     </div>
   );

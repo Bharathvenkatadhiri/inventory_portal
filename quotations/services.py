@@ -18,13 +18,14 @@ from sales import currency
 from sales import services as sales
 from sales.models import SalesOrder
 
-from .models import (Quotation, QuotationLine, QuoteTemplate, Rfq, RfqAmendment, RfqLine, RfqQuoteLine, RfqQuoteRevision,
+from .models import (Quotation, QuotationLine, QuotationLineOperation, QuoteTemplate, Rfq, RfqAmendment, RfqLine, RfqQuoteLine, RfqQuoteRevision,
                      RfqSupplier)
 from . import marketplace as market
 
 ZERO = Decimal('0')
 MAX_LINES = 100
 MAX_SUPPLIERS = 10
+MAX_OPERATIONS = 30  # cost working steps on one line
 DEFAULT_VALIDITY_DAYS = 30
 Q = Quotation
 
@@ -60,6 +61,69 @@ def _locked(q, *statuses):
     return q
 
 
+def _number(value, what, where):
+    if value in (None, ''):
+        return ZERO
+    try:
+        number = Decimal(str(value))
+    except Exception:
+        raise QuotationError(f"{where}: enter {what} as a number.")
+    if not number.is_finite() or number < 0:
+        raise QuotationError(f"{where}: {what} can't be negative.")
+    if number >= Decimal('1e8'):
+        raise QuotationError(f"{where}: {what} is too large.")
+    return number
+
+
+def _operations(company, rows):
+    """Each line's cost workings (QuotationLineOperation, unsaved), from the
+    lines' `operations`, in the order given."""
+    from jobs.services import _partner
+    from production.models import Process
+    wanted = [o.get('process_id') for r in rows for o in (r.get('operations') or [])]
+    processes = {p.pk: p for p in Process.objects.filter(company=company, pk__in=[w for w in wanted if w])}
+    out = []
+    for n, row in enumerate(rows, start=1):
+        steps = row.get('operations') or []
+        if len(steps) > MAX_OPERATIONS:
+            raise QuotationError(f"Line {n}: up to {MAX_OPERATIONS} cost working steps.")
+        line_ops = []
+        for k, step in enumerate(steps, start=1):
+            where = f"Line {n}, step {k}"
+            process = None
+            if step.get('process_id'):
+                process = processes.get(step['process_id'])
+                if process is None:
+                    raise QuotationError(f"{where}: choose one of your processes.")
+            vendor = None
+            if step.get('vendor_id'):
+                vendor = _partner(company, step['vendor_id'], as_customer=False)
+                if vendor is None:
+                    raise QuotationError(f"{where}: the vendor must be one of your suppliers.")
+            description = ' '.join((step.get('description') or '').split())[:100]
+            hours = _number(step.get('hours_per_unit'), 'the hours a piece', where)
+            rate = step.get('rate_per_hour')
+            if rate in (None, '') and process is not None:
+                rate = process.rate_per_hour  # the process's own rate when none is given
+            rate = _number(rate, 'the rate per hour', where)
+            cost = _number(step.get('cost_per_unit'), 'the cost a piece', where)
+            if not (process or description or vendor):
+                raise QuotationError(f"{where}: choose a process or say what it is.")
+            line_ops.append(QuotationLineOperation(sequence=k, process=process, description=description, hours_per_unit=hours,
+                                                   rate_per_hour=rate, cost_per_unit=cost, vendor=vendor))
+        out.append(line_ops)
+    return out
+
+
+def _save_operations(lines, operations):
+    rows = []
+    for line, ops in zip(lines, operations):
+        for op in ops:
+            op.line = line
+            rows.append(op)
+    QuotationLineOperation.objects.bulk_create(rows)
+
+
 @transaction.atomic
 def save_quotation(membership, q, data):
     """Creates a draft quotation, or updates a draft."""
@@ -82,6 +146,7 @@ def save_quotation(membership, q, data):
         raise QuotationError(f"A quotation can have up to {MAX_LINES} lines.")
     # Same checks as a sales order's lines (rate defaults to the item's sale price).
     order_lines = _wrap(sales._order_lines, company, rows)
+    operations = _operations(company, rows)
 
     q.company, q.customer, q.dispatch_from = company, customer, warehouse
     q.quote_date, q.valid_until = quote_date, valid_until
@@ -106,7 +171,8 @@ def save_quotation(membership, q, data):
     q.lines.all().delete()
     for line in lines:
         line.quotation = q
-    QuotationLine.objects.bulk_create(lines)
+    lines = QuotationLine.objects.bulk_create(lines)
+    _save_operations(lines, operations)
     return q
 
 
@@ -127,7 +193,8 @@ def revise(membership, q):
     q = _locked(q, Q.Status.SENT, Q.Status.DECLINED)
     _check(membership, 'quotation.create', counterparty=q.customer)
     old_pk = q.pk
-    lines = list(QuotationLine.objects.filter(quotation_id=old_pk))
+    lines = list(QuotationLine.objects.filter(quotation_id=old_pk).prefetch_related('operations'))
+    operations = [list(line.operations.all()) for line in lines]
     q.superseded_status, q.status = q.status, Q.Status.SUPERSEDED
     q.save(update_fields=['status', 'superseded_status', 'updated_at'])
     new = Q.objects.get(pk=old_pk)
@@ -142,7 +209,11 @@ def revise(membership, q):
     for line in lines:
         line.pk = line.id = None
         line.quotation = new
-    QuotationLine.objects.bulk_create(lines)
+    lines = QuotationLine.objects.bulk_create(lines)
+    for ops in operations:
+        for op in ops:
+            op.pk = op.id = None
+    _save_operations(lines, operations)
     return new
 
 

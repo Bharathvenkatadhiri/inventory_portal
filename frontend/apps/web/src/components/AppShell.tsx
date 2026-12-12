@@ -35,6 +35,13 @@ const NAV: NavItem[] = [
   { to: "/qc", label: "QC", exact: false, show: (a) => a.allowed.includes("inspection.record") },
   { to: "/inventory", label: "Inventory", exact: false, show: (a) => INVENTORY_ROLES.some((code) => a.allowed.includes(code)) },
   { to: "/accounts", label: "Accounts", exact: false, show: (a) => ACCOUNTS_ROLES.some((code) => a.allowed.includes(code)) },
+  // Direct material on suppliers' bills, traced to sales order parts.
+  {
+    to: "/purchase-allocation", label: "Purchase allocation", exact: false,
+    show: (a) => a.company.buying_enabled && PURCHASE_ROLES.some((code) => a.allowed.includes(code)),
+  },
+  // The parts and materials every sales order and bill line picks from (Items, under its business name).
+  { to: "/parts", label: "Part master", exact: false, show: (a) => INVENTORY_ROLES.concat(SALES_ROLES).some((code) => a.allowed.includes(code)) },
   { to: "/approvals", label: "Approvals", exact: false, show: (a) => a.features.includes("multi_level_approvals")
       && ["po.approve", "so.approve", "purchase_bill.approve", "payment.approve"].some((code) => a.allowed.includes(code)) },
   { to: "/settings", label: "Settings", exact: false },

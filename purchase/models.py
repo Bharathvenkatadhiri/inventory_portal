@@ -37,6 +37,9 @@ class PurchaseOrder(TaxTotals, SentVia):
         ISSUED = 'issued', 'Issued'
         PARTIALLY_RECEIVED = 'partially_received', 'Partly received'
         RECEIVED = 'received', 'Received'
+        # Used while goods receipts are hidden (purchase.receipts): bills drive the status.
+        PARTIALLY_BILLED = 'partially_billed', 'Partly billed'
+        BILLED = 'billed', 'Billed'
         CLOSED = 'closed', 'Closed'
         CANCELLED = 'cancelled', 'Cancelled'
 
@@ -85,8 +88,11 @@ class PurchaseOrder(TaxTotals, SentVia):
 class PurchaseOrderLine(models.Model):
     order = models.ForeignKey(PurchaseOrder, on_delete=models.CASCADE, related_name='lines')
     position = models.PositiveSmallIntegerField(default=0)
-    item = models.ForeignKey('inventory.Item', on_delete=models.PROTECT, related_name='purchase_order_lines')
+    # Optional: a purchase order line can be free text (description + unit), not tied to Part master.
+    item = models.ForeignKey('inventory.Item', on_delete=models.PROTECT, null=True, blank=True,
+                             related_name='purchase_order_lines')
     description = models.CharField(max_length=200, blank=True)
+    remarks = models.CharField(max_length=300, blank=True)
     quantity = models.DecimalField(**QUANTITY)
     unit = models.CharField(max_length=3)
     rate = models.DecimalField(max_digits=14, decimal_places=2)
@@ -134,7 +140,7 @@ class GoodsReceiptLine(models.Model):
 
 
 class PurchaseBill(TaxTotals):
-    """The supplier's invoice, entered against goods received."""
+    """The supplier's invoice. Entered by hand; the purchase order link is optional."""
 
     class Status(models.TextChoices):
         DRAFT = 'draft', 'Draft'
@@ -144,7 +150,7 @@ class PurchaseBill(TaxTotals):
 
     company = models.ForeignKey('accounts.Company', on_delete=models.CASCADE, related_name='purchase_bills')
     supplier = models.ForeignKey('accounts.Company', on_delete=models.PROTECT, related_name='purchase_bills_received')
-    order = models.ForeignKey(PurchaseOrder, on_delete=models.PROTECT, related_name='bills')
+    order = models.ForeignKey(PurchaseOrder, on_delete=models.PROTECT, null=True, blank=True, related_name='bills')
     number = models.CharField(max_length=30)  # our own reference
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.DRAFT)
     supplier_invoice_number = models.CharField(max_length=30)
@@ -181,11 +187,29 @@ class PurchaseBill(TaxTotals):
     def __str__(self):
         return f"{self.number} ({self.supplier_invoice_number})"
 
+    def allocations_exist(self):
+        return PurchaseAllocation.objects.filter(bill_line__bill=self).exists()
+
 
 class PurchaseBillLine(models.Model):
+    class LineType(models.TextChoices):
+        # Direct material is traced to sales order parts through PurchaseAllocation.
+        DIRECT = 'direct', 'Direct'
+        # Overhead and Asset only store their type for now; kept for the later
+        # Overhead allocation and Asset register modules.
+        OVERHEAD = 'overhead', 'Overhead'
+        ASSET = 'asset', 'Asset'
+
     bill = models.ForeignKey(PurchaseBill, on_delete=models.CASCADE, related_name='lines')
-    order_line = models.ForeignKey(PurchaseOrderLine, on_delete=models.PROTECT, related_name='bill_lines')
-    item = models.ForeignKey('inventory.Item', on_delete=models.PROTECT, related_name='purchase_bill_lines')
+    position = models.PositiveIntegerField(default=0)
+    order_line = models.ForeignKey(PurchaseOrderLine, on_delete=models.PROTECT, null=True, blank=True,
+                                   related_name='bill_lines')
+    line_type = models.CharField(max_length=10, choices=LineType.choices, default=LineType.DIRECT)
+    # Required for Direct lines (enforced in services.save_bill).
+    item = models.ForeignKey('inventory.Item', on_delete=models.PROTECT, null=True, blank=True,
+                             related_name='purchase_bill_lines')
+    description = models.CharField(max_length=200, blank=True)
+    unit = models.CharField(max_length=3, blank=True)
     quantity = models.DecimalField(**QUANTITY)
     rate = models.DecimalField(max_digits=14, decimal_places=2)
     gst_rate = models.DecimalField(max_digits=5, decimal_places=2)
@@ -193,7 +217,34 @@ class PurchaseBillLine(models.Model):
     tax_amount = models.DecimalField(**MONEY)
 
     class Meta:
-        ordering = ['bill', 'order_line__position', 'id']
+        ordering = ['bill', 'position', 'id']
+
+
+class PurchaseAllocation(models.Model):
+    """Traces direct material: part of a bill line's quantity goes to a sales order part.
+
+    The quantities allocated against one bill line can't add up to more than the line's
+    quantity (services.save_allocation checks it under a row lock)."""
+
+    company = models.ForeignKey('accounts.Company', on_delete=models.CASCADE, related_name='purchase_allocations')
+    bill_line = models.ForeignKey(PurchaseBillLine, on_delete=models.PROTECT, related_name='allocations')
+    sales_order = models.ForeignKey('sales.SalesOrder', on_delete=models.PROTECT, related_name='purchase_allocations')
+    sales_order_line = models.ForeignKey('sales.SalesOrderLine', on_delete=models.PROTECT,
+                                         related_name='purchase_allocations')
+    quantity = models.DecimalField(**QUANTITY)
+    value = models.DecimalField(**MONEY)  # quantity × the bill line's rate
+    allocated_on = models.DateField()
+    notes = models.CharField(max_length=300, blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-allocated_on', '-id']
+        constraints = [models.CheckConstraint(condition=Q(quantity__gt=0), name='allocation_quantity_positive')]
+
+    def __str__(self):
+        return f"{self.bill_line_id} → {self.sales_order_line_id}: {self.quantity}"
 
 
 class SupplierRating(models.Model):

@@ -1,46 +1,24 @@
-import { createRootRoute, createRoute, createRouter, Link, redirect } from "@tanstack/react-router";
+import { createRootRoute, createRoute, createRouter, lazyRouteComponent, Link, redirect } from "@tanstack/react-router";
 
 import { AppShell } from "./components/AppShell";
 import { AccountsLayout } from "./pages/accounts/AccountsLayout";
 import { PayablesPage, ReceivablesPage } from "./pages/accounts/OutstandingPage";
-import { GstReturnsPage } from "./pages/accounts/GstReturnsPage";
 import { PaymentsPage } from "./pages/accounts/PaymentsPage";
-import { TdsPage } from "./pages/accounts/TdsPage";
 import { HomePage } from "./pages/HomePage";
-import { QcPage } from "./pages/quality/QcPage";
-import { BomsPage } from "./pages/production/BomsPage";
-import { CostingPage } from "./pages/production/CostingPage";
-import { MaintenancePage } from "./pages/production/MaintenancePage";
-import { MrpPage } from "./pages/production/MrpPage";
-import { JobsPage } from "./pages/production/JobsPage";
-import { JobReportPage } from "./pages/production/JobReportPage";
-import { JobWorkPage } from "./pages/production/JobWorkPage";
-import { WorkOrdersPage } from "./pages/production/WorkOrdersPage";
 import { ProductionIndex, ProductionLayout } from "./pages/production/ProductionLayout";
-import { ProductionPage } from "./pages/production/ProductionPage";
-import { SalesNotesPage, SupplierNotesPage } from "./pages/notes/NotesPage";
 import { InventoryLayout } from "./pages/inventory/InventoryLayout";
-import { BatchesPage } from "./pages/inventory/BatchesPage";
-import { ItemsPage } from "./pages/inventory/ItemsPage";
-import { MsmePage } from "./pages/accounts/MsmePage";
+import { ItemsPage, PartMasterPage } from "./pages/inventory/ItemsPage";
+import { AllocationsPage } from "./pages/allocation/AllocationsPage";
 import { GstPortalPage } from "./components/GstPortal";
-import { QuotationReceivedPage, QuotationsReceivedPage } from "./pages/purchase/QuotationsReceivedPage";
-import { RfqDetailPage, RfqEditor, RfqsPage } from "./pages/purchase/RfqsPage";
-import { QuotationDetailPage, QuotationEditor, QuotationsPage } from "./pages/sales/QuotationsPage";
-import { RfqsReceivedPage } from "./pages/sales/RfqsReceivedPage";
-import { StockPage } from "./pages/inventory/StockPage";
-import { WarehousesPage } from "./pages/inventory/WarehousesPage";
 import { PartnersPage } from "./pages/PartnersPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { BillsPage } from "./pages/purchase/BillsPage";
+import { BillEditor } from "./pages/purchase/BillEditor";
 import { OrderDetailPage } from "./pages/purchase/OrderDetailPage";
 import { OrderEditor } from "./pages/purchase/OrderEditor";
 import { OrdersPage } from "./pages/purchase/OrdersPage";
 import { PurchaseLayout } from "./pages/purchase/PurchaseLayout";
-import { ReceiptsPage } from "./pages/purchase/ReceiptsPage";
-import { DispatchesPage } from "./pages/sales/DispatchesPage";
 import { InvoicesPage } from "./pages/sales/InvoicesPage";
-import { OrdersReceivedPage } from "./pages/sales/OrdersReceivedPage";
 import { SalesLayout } from "./pages/sales/SalesLayout";
 import { SalesOrderDetailPage } from "./pages/sales/SalesOrderDetailPage";
 import { SalesOrderEditor } from "./pages/sales/SalesOrderEditor";
@@ -53,12 +31,47 @@ import { SettingsLayout } from "./pages/settings/SettingsLayout";
 import { AuditPage } from "./pages/settings/AuditPage";
 import { ApprovalRulesPage, ApprovalsInboxPage } from "./components/Approvals";
 import { TeamsPage } from "./pages/settings/TeamsPage";
-import { MarketplaceProfilePage } from "./pages/settings/MarketplaceProfilePage";
-import { NamesSourcesPage } from "./pages/settings/NamesSourcesPage";
 import { MessagesPage } from "./pages/MessagesPage";
-import { DiscoverPage } from "./pages/DiscoverPage";
-import { FindWorkPage } from "./pages/sales/FindWorkPage";
-import { QuoteReportPage, RfqReportPage } from "./pages/MarketplaceReports";
+
+// Pages of options hidden for everyone (lib/options.ts, organizations/hidden_options.py) are
+// lazy: their code is only downloaded if someone opens one. The routes stay, so showing an
+// option again is taking its key off the hidden list.
+const GstReturnsPage = lazyRouteComponent(() => import("./pages/accounts/GstReturnsPage"), "GstReturnsPage");
+const TdsPage = lazyRouteComponent(() => import("./pages/accounts/TdsPage"), "TdsPage");
+const QcPage = lazyRouteComponent(() => import("./pages/quality/QcPage"), "QcPage");
+const BomsPage = lazyRouteComponent(() => import("./pages/production/BomsPage"), "BomsPage");
+const CostingPage = lazyRouteComponent(() => import("./pages/production/CostingPage"), "CostingPage");
+const MaintenancePage = lazyRouteComponent(() => import("./pages/production/MaintenancePage"), "MaintenancePage");
+const MrpPage = lazyRouteComponent(() => import("./pages/production/MrpPage"), "MrpPage");
+const JobsPage = lazyRouteComponent(() => import("./pages/production/JobsPage"), "JobsPage");
+const JobReportPage = lazyRouteComponent(() => import("./pages/production/JobReportPage"), "JobReportPage");
+const JobWorkPage = lazyRouteComponent(() => import("./pages/production/JobWorkPage"), "JobWorkPage");
+const WorkOrdersPage = lazyRouteComponent(() => import("./pages/production/WorkOrdersPage"), "WorkOrdersPage");
+const ProductionPage = lazyRouteComponent(() => import("./pages/production/ProductionPage"), "ProductionPage");
+const SalesNotesPage = lazyRouteComponent(() => import("./pages/notes/NotesPage"), "SalesNotesPage");
+const SupplierNotesPage = lazyRouteComponent(() => import("./pages/notes/NotesPage"), "SupplierNotesPage");
+const BatchesPage = lazyRouteComponent(() => import("./pages/inventory/BatchesPage"), "BatchesPage");
+const MsmePage = lazyRouteComponent(() => import("./pages/accounts/MsmePage"), "MsmePage");
+const QuotationReceivedPage = lazyRouteComponent(() => import("./pages/purchase/QuotationsReceivedPage"), "QuotationReceivedPage");
+const QuotationsReceivedPage = lazyRouteComponent(() => import("./pages/purchase/QuotationsReceivedPage"), "QuotationsReceivedPage");
+const RfqDetailPage = lazyRouteComponent(() => import("./pages/purchase/RfqsPage"), "RfqDetailPage");
+const RfqEditor = lazyRouteComponent(() => import("./pages/purchase/RfqsPage"), "RfqEditor");
+const RfqsPage = lazyRouteComponent(() => import("./pages/purchase/RfqsPage"), "RfqsPage");
+const QuotationDetailPage = lazyRouteComponent(() => import("./pages/sales/QuotationsPage"), "QuotationDetailPage");
+const QuotationEditor = lazyRouteComponent(() => import("./pages/sales/QuotationsPage"), "QuotationEditor");
+const QuotationsPage = lazyRouteComponent(() => import("./pages/sales/QuotationsPage"), "QuotationsPage");
+const RfqsReceivedPage = lazyRouteComponent(() => import("./pages/sales/RfqsReceivedPage"), "RfqsReceivedPage");
+const StockPage = lazyRouteComponent(() => import("./pages/inventory/StockPage"), "StockPage");
+const WarehousesPage = lazyRouteComponent(() => import("./pages/inventory/WarehousesPage"), "WarehousesPage");
+const ReceiptsPage = lazyRouteComponent(() => import("./pages/purchase/ReceiptsPage"), "ReceiptsPage");
+const DispatchesPage = lazyRouteComponent(() => import("./pages/sales/DispatchesPage"), "DispatchesPage");
+const OrdersReceivedPage = lazyRouteComponent(() => import("./pages/sales/OrdersReceivedPage"), "OrdersReceivedPage");
+const MarketplaceProfilePage = lazyRouteComponent(() => import("./pages/settings/MarketplaceProfilePage"), "MarketplaceProfilePage");
+const NamesSourcesPage = lazyRouteComponent(() => import("./pages/settings/NamesSourcesPage"), "NamesSourcesPage");
+const DiscoverPage = lazyRouteComponent(() => import("./pages/DiscoverPage"), "DiscoverPage");
+const FindWorkPage = lazyRouteComponent(() => import("./pages/sales/FindWorkPage"), "FindWorkPage");
+const QuoteReportPage = lazyRouteComponent(() => import("./pages/MarketplaceReports"), "QuoteReportPage");
+const RfqReportPage = lazyRouteComponent(() => import("./pages/MarketplaceReports"), "RfqReportPage");
 
 function NotFound() {
   return (
@@ -110,12 +123,20 @@ const billsRoute = createRoute({
   // ?bill=12 opens that bill.
   validateSearch: (search: Record<string, unknown>): { bill?: number } => (search.bill ? { bill: Number(search.bill) } : {}),
 });
+const newBillRoute = createRoute({
+  getParentRoute: () => purchaseRoute,
+  path: "bills/new",
+  component: BillEditor,
+  // ?order=12 pre-fills the bill from that purchase order.
+  validateSearch: (search: Record<string, unknown>): { order?: number } => (search.order ? { order: Number(search.order) } : {}),
+});
+const editBillRoute = createRoute({ getParentRoute: () => purchaseRoute, path: "bills/$billId/edit", component: BillEditor });
 const salesRoute = createRoute({ getParentRoute: () => rootRoute, path: "sales", component: SalesLayout });
 const salesIndexRoute = createRoute({
   getParentRoute: () => salesRoute,
   path: "/",
   beforeLoad: () => {
-    throw redirect({ to: "/sales/orders-received" });
+    throw redirect({ to: "/sales/orders" });
   },
 });
 // ?note=12 opens that note.
@@ -191,6 +212,17 @@ const discoverRoute = createRoute({ getParentRoute: () => rootRoute, path: "part
 const rfqReportRoute = createRoute({ getParentRoute: () => purchaseRoute, path: "rfq-report", component: RfqReportPage });
 const quoteReportRoute = createRoute({ getParentRoute: () => salesRoute, path: "quote-report", component: QuoteReportPage });
 const findWorkRoute = createRoute({ getParentRoute: () => salesRoute, path: "find-work", component: FindWorkPage });
+const partsRoute = createRoute({ getParentRoute: () => rootRoute, path: "parts", component: PartMasterPage });
+const allocationsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "purchase-allocation",
+  component: AllocationsPage,
+  // ?line=12 opens a new allocation for that bill line; ?sales_order=3 filters by a sales order.
+  validateSearch: (search: Record<string, unknown>): { line?: number; sales_order?: number } => ({
+    ...(search.line ? { line: Number(search.line) } : {}),
+    ...(search.sales_order ? { sales_order: Number(search.sales_order) } : {}),
+  }),
+});
 const messagesRoute = createRoute({ getParentRoute: () => rootRoute, path: "messages", component: MessagesPage });
 const messageThreadRoute = createRoute({ getParentRoute: () => rootRoute, path: "messages/$threadId", component: MessagesPage });
 
@@ -201,9 +233,11 @@ const routeTree = rootRoute.addChildren([
   qcRoute,
   productionRoute.addChildren([productionIndexRoute, workOrdersRoute, productionEntriesRoute, bomsRoute, jobWorkRoute, costingRoute, maintenanceRoute, mrpRoute, jobsRoute, jobReportRoute]),
   accountsRoute.addChildren([accountsIndexRoute, receivablesRoute, payablesRoute, paymentsRoute, tdsRoute, gstReturnsRoute, msmeRoute, gstPortalRoute]),
-  purchaseRoute.addChildren([purchaseIndexRoute, rfqReportRoute, ordersRoute, newOrderRoute, orderRoute, editOrderRoute, receiptsRoute, billsRoute, supplierNotesRoute, rfqsRoute, newRfqRoute, rfqRoute, editRfqRoute, quotationsReceivedRoute, quotationReceivedRoute]),
+  purchaseRoute.addChildren([purchaseIndexRoute, rfqReportRoute, ordersRoute, newOrderRoute, orderRoute, editOrderRoute, receiptsRoute, billsRoute, newBillRoute, editBillRoute, supplierNotesRoute, rfqsRoute, newRfqRoute, rfqRoute, editRfqRoute, quotationsReceivedRoute, quotationReceivedRoute]),
   salesRoute.addChildren([salesIndexRoute, findWorkRoute, quoteReportRoute, ordersReceivedRoute, salesOrdersRoute, newSalesOrderRoute, salesOrderRoute, editSalesOrderRoute, dispatchesRoute, invoicesRoute, salesNotesRoute, quotationsRoute, newQuotationRoute, quotationRoute, editQuotationRoute, rfqsReceivedRoute]),
   inventoryRoute.addChildren([inventoryIndexRoute, itemsRoute, warehousesRoute, stockRoute, batchesRoute]),
+  allocationsRoute,
+  partsRoute,
   profileRoute,
   settingsRoute.addChildren([settingsIndexRoute, companyRoute, marketplaceProfileRoute, namesRoute, peopleRoute, rolesRoute, teamsRoute, billingRoute, auditRoute, approvalRulesRoute]),
   approvalsRoute,

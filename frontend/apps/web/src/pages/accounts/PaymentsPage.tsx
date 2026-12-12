@@ -52,7 +52,7 @@ export function PaymentsPage() {
               {(payments.data ?? []).map((p) => (
                 <tr key={p.id} className="cursor-pointer hover:bg-gray-50" onClick={() => setOpenId(p.id)}>
                   <td className="table-cell"><button type="button" className="font-semibold text-navy-900 hover:underline">{p.number}</button><p className="text-xs text-gray-500">{day(p.payment_date)}</p></td>
-                  <td className="table-cell text-sm">{p.party.name}<p className="text-xs text-gray-500">{p.direction === "received" ? "Received from" : "Paid to"}</p></td>
+                  <td className="table-cell text-sm">{p.party.name}<p className="text-xs text-gray-500">{p.direction === "received" ? "Received from" : "Paid to"}{p.sales_order_number || p.purchase_order_number ? ` · for ${p.sales_order_number || p.purchase_order_number}` : ""}</p></td>
                   <td className="table-cell text-sm">{p.mode_label}{p.reference ? <p className="text-xs text-gray-500">{p.reference}</p> : null}</td>
                   <td className="table-cell"><StatusBadge status={p.status} label={p.status_label} /></td>
                   <td className={`table-cell text-right text-sm font-semibold ${p.direction === "received" ? "text-green-700" : ""}`}>{p.direction === "received" ? "+" : "−"}{rupees(p.amount)}</td>

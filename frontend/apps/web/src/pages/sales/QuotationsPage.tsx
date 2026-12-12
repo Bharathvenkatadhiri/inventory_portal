@@ -1,7 +1,7 @@
 import { api, unwrap, type Schemas } from "@makesetu/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 
 import { Card, Empty, ErrorText, Field, Loading, Notice, PageHeader } from "../../components/ui";
 import { PdfButton } from "../../components/PdfButton";
@@ -10,6 +10,7 @@ import { day, money, quantity, rupees } from "../../lib/format";
 import { useCan, useWritable } from "../../lib/session";
 import { useItems, useWarehouses } from "../inventory/InventoryLayout";
 import { ReasonModal, StatusBadge, todayIso, TotalsTable } from "../purchase/PurchaseLayout";
+import { CostWorkingsEditor, stepsBody, stepsFrom, type Step } from "./CostWorkings";
 
 type Quotation = Schemas["QuotationOut"];
 
@@ -122,7 +123,14 @@ export function QuotationView({ q, seller }: { q: Quotation; seller: boolean }) 
           <tbody className="divide-y divide-gray-100">
             {q.lines.map((l) => (
               <tr key={l.id}>
-                <td className="table-cell text-sm">{l.item_name} <span className="text-gray-500">{l.item_code}</span>{l.description ? <p className="text-xs text-gray-500">{l.description}</p> : null}</td>
+                <td className="table-cell text-sm">
+                  {l.item_name} <span className="text-gray-500">{l.item_code}</span>{l.description ? <p className="text-xs text-gray-500">{l.description}</p> : null}
+                  {seller && l.unit_cost != null ? (
+                    <p className="text-xs text-gray-500" title={l.operations.map((o) => o.process || o.description).join(", ")}>
+                      Worked-out cost {rupees(l.unit_cost)} a piece ({l.operations.length} step{l.operations.length === 1 ? "" : "s"}; only your team sees this)
+                    </p>
+                  ) : null}
+                </td>
                 <td className="table-cell text-right text-sm">{quantity(l.quantity, l.unit)}</td>
                 <td className="table-cell text-right text-sm">
                   {q.currency !== "INR" && l.foreign_rate != null
@@ -221,9 +229,9 @@ export function QuotationDetailPage() {
   );
 }
 
-type Line = { key: number; item_id: number | null; quantity: string; rate: string; gst_rate: string; description: string };
+type Line = { key: number; item_id: number | null; quantity: string; rate: string; gst_rate: string; description: string; steps: Step[] };
 let nextKey = 1;
-const blankLine = (): Line => ({ key: nextKey++, item_id: null, quantity: "", rate: "", gst_rate: "", description: "" });
+const blankLine = (): Line => ({ key: nextKey++, item_id: null, quantity: "", rate: "", gst_rate: "", description: "", steps: [] });
 
 /** New (/sales/quotations/new) or a draft (/sales/quotations/:id/edit). */
 export function QuotationEditor() {
@@ -265,8 +273,14 @@ function QuotationForm({ q }: { q: Quotation | null }) {
   const [lines, setLines] = useState<Line[]>(q ? q.lines.map((l) => ({
     key: nextKey++, item_id: l.item_id, quantity: String(Number(l.quantity)),
     rate: String(Number(q.currency !== "INR" && l.foreign_rate != null ? l.foreign_rate : l.rate)),
-    gst_rate: String(Number(l.gst_rate)), description: l.description,
+    gst_rate: String(Number(l.gst_rate)), description: l.description, steps: stepsFrom(l.operations),
   })) : [blankLine()]);
+  const [workings, setWorkings] = useState<Set<number>>(() => new Set(lines.filter((l) => l.steps.length).map((l) => l.key)));
+  const toggleWorkings = (key: number) => setWorkings((open) => {
+    const next = new Set(open);
+    if (next.has(key)) next.delete(key); else next.add(key);
+    return next;
+  });
   const customer = (customers.data ?? []).find((c) => c.id === customerId);
   const overseas = !!customer && customer.country !== "IN";
   const warehouseId = fromId ?? stores.find((w) => w.is_default)?.id ?? stores[0]?.id ?? null;
@@ -288,6 +302,7 @@ function QuotationForm({ q }: { q: Quotation | null }) {
         currency, exchange_rate: currency === "INR" || exchangeRate === "" ? null : exchangeRate,
         lines: lines.filter((l) => l.item_id !== null).map((l) => ({
           item_id: l.item_id!, quantity: l.quantity, rate: l.rate === "" ? null : l.rate, gst_rate: l.gst_rate === "" ? null : l.gst_rate, description: l.description,
+          operations: stepsBody(l.steps),
         })),
       };
       return q ? unwrap(await api.PUT("/api/v1/quotations/{quotation_id}", { params: { path: { quotation_id: q.id } }, body }))
@@ -356,13 +371,17 @@ function QuotationForm({ q }: { q: Quotation | null }) {
             {lines.map((l, index) => {
               const item = activeItems.find((i) => i.id === l.item_id);
               return (
-                <tr key={l.key}>
+                <Fragment key={l.key}>
+                <tr>
                   <td className="table-cell">
                     <select className="field-input" aria-label={`Item, line ${index + 1}`} value={l.item_id ?? ""} onChange={(e) => pickItem(l.key, e.target.value ? Number(e.target.value) : null)}>
                       <option value="">Choose an item</option>
                       {activeItems.map((i) => <option key={i.id} value={i.id}>{i.code} · {i.name}</option>)}
                     </select>
                     <input className="field-input mt-1 text-xs" placeholder="Specification or note (optional)" aria-label={`Description, line ${index + 1}`} value={l.description} maxLength={200} onChange={(e) => setLine(l.key, { description: e.target.value })} />
+                    <button type="button" className="btn-link mt-1 text-xs" aria-expanded={workings.has(l.key)} onClick={() => toggleWorkings(l.key)}>
+                      {workings.has(l.key) ? "Hide cost workings" : `Cost workings${l.steps.length ? ` (${l.steps.length})` : ""}`}
+                    </button>
                   </td>
                   <td className="table-cell">
                     <div className="flex items-center gap-1">
@@ -379,6 +398,15 @@ function QuotationForm({ q }: { q: Quotation | null }) {
                   <td className="table-cell text-right text-sm">{money((Number(l.quantity) || 0) * (Number(l.rate) || 0), currency)}</td>
                   <td className="table-cell">{lines.length > 1 ? <button type="button" className="text-gray-400 hover:text-red-600" aria-label={`Remove line ${index + 1}`} onClick={() => setLines(lines.filter((x) => x.key !== l.key))}>✕</button> : null}</td>
                 </tr>
+                {workings.has(l.key) ? (
+                  <tr>
+                    <td className="table-cell pt-0" colSpan={6}>
+                      <CostWorkingsEditor steps={l.steps} onChange={(steps) => setLine(l.key, { steps })} line={index + 1}
+                        currency={currency} exchangeRate={Number(exchangeRate) || 0} onUseRate={(rate) => setLine(l.key, { rate })} />
+                    </td>
+                  </tr>
+                ) : null}
+                </Fragment>
               );
             })}
           </tbody>

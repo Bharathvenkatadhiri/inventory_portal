@@ -20,7 +20,7 @@ from organizations.app_api import membership_for
 from organizations.naming_api import SentIn, SentOut, record_sent
 
 from . import services
-from .models import GoodsReceipt, PurchaseBill, PurchaseOrder
+from .models import GoodsReceipt, PurchaseAllocation, PurchaseBill, PurchaseBillLine, PurchaseOrder
 
 router = Router(tags=['purchase'])
 Order, Bill = PurchaseOrder, PurchaseBill
@@ -101,17 +101,21 @@ def list_suppliers(request):
 # --- Purchase orders -----------------------------------------------------------------
 
 class OrderLineIn(Schema):
-    item_id: int
+    # Optional: a line can be free text (description + unit) instead of a Part master item.
+    item_id: Optional[int] = None
     quantity: Decimal
+    unit: str = ''
     rate: Optional[Decimal] = None
     gst_rate: Optional[Decimal] = None
     description: str = ''
+    remarks: str = ''
     job_line_id: Optional[int] = None  # For part: a part on the order's job
 
 
 class OrderIn(Schema):
     supplier_id: int
-    ship_to_id: int
+    # Optional: left out, the goods go to the main store.
+    ship_to_id: Optional[int] = None
     order_date: Optional[date] = None
     expected_date: Optional[date] = None
     payment_terms_days: Optional[int] = None
@@ -123,10 +127,11 @@ class OrderIn(Schema):
 
 class OrderLineOut(Schema):
     id: int
-    item_id: int
+    item_id: Optional[int]
     item_code: str
     item_name: str
     description: str
+    remarks: str = ''
     quantity: Decimal
     unit: str
     rate: Decimal
@@ -137,7 +142,7 @@ class OrderLineOut(Schema):
     job_line_id: Optional[int] = None  # For part
     job_line: str = ''
     billed_quantity: Decimal
-    # Received but not billed yet.
+    # What can still be billed: received (or, while goods receipts are hidden, ordered) and not billed yet.
     billable_quantity: Decimal
 
 
@@ -212,19 +217,22 @@ def _summary(order):
 
 def _order_out(order, membership):
     billed = services.billed_quantities(order)
+    billable = services.billable(order)
+    receipts_on = services.receipts_on()
     mine = order.company_id == membership.company_id
     lines = []
     for line in order.lines.select_related('item', 'job_line'):
         billed_quantity = billed.get(line.pk, Decimal('0'))
         lines.append({
-            'id': line.pk, 'item_id': line.item_id, 'item_code': line.item.code, 'item_name': line.item.name,
-            'description': line.description, 'quantity': line.quantity, 'unit': line.unit, 'rate': line.rate,
+            'id': line.pk, 'item_id': line.item_id, 'item_code': line.item.code if line.item_id else '',
+            'item_name': line.item.name if line.item_id else line.description,
+            'description': line.description, 'remarks': line.remarks, 'quantity': line.quantity, 'unit': line.unit, 'rate': line.rate,
             'gst_rate': line.gst_rate, 'taxable_value': line.taxable_value, 'tax_amount': line.tax_amount,
             'received_quantity': line.received_quantity, 'billed_quantity': billed_quantity,
             # For part is the buyer's own costing too.
             'job_line_id': line.job_line_id if mine else None,
             'job_line': (line.job_line.description if line.job_line_id and mine else ''),
-            'billable_quantity': line.received_quantity - billed_quantity,
+            'billable_quantity': billable.get(line.pk, Decimal('0')),
         })
     S = Order.Status
     writable = _writes_allowed(membership)
@@ -255,11 +263,11 @@ def _order_out(order, membership):
             'approve': order.status == S.PENDING_APPROVAL and can('po.approve'),
             'cancel': order.status in (S.PENDING_APPROVAL, S.ISSUED) and not order.receipts.exists()
                       and (can('po.approve') or can('po.create')),
-            'close': order.status == S.PARTIALLY_RECEIVED and (can('po.approve') or can('po.create')),
-            'receive': order.status in (S.ISSUED, S.PARTIALLY_RECEIVED) and can('grn.post')
+            'close': order.status in (S.PARTIALLY_RECEIVED, S.PARTIALLY_BILLED) and (can('po.approve') or can('po.create')),
+            'receive': receipts_on and order.status in (S.ISSUED, S.PARTIALLY_RECEIVED) and can('grn.post')
                        and order.supplier_response != Order.SupplierResponse.DECLINED,
-            'bill': order.status in (S.ISSUED, S.PARTIALLY_RECEIVED, S.RECEIVED, S.CLOSED) and something_to_bill
-                    and can('purchase_bill.create'),
+            'bill': order.status in (S.ISSUED, S.PARTIALLY_RECEIVED, S.RECEIVED, S.CLOSED, S.PARTIALLY_BILLED)
+                    and something_to_bill and can('purchase_bill.create'),
         },
         'submit_needs_approval': services.approvals_on(order.company) and not _can(membership, 'po.approve'),
         'decline_reason': order.decline_reason,
@@ -306,7 +314,7 @@ def list_orders(request, status: str = '', q: str = '', sent_via_id: Optional[in
     if sent_via_id:
         orders = orders.filter(sent_via_id=sent_via_id)
     if status == 'open':
-        orders = orders.filter(status__in=[Order.Status.ISSUED, Order.Status.PARTIALLY_RECEIVED])
+        orders = orders.filter(status__in=[Order.Status.ISSUED, Order.Status.PARTIALLY_RECEIVED, Order.Status.PARTIALLY_BILLED])
     elif status:
         orders = orders.filter(status=status)
     q = q.strip()
@@ -480,14 +488,22 @@ def list_receipts(request):
 # --- Bills ---------------------------------------------------------------------------
 
 class BillLineIn(Schema):
-    order_line_id: int
+    # Set when the line came from the purchase order.
+    order_line_id: Optional[int] = None
+    line_type: str = ''  # direct, overhead or asset; required unless the line comes from the order (then Direct)
+    # Part master item: required for Direct lines.
+    item_id: Optional[int] = None
+    description: str = ''
+    unit: str = ''
     quantity: Decimal
     rate: Optional[Decimal] = None
     gst_rate: Optional[Decimal] = None
 
 
 class BillIn(Schema):
-    order_id: int
+    # Optional: a bill can be entered without a purchase order; it then names its supplier.
+    order_id: Optional[int] = None
+    supplier_id: Optional[int] = None
     supplier_invoice_number: str
     invoice_date: date
     notes: str = ''
@@ -495,14 +511,23 @@ class BillIn(Schema):
 
 
 class BillLineOut(Schema):
-    order_line_id: int
+    id: int
+    position: int
+    order_line_id: Optional[int]
+    line_type: str
+    line_type_label: str
+    item_id: Optional[int]
     item_code: str
     item_name: str
+    description: str
     quantity: Decimal
     unit: str
     rate: Decimal
-    order_rate: Decimal
+    order_rate: Optional[Decimal]
     rate_differs: bool
+    # Direct lines: how much is allocated to sales order parts, and how much is left.
+    allocated_quantity: Decimal
+    unallocated_quantity: Decimal
     gst_rate: Decimal
     taxable_value: Decimal
     tax_amount: Decimal
@@ -520,7 +545,7 @@ class BillOut(TotalsOut):
     number: str
     status: str
     status_label: str
-    order_id: int
+    order_id: Optional[int]
     order_number: str
     supplier: PartyOut
     supplier_invoice_number: str
@@ -555,15 +580,14 @@ def _bill_out(bill, membership):
     S = Bill.Status
     writable = _writes_allowed(membership)
     can = lambda code: writable and _can(membership, code)  # noqa: E731
-    lines = [{
-        'order_line_id': l.order_line_id, 'item_code': l.item.code, 'item_name': l.item.name, 'quantity': l.quantity,
-        'unit': l.order_line.unit, 'rate': l.rate, 'order_rate': l.order_line.rate, 'rate_differs': l.rate != l.order_line.rate,
-        'gst_rate': l.gst_rate, 'taxable_value': l.taxable_value, 'tax_amount': l.tax_amount,
-    } for l in bill.lines.select_related('item', 'order_line')]
+    bill_lines = list(bill.lines.select_related('item', 'order_line'))
+    allocated = services.allocated_quantities(bill_lines)
+    lines = [_bill_line_out(l, allocated.get(l.pk, Decimal('0'))) for l in bill_lines]
     approve_code = 'purchase_bill.approve' if services.approvals_on(bill.company) else 'purchase_bill.create'
     return {
         **_totals(bill), 'id': bill.pk, 'number': bill.number, 'status': bill.status, 'status_label': bill.get_status_display(),
-        'order_id': bill.order_id, 'order_number': bill.order.number, 'supplier': _party(bill.supplier),
+        'order_id': bill.order_id, 'order_number': bill.order.number if bill.order_id else '',
+        'supplier': _party(bill.supplier),
         'supplier_invoice_number': bill.supplier_invoice_number, 'invoice_date': bill.invoice_date, 'due_date': bill.due_date,
         'notes': bill.notes, 'rejection_reason': bill.rejection_reason, 'created_by': _name(bill.created_by),
         'approved_by': _name(bill.approved_by), 'lines': lines,
@@ -576,6 +600,22 @@ def _bill_out(bill, membership):
         'submit_needs_approval': services.approvals_on(bill.company) and not _can(membership, 'purchase_bill.approve'),
         **_balance(bill),
         **_tds(bill),
+    }
+
+
+def _bill_line_out(l, allocated):
+    direct = l.line_type == PurchaseBillLine.LineType.DIRECT
+    return {
+        'id': l.pk, 'position': l.position, 'order_line_id': l.order_line_id, 'line_type': l.line_type,
+        'line_type_label': l.get_line_type_display(), 'item_id': l.item_id,
+        'item_code': l.item.code if l.item_id else '', 'item_name': l.item.name if l.item_id else l.description,
+        'description': l.description, 'quantity': l.quantity,
+        'unit': l.unit or (l.order_line.unit if l.order_line_id else (l.item.unit if l.item_id else '')),
+        'rate': l.rate, 'order_rate': l.order_line.rate if l.order_line_id else None,
+        'rate_differs': bool(l.order_line_id) and l.rate != l.order_line.rate,
+        'allocated_quantity': allocated if direct else Decimal('0'),
+        'unallocated_quantity': (l.quantity - allocated) if direct else Decimal('0'),
+        'gst_rate': l.gst_rate, 'taxable_value': l.taxable_value, 'tax_amount': l.tax_amount,
     }
 
 
@@ -596,11 +636,22 @@ def _bill(membership, bill_id):
 
 
 @router.get('/purchase-bills', response=List[BillOut])
-def list_bills(request, status: str = ''):
+def list_bills(request, status: str = '', order_id: Optional[int] = None, no_order: bool = False,
+               supplier_id: Optional[int] = None, q: str = ''):
     membership = viewer(request)
     bills = Bill.objects.filter(company=membership.company).select_related('supplier', 'order', 'company', 'created_by', 'approved_by')
     if status:
         bills = bills.filter(status=status)
+    if order_id:
+        bills = bills.filter(order_id=order_id)
+    elif no_order:
+        bills = bills.filter(order__isnull=True)
+    if supplier_id:
+        bills = bills.filter(supplier_id=supplier_id)
+    q = q.strip()
+    if q:
+        bills = bills.filter(Q(number__icontains=q) | Q(supplier_invoice_number__icontains=q)
+                             | Q(order__number__icontains=q) | Q(supplier__name__icontains=q))
     return [_bill_out(b, membership) for b in bills[:LIST_LIMIT]]
 
 
@@ -613,7 +664,7 @@ def get_bill(request, bill_id: int):
 @router.post('/purchase-bills', response=BillOut)
 def create_bill(request, payload: BillIn):
     membership = membership_for(request, 'purchase_bill.create', write=True)
-    order = _order(membership, payload.order_id)
+    order = _order(membership, payload.order_id) if payload.order_id else None
     bill = _run(services.save_bill, membership, Bill(), order, payload.dict())
     return _bill_out(_bill(membership, bill.pk), membership)
 
@@ -622,7 +673,8 @@ def create_bill(request, payload: BillIn):
 def update_bill(request, bill_id: int, payload: BillIn):
     membership = membership_for(request, 'purchase_bill.create', write=True)
     bill = _bill(membership, bill_id)
-    bill = _run(services.save_bill, membership, bill, bill.order, payload.dict())
+    order = _order(membership, payload.order_id) if payload.order_id else None
+    bill = _run(services.save_bill, membership, bill, order, payload.dict())
     return _bill_out(_bill(membership, bill.pk), membership)
 
 
@@ -663,3 +715,152 @@ def cancel_bill(request, bill_id: int):
         raise HttpError(403, "Your role can't cancel bills.")
     bill = _run(services.cancel_bill, membership, bill)
     return _bill_out(_bill(membership, bill.pk), membership)
+
+
+# --- Purchase allocation -------------------------------------------------------------
+# Direct material on posted bills, traced to the sales order parts it was bought for.
+
+class AllocationIn(Schema):
+    bill_line_id: int
+    sales_order_id: int
+    sales_order_line_id: int
+    quantity: Decimal
+    allocated_on: Optional[date] = None
+    notes: str = ''
+
+
+class AllocationOut(Schema):
+    id: int
+    bill_id: int
+    bill_number: str
+    supplier_invoice_number: str
+    bill_date: date
+    supplier: PartyOut
+    bill_line_id: int
+    item_id: int
+    item_code: str
+    item_name: str
+    unit: str
+    rate: Decimal
+    sales_order_id: int
+    sales_order_number: str
+    customer_po_number: str
+    customer: str
+    sales_order_line_id: int
+    part_code: str
+    part_name: str
+    quantity: Decimal
+    value: Decimal
+    allocated_on: date
+    notes: str
+    created_by: str
+
+
+class AllocatableLineOut(Schema):
+    """A Direct bill line with quantity still to allocate."""
+    id: int
+    bill_id: int
+    bill_number: str
+    supplier_invoice_number: str
+    bill_date: date
+    supplier: PartyOut
+    item_id: int
+    item_code: str
+    item_name: str
+    unit: str
+    rate: Decimal
+    quantity: Decimal
+    allocated_quantity: Decimal
+    unallocated_quantity: Decimal
+
+
+def _allocation_out(a):
+    line, bill, order, part = a.bill_line, a.bill_line.bill, a.sales_order, a.sales_order_line
+    return {
+        'id': a.pk, 'bill_id': bill.pk, 'bill_number': bill.number, 'supplier_invoice_number': bill.supplier_invoice_number,
+        'bill_date': bill.invoice_date, 'supplier': _party(bill.supplier), 'bill_line_id': line.pk,
+        'item_id': line.item_id, 'item_code': line.item.code, 'item_name': line.item.name, 'unit': line.unit or line.item.unit,
+        'rate': line.rate, 'sales_order_id': order.pk, 'sales_order_number': order.number,
+        'customer_po_number': order.customer_po_number or '',
+        'customer': order.customer.name or order.customer.legal_name, 'sales_order_line_id': part.pk,
+        'part_code': part.item.code if part.item_id else '', 'part_name': part.item.name if part.item_id else part.description,
+        'quantity': a.quantity, 'value': a.value, 'allocated_on': a.allocated_on, 'notes': a.notes,
+        'created_by': _name(a.created_by),
+    }
+
+
+def _allocations(membership):
+    return (PurchaseAllocation.objects.filter(company=membership.company)
+            .select_related('bill_line__bill__supplier', 'bill_line__item', 'sales_order__customer',
+                            'sales_order_line__item', 'created_by'))
+
+
+@router.get('/purchase-allocations', response=List[AllocationOut])
+def list_allocations(request, supplier_id: Optional[int] = None, bill_id: Optional[int] = None,
+                     sales_order_id: Optional[int] = None, sales_order_line_id: Optional[int] = None,
+                     date_from: Optional[date] = None, date_to: Optional[date] = None):
+    membership = viewer(request)
+    rows = _allocations(membership)
+    if supplier_id:
+        rows = rows.filter(bill_line__bill__supplier_id=supplier_id)
+    if bill_id:
+        rows = rows.filter(bill_line__bill_id=bill_id)
+    if sales_order_id:
+        rows = rows.filter(sales_order_id=sales_order_id)
+    if sales_order_line_id:
+        rows = rows.filter(sales_order_line_id=sales_order_line_id)
+    if date_from:
+        rows = rows.filter(allocated_on__gte=date_from)
+    if date_to:
+        rows = rows.filter(allocated_on__lte=date_to)
+    return [_allocation_out(a) for a in rows[:LIST_LIMIT]]
+
+
+@router.get('/purchase-allocations/lines', response=List[AllocatableLineOut])
+def allocatable_lines(request, include_line_id: Optional[int] = None):
+    """Direct lines on posted bills with quantity left to allocate (and, when
+    editing, the allocation's own line even if it's fully allocated)."""
+    membership = viewer(request)
+    lines = services.allocatable_lines(membership.company)
+    if include_line_id and not any(l.pk == include_line_id for l in lines):
+        extra = (PurchaseBillLine.objects.filter(pk=include_line_id, bill__company=membership.company)
+                 .select_related('bill__supplier', 'item').first())
+        if extra is not None and extra.item_id:
+            extra.allocated = services.allocated_quantities([extra]).get(extra.pk, Decimal('0'))
+            extra.unallocated = extra.quantity - extra.allocated
+            lines.append(extra)
+    return [{
+        'id': l.pk, 'bill_id': l.bill_id, 'bill_number': l.bill.number, 'supplier_invoice_number': l.bill.supplier_invoice_number,
+        'bill_date': l.bill.invoice_date, 'supplier': _party(l.bill.supplier), 'item_id': l.item_id,
+        'item_code': l.item.code, 'item_name': l.item.name, 'unit': l.unit or l.item.unit, 'rate': l.rate,
+        'quantity': l.quantity, 'allocated_quantity': l.allocated, 'unallocated_quantity': l.unallocated,
+    } for l in lines]
+
+
+@router.get('/purchase-allocations/{allocation_id}', response=AllocationOut)
+def get_allocation(request, allocation_id: int):
+    membership = viewer(request)
+    return _allocation_out(get_object_or_404(_allocations(membership), pk=allocation_id))
+
+
+@router.post('/purchase-allocations', response=AllocationOut)
+def create_allocation(request, payload: AllocationIn):
+    membership = membership_for(request, 'purchase_bill.create', write=True)
+    allocation = _run(services.save_allocation, membership, PurchaseAllocation(), payload.dict())
+    return _allocation_out(_allocations(membership).get(pk=allocation.pk))
+
+
+@router.put('/purchase-allocations/{allocation_id}', response=AllocationOut)
+def update_allocation(request, allocation_id: int, payload: AllocationIn):
+    membership = membership_for(request, 'purchase_bill.create', write=True)
+    allocation = get_object_or_404(PurchaseAllocation, pk=allocation_id, company=membership.company)
+    allocation = _run(services.save_allocation, membership, allocation, payload.dict())
+    return _allocation_out(_allocations(membership).get(pk=allocation.pk))
+
+
+@router.delete('/purchase-allocations/{allocation_id}', response={204: None})
+def delete_allocation(request, allocation_id: int):
+    membership = membership_for(request, 'purchase_bill.create', write=True)
+    allocation = get_object_or_404(PurchaseAllocation, pk=allocation_id, company=membership.company)
+    _run(services.delete_allocation, membership, allocation)
+    return 204, None

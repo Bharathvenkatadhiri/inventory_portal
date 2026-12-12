@@ -6,32 +6,43 @@ import { Badge, Card, Empty, ErrorText, Field, Loading, Modal, PageHeader } from
 import { quantity, rupees } from "../../lib/format";
 import { useCan, useWritable } from "../../lib/session";
 import { optionalNumber, useInventoryOptions, useItems } from "./InventoryLayout";
+import { PartDetailsModal } from "./PartDetails";
 
 type Item = Schemas["ItemOut"];
 
-export function ItemsPage() {
+/** Part master (main menu): the same list as Inventory → Items, under its business name. */
+export function PartMasterPage() {
+  return <ItemsPage partMaster />;
+}
+
+export function ItemsPage({ partMaster = false }: { partMaster?: boolean } = {}) {
   const can = useCan();
   const writable = useWritable();
   const manage = can("items.manage") && writable;
   const [q, setQ] = useState("");
   const [kind, setKind] = useState("");
-  const items = useItems({ q, kind });
+  const [category, setCategory] = useState("");
+  const items = useItems({ q, kind, category });
   const options = useInventoryOptions();
   const [editing, setEditing] = useState<Item | "new" | null>(null);
+  const [part, setPart] = useState<Item | null>(null);
+  const categories = options.data?.categories ?? [];
   const seeStock = can("stock.view");
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Items"
-        description="Raw materials, bought-out parts, finished goods and services: everything you buy, make, stock or sell. Purchase and sales documents pick from this list."
-        actions={manage ? <button type="button" className="btn-primary" onClick={() => setEditing("new")}>Add an item</button> : null}
+        title={partMaster ? "Part master" : "Items"}
+        description={partMaster
+          ? "The parts you sell and the materials you buy. Sales order lines pick their part here, and Direct lines on suppliers' bills their material."
+          : "Raw materials, bought-out parts, finished goods and services: everything you buy, make, stock or sell. Purchase and sales documents pick from this list."}
+        actions={manage ? <button type="button" className="btn-primary" onClick={() => setEditing("new")}>{partMaster ? "Add a part" : "Add an item"}</button> : null}
       />
       <div className="flex flex-wrap gap-3">
         <input
           type="search"
           className="field-input max-w-xs"
-          placeholder="Search code, name or HSN"
+          placeholder="Search code, name, HSN or drawing"
           aria-label="Search items"
           value={q}
           onChange={(e) => setQ(e.target.value)}
@@ -40,6 +51,12 @@ export function ItemsPage() {
           <option value="">All types</option>
           {(options.data?.kinds ?? []).map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
         </select>
+        {categories.length ? (
+          <select className="field-input max-w-[200px]" aria-label="Category" value={category} onChange={(e) => setCategory(e.target.value)}>
+            <option value="">All categories</option>
+            {categories.map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+        ) : null}
       </div>
       <Card className="overflow-x-auto p-0">
         {items.isLoading ? (
@@ -48,8 +65,8 @@ export function ItemsPage() {
           <div className="p-5"><ErrorText error={items.error} /></div>
         ) : (items.data ?? []).length === 0 ? (
           <div className="p-5">
-            <Empty title={q || kind ? "No items match" : "No items yet"}>
-              {!q && !kind && manage ? "Add the materials and parts you buy first; purchase orders will pick from them." : null}
+            <Empty title={q || kind || category ? "No items match" : "No items yet"}>
+              {!q && !kind && !category && manage ? "Add the materials and parts you buy first; purchase orders will pick from them." : null}
             </Empty>
           </div>
         ) : (
@@ -69,9 +86,9 @@ export function ItemsPage() {
                 <tr key={item.id} className={item.is_active ? "" : "opacity-60"}>
                   <td className="table-cell">
                     <p className="font-semibold text-navy-900">{item.name}</p>
-                    <p className="text-xs text-gray-500">{item.code} · {item.unit}{item.is_active ? "" : " · inactive"}</p>
+                    <p className="text-xs text-gray-500">{item.code} · {item.unit}{item.drawing ? ` · ${item.drawing}` : ""}{item.is_active ? "" : " · inactive"}</p>
                   </td>
-                  <td className="table-cell text-sm">{item.kind_label}</td>
+                  <td className="table-cell text-sm">{item.kind_label}{item.category ? <p className="text-xs text-gray-500">{item.category}</p> : null}</td>
                   <td className="table-cell text-sm">{item.hsn_code || "—"} · {Number(item.gst_rate)}%</td>
                   <td className="table-cell text-right text-sm">{rupees(item.purchase_price)} / {rupees(item.sale_price)}</td>
                   {seeStock ? (
@@ -80,7 +97,10 @@ export function ItemsPage() {
                       {item.below_reorder ? <div className="mt-1"><Badge tone="amber">Reorder</Badge></div> : null}
                     </td>
                   ) : null}
-                  <td className="table-cell text-right">
+                  <td className="table-cell whitespace-nowrap text-right">
+                    {item.kind !== "service" && item.kind !== "asset" ? (
+                      <button type="button" className="btn-link mr-3" onClick={() => setPart(item)}>Part details</button>
+                    ) : null}
                     {manage ? <button type="button" className="btn-link" onClick={() => setEditing(item)}>Edit</button> : null}
                   </td>
                 </tr>
@@ -90,6 +110,7 @@ export function ItemsPage() {
         )}
       </Card>
       {editing ? <ItemForm item={editing === "new" ? null : editing} onClose={() => setEditing(null)} /> : null}
+      {part ? <PartDetailsModal item={part} onClose={() => setPart(null)} /> : null}
     </div>
   );
 }
@@ -102,6 +123,7 @@ function ItemForm({ item, onClose }: { item: Item | null; onClose: () => void })
     name: item?.name ?? "",
     kind: item?.kind ?? "raw_material",
     unit: item?.unit ?? "NOS",
+    category: item?.category ?? "",
     hsn_code: item?.hsn_code ?? "",
     gst_rate: item ? String(Number(item.gst_rate)) : "18",
     purchase_price: item?.purchase_price != null ? String(item.purchase_price) : "",
@@ -180,6 +202,14 @@ function ItemForm({ item, onClose }: { item: Item | null; onClose: () => void })
             <select id={id} className="field-input" value={form.unit} onChange={set("unit")}>
               {(options.data?.units ?? []).map((u) => <option key={u.value} value={u.value}>{u.label}</option>)}
             </select>
+          )}
+        </Field>
+        <Field label="Category" hint="Your own grouping, e.g. Shafts.">
+          {(id) => (
+            <>
+              <input id={id} className="field-input" list="item-categories" value={form.category} onChange={set("category")} maxLength={80} />
+              <datalist id="item-categories">{(options.data?.categories ?? []).map((c) => <option key={c} value={c} />)}</datalist>
+            </>
           )}
         </Field>
         <Field label={isService ? "SAC code" : "HSN code"} hint={isService ? "6 digits starting with 99." : "4, 6 or 8 digits."}>

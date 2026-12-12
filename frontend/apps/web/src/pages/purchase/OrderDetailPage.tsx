@@ -23,6 +23,8 @@ export function OrderDetailPage() {
   const { orderId } = useParams({ strict: false }) as { orderId: string };
   const order = useOrder(orderId);
   const hidden = useHidden();
+  // Goods receipts can be hidden (purchase.receipts): bills then follow what's ordered.
+  const receiptsOn = !hidden.option("purchase.receipts");
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [modal, setModal] = useState<"receive" | "bill" | "reject" | null>(null);
@@ -79,7 +81,7 @@ export function OrderDetailPage() {
             {a.approve ? <button type="button" className="btn-secondary" onClick={() => setModal("reject")}>Send back</button> : null}
             {a.approve ? <button type="button" className="btn-primary" disabled={act.isPending} onClick={() => act.mutate("approve")}>Approve and issue</button> : null}
             {a.receive ? <button type="button" className="btn-primary" onClick={() => setModal("receive")}>Receive goods</button> : null}
-            {a.bill ? <button type="button" className="btn-secondary" onClick={() => setModal("bill")}>Enter bill</button> : null}
+            {a.bill ? <Link to="/purchase/bills/new" search={{ order: o.id }} className="btn-secondary">Enter bill</Link> : null}
             {a.close ? <button type="button" className="btn-secondary" onClick={confirmThen("Close this order? Nothing more will be received against it.", "close")}>Close</button> : null}
             {a.cancel ? <button type="button" className="btn-danger" onClick={confirmThen("Cancel this order?", "cancel")}>Cancel order</button> : null}
           </div>
@@ -119,7 +121,7 @@ export function OrderDetailPage() {
             <tr>
               <th scope="col" className="table-head">Item</th>
               <th scope="col" className="table-head text-right">Ordered</th>
-              <th scope="col" className="table-head text-right">Received</th>
+              {receiptsOn ? <th scope="col" className="table-head text-right">Received</th> : null}
               <th scope="col" className="table-head text-right">Billed</th>
               <th scope="col" className="table-head text-right">Rate</th>
               <th scope="col" className="table-head text-right">GST</th>
@@ -129,9 +131,14 @@ export function OrderDetailPage() {
           <tbody className="divide-y divide-gray-100">
             {o.lines.map((l) => (
               <tr key={l.id}>
-                <td className="table-cell"><p className="font-semibold text-navy-900">{l.item_name}</p><p className="text-xs text-gray-500">{l.item_code}{l.description ? ` · ${l.description}` : ""}</p>{l.job_line ? <p className="text-xs text-accent-700">For part: {l.job_line}</p> : null}</td>
+                <td className="table-cell">
+                  <p className="font-semibold text-navy-900">{l.item_name}</p>
+                  {l.item_code ? <p className="text-xs text-gray-500">{l.item_code}{l.description && l.description !== l.item_name ? ` · ${l.description}` : ""}</p> : null}
+                  {l.remarks ? <p className="text-xs text-gray-500">{l.remarks}</p> : null}
+                  {l.job_line ? <p className="text-xs text-accent-700">For part: {l.job_line}</p> : null}
+                </td>
                 <td className="table-cell text-right text-sm">{quantity(l.quantity, l.unit)}</td>
-                <td className="table-cell text-right text-sm">{quantity(l.received_quantity)}</td>
+                {receiptsOn ? <td className="table-cell text-right text-sm">{quantity(l.received_quantity)}</td> : null}
                 <td className="table-cell text-right text-sm">{quantity(l.billed_quantity)}</td>
                 <td className="table-cell text-right text-sm">{rupees(l.rate)}</td>
                 <td className="table-cell text-right text-sm">{Number(l.gst_rate)}%</td>
@@ -144,7 +151,7 @@ export function OrderDetailPage() {
       </Card>
 
       <div className="grid gap-6 md:grid-cols-2">
-        <DocList title="Goods receipts" empty="Nothing received yet." docs={o.receipts} />
+        {receiptsOn ? <DocList title="Goods receipts" empty="Nothing received yet." docs={o.receipts} /> : null}
         <DocList title="Bills" empty="No bills entered yet." docs={o.bills} link />
       </div>
       {o.supplier_response === "accepted" ? (
@@ -217,7 +224,7 @@ function ReceiveModal({ order, onClose, onDone }: { order: Order; onClose: () =>
         warehouse_id: warehouseId, received_date: received, supplier_challan: challan, vehicle_number: vehicle, notes: "",
         lines: open.map((x) => ({
           order_line_id: x.line.id, quantity: quantities[x.line.id] || "0",
-          batches: batchesIn(tracking(x.line.item_id), lineBatches.rows(x.line.id), lineBatches.serials(x.line.id)),
+          batches: batchesIn(tracking(x.line.item_id ?? 0), lineBatches.rows(x.line.id), lineBatches.serials(x.line.id)),
         })),
       },
     })),
@@ -252,7 +259,7 @@ function ReceiveModal({ order, onClose, onDone }: { order: Order; onClose: () =>
               <td className="table-cell text-sm">
                 {x.line.item_name}
                 {Number(quantities[x.line.id] || 0) > 0 ? (
-                  <BatchesIn label={x.line.item_name} tracking={tracking(x.line.item_id)} heat
+                  <BatchesIn label={x.line.item_name} tracking={tracking(x.line.item_id ?? 0)} heat
                     rows={lineBatches.rows(x.line.id)} onRows={(r) => lineBatches.setRows(x.line.id, r)}
                     serials={lineBatches.serials(x.line.id)} onSerials={(t) => lineBatches.setSerials(x.line.id, t)} />
                 ) : null}
@@ -281,7 +288,9 @@ function BillModal({ order, onClose, onDone }: { order: Order; onClose: () => vo
       const bill = unwrap(await api.POST("/api/v1/purchase-bills", {
         body: {
           order_id: order.id, supplier_invoice_number: invoice, invoice_date: invoiceDate, notes: "",
-          lines: billable.map((l) => ({ order_line_id: l.id, quantity: rows[l.id].quantity || "0", rate: rows[l.id].rate || null, gst_rate: null })),
+          lines: billable.map((l) => ({
+            order_line_id: l.id, line_type: "direct", description: "", unit: "", quantity: rows[l.id].quantity || "0", rate: rows[l.id].rate || null, gst_rate: null,
+          })),
         },
       }));
       return submit ? unwrap(await api.POST("/api/v1/purchase-bills/{bill_id}/submit", { params: { path: { bill_id: bill.id } } })) : bill;

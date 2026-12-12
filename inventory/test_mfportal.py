@@ -1,5 +1,6 @@
 """Importing mfportal masters from an SQLite database."""
 import io
+from decimal import Decimal
 import sqlite3
 import tempfile
 from pathlib import Path
@@ -54,6 +55,10 @@ class MfportalImportTests(TestCase):
         gear = Item.objects.get(company=self.company, code='GS-120')
         self.assertEqual((gear.name, gear.kind, gear.unit), ('Gear shaft', 'finished_good', 'NOS'))
         self.assertIn('EN8 round · 40 mm dia × 120 mm long · 1.18 kg · density 7.85 g/cc', gear.description)
+        spec = gear.part_spec  # and as part details
+        self.assertEqual((spec.raw_material, spec.shape, spec.diameter_mm, spec.length_mm, spec.finish_weight_kg),
+                         ('EN8', 'Round', Decimal('40'), Decimal('120'), Decimal('1.18')))
+        self.assertEqual(spec.estimated_raw_kg(), Decimal('1.1838'))
         self.assertTrue(Item.objects.filter(company=self.company, code='PM-0002').exists())
         [rel] = BusinessRelationship.objects.filter(buyer=self.company)
         self.assertEqual((rel.supplier.gstin, rel.status), ('27AADCK5678M1Z3', 'active'))

@@ -23,6 +23,7 @@ class FinanceTestCase(SalesTestCase):
     def setUp(self):
         super().setUp()
         self.po, order = self.accepted()
+        self.so = order
         self.ok(self.send(order, ['600', '250']))
         invoice = self.ok(self.invoice(order, ['600', '250']))
         self.inv = self.ok(self.api('post', f"/sales-invoices/{invoice['id']}/post"))
@@ -67,13 +68,16 @@ class ReceiptTests(FinanceTestCase):
         self.assertIn("future", self.refused(self.pay('received', self.company, 100, payment_date=tomorrow)))
 
     def test_unallocated_money_is_an_advance(self):
-        self.ok(self.pay('received', self.company, 5000))
+        self.assertIn("sales order", self.refused(self.pay('received', self.company, 5000)))
+        receipt = self.ok(self.pay('received', self.company, 5000, sales_order_id=self.so['id']))
+        self.assertEqual(receipt['sales_order_number'], self.so['number'])
         party = self.receivables()['parties'][0]
         self.assertEqual((Decimal(party['advance']), Decimal(party['outstanding'])), (Decimal('5000'), self.total))
 
     def test_cash_receipts_of_two_lakh_or_more_are_refused(self):
-        self.assertIn("269ST", self.refused(self.pay('received', self.company, 200000, mode='cash')))
-        self.ok(self.pay('received', self.company, 199999, mode='cash'))
+        so = {'sales_order_id': self.so['id']}
+        self.assertIn("269ST", self.refused(self.pay('received', self.company, 200000, mode='cash', **so)))
+        self.ok(self.pay('received', self.company, 199999, mode='cash', **so))
 
     def test_only_this_partys_documents_and_known_parties(self):
         stranger, _ = make_organization("Vega", INTERSTATE_GSTIN, "admin@vega.example")
@@ -163,7 +167,7 @@ class ApprovalTests(FinanceTestCase):
 
 class AccessTests(FinanceTestCase):
     def test_roles_without_accounts_and_other_companies(self):
-        receipt = self.ok(self.pay('received', self.company, 100))
+        receipt = self.ok(self.pay('received', self.company, 100, sales_order_id=self.so['id']))
         sales = add_member(self.supplier, "sales@kaveri.example", "sales_executive").user
         self.as_supplier(sales)
         self.refused(self.api('get', '/payments'), 403)

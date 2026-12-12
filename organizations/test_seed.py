@@ -8,10 +8,13 @@ from accounts.models import Company
 from billing.models import OrganizationSubscription as Sub
 from core.models import User
 from organizations.management.commands import seed_erp_demo as seed
+from organizations import hidden_options
 from organizations.models import BusinessRelationship, Membership
 
 
-@override_settings(DEBUG=True, MEDIA_ROOT=tempfile.mkdtemp(prefix='seed-tests-'))
+# The demo is seeded as it runs: with the focused menu's options hidden.
+@override_settings(DEBUG=True, MEDIA_ROOT=tempfile.mkdtemp(prefix='seed-tests-'),
+                   HIDDEN_OPTIONS=list(hidden_options.DEFAULT_HIDDEN))
 class SeedERPDemoTests(TestCase):
     def run_seed(self, *args):
         out = StringIO()
@@ -38,13 +41,13 @@ class SeedERPDemoTests(TestCase):
         self.assertTrue(StockEntry.objects.filter(company=sri, item__code='BO-BOLT-M10').count() == 2)
         from purchase.models import PurchaseBill, PurchaseOrder
         self.assertEqual(sorted(PurchaseOrder.objects.filter(company=sri).values_list('status', flat=True)),
-                         ['draft', 'partially_received', 'pending_approval'])
+                         ['draft', 'issued', 'partially_received', 'pending_approval'])
         self.assertTrue(PurchaseBill.objects.filter(company=sri, status='posted').exists())
         self.assertTrue(PurchaseOrder.objects.filter(supplier=sri, status='issued').exists())  # Tejas' order
         self.assertTrue(StockEntry.objects.filter(company=sri, kind='receipt').exists())
         from sales.models import SalesInvoice, SalesOrder
         kaveri = Company.objects.get(gstin=seed.ORGANIZATIONS['kaveri'][0])
-        castings = PurchaseOrder.objects.get(company=sri, supplier=kaveri)
+        castings = PurchaseOrder.objects.get(company=sri, supplier=kaveri, supplier_reference='KC/Q/2627/088')
         self.assertEqual(castings.supplier_response, 'accepted')
         self.assertEqual(SalesOrder.objects.get(purchase_order=castings).status, 'partially_dispatched')
         invoice = SalesInvoice.objects.get(company=kaveri, status='posted')
@@ -64,9 +67,10 @@ class SeedERPDemoTests(TestCase):
         run = ProductionEntry.objects.get(company=sri, work_order=None)
         self.assertEqual((run.created_by.email, run.quantity_produced), (seed.demo_email('murugan'), 40))
         self.assertTrue(StockEntry.objects.filter(company=sri, kind='production_receipt').exists())
+        from finance.models import Payment
         from finance.services import balance
         self.assertEqual(balance(invoice)['payment_status'], 'partly_paid')
-        self.assertEqual(balance(PurchaseBill.objects.get(company=sri, supplier=kaveri))['payment_status'], 'partly_paid')
+        self.assertEqual(balance(PurchaseBill.objects.get(company=sri, supplier=kaveri, order__isnull=False))['payment_status'], 'partly_paid')
         # Job costing: a job from the Tejas order made on a work order, one from mfportal, and Kaveri's.
         from jobs.models import Job
         from jobs.services import sheet
@@ -74,7 +78,8 @@ class SeedERPDemoTests(TestCase):
         imported = jobs['mfportal purchase order 31']
         self.assertEqual((imported.status, imported.customer.gstin, imported.costs.count()), ('completed', seed.ORGANIZATIONS['tejas'][0], 3))
         self.assertEqual(sheet(imported)['margin'], 144000 - 125520)
-        running = Job.objects.get(company=sri, sales_order__isnull=False)
+        # The order-to-payment demo's two sales orders open jobs of their own; this is the one in production.
+        running = Job.objects.exclude(sales_order__customer_po_number__startswith='TEJ/PO/').get(company=sri, sales_order__isnull=False)
         figures = sheet(running)
         self.assertEqual([wo.job_id for wo, _a, _counted in figures['work_orders']], [running.pk])
         self.assertGreater(figures['costs']['production'], 0)
@@ -100,6 +105,16 @@ class SeedERPDemoTests(TestCase):
         vega_thread = Thread.objects.get(rfq=rfq, supplier=vega.supplier)
         self.assertEqual(vega_thread.messages.order_by('id').first().company, vega.supplier)
         self.assertIn("Marketplace supplier, Free plan", output)
+
+        # Order to payment (v2): Kaveri's bill without a PO, its Aluminium allocated to two sales orders' parts.
+        from purchase.models import PurchaseAllocation
+        material = PurchaseBill.objects.get(company=sri, supplier_invoice_number='KC/2627/1442')
+        self.assertIsNone(material.order_id)
+        self.assertEqual(sorted(material.lines.values_list('line_type', flat=True)), ['direct', 'direct', 'overhead'])
+        self.assertEqual(sorted((a.sales_order_line.item.code, int(a.quantity)) for a in PurchaseAllocation.objects.filter(company=sri)),
+                         [('FG-PART-A', 60), ('FG-PART-B', 40), ('FG-PART-C', 100)])
+        self.assertEqual(balance(material)['payment_status'], 'partly_paid')
+        self.assertTrue(Payment.objects.filter(company=sri, direction='received', sales_order__customer_po_number='TEJ/PO/2627/0411').exists())
         self.assertIn("Sample GSTINs still free", output)
         self.assertIn("27AAGCN2468V1ZG", output)
         self.assertNotIn("33AABCS1234K1Z7  ", output.split("still free")[1])

@@ -54,6 +54,8 @@ class OpenDocumentOut(Schema):
     id: int
     number: str            # the number on the document: ours for invoices, the supplier's for bills
     our_number: str
+    # The sales order (invoices) or purchase order (bills) it's on; bills without one have none.
+    order_id: Optional[int]
     order_number: str
     party: PartyOut
     date: date
@@ -102,7 +104,8 @@ class OutstandingOut(Schema):
 
 def _doc_out(r):
     return {
-        'id': r['document'].pk, 'number': r['number'], 'our_number': r['our_number'], 'order_number': r['document'].order.number,
+        'id': r['document'].pk, 'number': r['number'], 'our_number': r['our_number'], 'order_id': r['document'].order_id,
+        'order_number': r['document'].order.number if r['document'].order_id else '',
         'party': _party(r['party']), 'date': r['date'], 'due_date': r['due_date'], 'total': r['total'], 'paid': r['paid'],
         'pending': r['pending'], 'outstanding': r['outstanding'], 'available': r['available'], 'status': r['status'],
         'status_label': r['status_label'], 'bucket': r['bucket'],
@@ -111,12 +114,15 @@ def _doc_out(r):
 
 
 @router.get('/accounts/outstanding', response=OutstandingOut)
-def outstanding(request, direction: str, party_id: Optional[int] = None):
+def outstanding(request, direction: str, party_id: Optional[int] = None, order_id: Optional[int] = None,
+                no_order: bool = False):
     """Receivables (direction=received: customers owe us) or payables
-    (direction=made: we owe suppliers), with ageing by days overdue."""
+    (direction=made: we owe suppliers), with ageing by days overdue.
+    order_id: one sales order's invoices (received) or purchase order's bills
+    (made); no_order: bills entered without a purchase order."""
     membership = viewer(request)
     direction = _direction(direction)
-    rows = services.open_documents(membership.company, direction, party_id)
+    rows = services.open_documents(membership.company, direction, party_id, order_id=order_id, no_order=no_order)
     per_party, totals = services.ageing_summary(rows)
     advances = services.advances(membership.company, direction)
     return {
@@ -179,6 +185,10 @@ class PartyPaymentIn(Schema):
     reference: str = ''
     bank_account_id: Optional[int] = None
     notes: str = ''
+    # Money received is for a sales order (required unless every settled invoice is on one);
+    # money paid can name a purchase order.
+    sales_order_id: Optional[int] = None
+    purchase_order_id: Optional[int] = None
     allocations: List[PaymentAllocationIn] = []
 
 
@@ -199,6 +209,10 @@ class PartyPaymentOut(Schema):
     direction: str
     direction_label: str
     party: PartyOut
+    sales_order_id: Optional[int]
+    sales_order_number: str
+    purchase_order_id: Optional[int]
+    purchase_order_number: str
     status: str
     status_label: str
     payment_date: date
@@ -227,7 +241,11 @@ def _payment_out(p, membership):
                             'number': doc.number if a.sales_invoice_id else doc.supplier_invoice_number})
     return {
         'id': p.pk, 'number': p.number, 'direction': p.direction, 'direction_label': p.get_direction_display(),
-        'party': _party(p.party), 'status': p.status, 'status_label': p.get_status_display(), 'payment_date': p.payment_date,
+        'party': _party(p.party),
+        'sales_order_id': p.sales_order_id, 'sales_order_number': p.sales_order.number if p.sales_order_id else '',
+        'purchase_order_id': p.purchase_order_id,
+        'purchase_order_number': p.purchase_order.number if p.purchase_order_id else '',
+        'status': p.status, 'status_label': p.get_status_display(), 'payment_date': p.payment_date,
         'amount': p.amount, 'unallocated': p.amount - sum((a['amount'] for a in allocations), Decimal('0')),
         'mode': p.mode, 'mode_label': p.get_mode_display(), 'reference': p.reference,
         'bank_account': f"{p.bank_account.bank_name} ····{p.bank_account.account_number[-4:]}" if p.bank_account else '',
@@ -242,14 +260,21 @@ def _payment_out(p, membership):
 
 
 def _payment(membership, payment_id):
-    return get_object_or_404(Payment.objects.select_related('party', 'bank_account', 'created_by', 'approved_by'),
+    return get_object_or_404(Payment.objects.select_related('party', 'bank_account', 'created_by', 'approved_by',
+                                                            'sales_order', 'purchase_order'),
                              pk=payment_id, company=membership.company)
 
 
 @router.get('/payments', response=List[PartyPaymentOut])
-def list_payments(request, direction: str = '', status: str = ''):
+def list_payments(request, direction: str = '', status: str = '', sales_order_id: Optional[int] = None,
+                  purchase_order_id: Optional[int] = None):
     membership = viewer(request)
-    payments = Payment.objects.filter(company=membership.company).select_related('party', 'bank_account', 'created_by', 'approved_by')
+    payments = Payment.objects.filter(company=membership.company).select_related(
+        'party', 'bank_account', 'created_by', 'approved_by', 'sales_order', 'purchase_order')
+    if sales_order_id:
+        payments = payments.filter(sales_order_id=sales_order_id)
+    if purchase_order_id:
+        payments = payments.filter(purchase_order_id=purchase_order_id)
     if direction:
         payments = payments.filter(direction=_direction(direction))
     if status:

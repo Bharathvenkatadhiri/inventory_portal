@@ -71,7 +71,7 @@ def reply_permission(company):
 def suggested_items(company, purchase_order):
     """{PO line id: our item id} from what we matched the customer's item to last time."""
     suggestions = {}
-    for line in purchase_order.lines.all():
+    for line in purchase_order.lines.filter(item__isnull=False):
         previous = (SalesOrderLine.objects.filter(order__company=company, order__customer=purchase_order.company,
                                                   customer_item_id=line.item_id, item__is_active=True)
                     .order_by('-id').values_list('item_id', flat=True).first())
@@ -128,15 +128,16 @@ def accept(membership, purchase_order, data):
     lines = []
     for position, po_line in enumerate(po.lines.select_related('item'), start=1):
         item = items.get(mapping.get(po_line.pk))
+        theirs = po_line.item.name if po_line.item_id else po_line.description  # free-text PO lines have no item
         if item is None:
-            raise SalesError(f"Choose your own item for {po_line.item.name}.")
+            raise SalesError(f"Choose your own item for {theirs}.")
         if not item.is_active:
             raise SalesError(f"{item.name} is inactive.")
         if item.unit != po_line.unit:
-            raise SalesError(f"{item.name} is kept in {item.unit}, but the customer ordered {po_line.item.name} in {po_line.unit}.")
+            raise SalesError(f"{item.name} is kept in {item.unit}, but the customer ordered {theirs} in {po_line.unit}.")
         lines.append(SalesOrderLine(
             position=position, item=item, customer_item=po_line.item, purchase_order_line=po_line,
-            description=po_line.description or po_line.item.name, quantity=po_line.quantity, unit=po_line.unit,
+            description=po_line.description or theirs, quantity=po_line.quantity, unit=po_line.unit,
             rate=po_line.rate, gst_rate=item.gst_rate,
         ))
     apply_totals(order, lines)
@@ -225,9 +226,13 @@ def save_order(membership, order, data):
     if customer is None or customer.pk == company.pk:
         raise SalesError("Choose a customer.")
     _check(membership, 'so.create', counterparty=customer)
-    warehouse = inventory.store(company, data.get('dispatch_from_id'))
-    if warehouse is None:
-        raise SalesError("Choose the warehouse you'll dispatch from.")
+    if data.get('dispatch_from_id'):
+        warehouse = inventory.store(company, data.get('dispatch_from_id'))
+        if warehouse is None:
+            raise SalesError("Choose the warehouse you'll dispatch from.")
+    else:  # Inventory is optional: dispatch from the main store
+        from purchase.services import default_store
+        warehouse = default_store(company)
     order_date = data.get('order_date') or timezone.localdate()
     if data.get('delivery_date') and data['delivery_date'] < order_date:
         raise SalesError("The delivery date can't be before the order date.")
@@ -587,10 +592,18 @@ def invoiced_quantities(order, exclude_invoice=None):
     return {r['order_line_id']: r['quantity'] for r in lines.values('order_line_id').annotate(quantity=Sum('quantity'))}
 
 
+def dispatches_on():
+    """Dispatches are in use (hidden option 'sales.dispatches' not hidden): invoices follow what's dispatched."""
+    from organizations.hidden_options import is_hidden
+    return not is_hidden('sales.dispatches')
+
+
 def invoiceable(order, exclude_invoice=None):
-    """{order line id: dispatched but not invoiced yet}."""
+    """{order line id: what can still be invoiced}: dispatched and not invoiced
+    while dispatches are in use; ordered and not invoiced while they're hidden."""
     invoiced = invoiced_quantities(order, exclude_invoice)
-    return {line.pk: line.dispatched_quantity - invoiced.get(line.pk, Decimal('0')) for line in order.lines.all()}
+    basis = (lambda line: line.dispatched_quantity) if dispatches_on() else (lambda line: line.quantity)
+    return {line.pk: basis(line) - invoiced.get(line.pk, Decimal('0')) for line in order.lines.all()}
 
 
 @transaction.atomic
@@ -621,8 +634,9 @@ def save_invoice(membership, invoice, order, data):
         if quantity < 0:
             raise SalesError(f"{line.item.name}: the quantity can't be negative.")
         if quantity > open_quantities[line.pk]:
+            what = "dispatched" if dispatches_on() else "ordered"
             raise SalesError(f"{line.item.name}: only {open_quantities[line.pk].normalize():f} {line.unit} has been "
-                             "dispatched and not invoiced yet.")
+                             f"{what} and not invoiced yet.")
         lines.append(SalesInvoiceLine(order_line=line, item=line.item, hsn_code=line.item.hsn_code, quantity=quantity,
                                       unit=line.unit, rate=line.rate, foreign_rate=line.foreign_rate, gst_rate=line.gst_rate))
     if not lines:

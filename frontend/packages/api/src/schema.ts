@@ -57,6 +57,8 @@ export interface paths {
          * Outstanding
          * @description Receivables (direction=received: customers owe us) or payables
          *     (direction=made: we owe suppliers), with ageing by days overdue.
+         *     order_id: one sales order's invoices (received) or purchase order's bills
+         *     (made); no_order: bills entered without a purchase order.
          */
         get: operations["finance_api_outstanding"];
         put?: never;
@@ -727,6 +729,46 @@ export interface paths {
         post?: never;
         /** Delete Item */
         delete: operations["inventory_api_delete_item"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/items/{item_id}/drawing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Drawing */
+        get: operations["inventory_api_download_drawing"];
+        put?: never;
+        /** Attach Drawing */
+        post: operations["inventory_api_attach_drawing"];
+        /** Remove Drawing */
+        delete: operations["inventory_api_remove_drawing"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/items/{item_id}/part-details": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Part Details */
+        get: operations["inventory_api_get_part_details"];
+        /**
+         * Save Part Details
+         * @description Fields left out keep their values; send null (numbers) or '' (text) to clear one.
+         */
+        put: operations["inventory_api_save_part_details"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2392,6 +2434,64 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-allocations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Allocations */
+        get: operations["purchase_api_list_allocations"];
+        put?: never;
+        /** Create Allocation */
+        post: operations["purchase_api_create_allocation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-allocations/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Allocatable Lines
+         * @description Direct lines on posted bills with quantity left to allocate (and, when
+         *     editing, the allocation's own line even if it's fully allocated).
+         */
+        get: operations["purchase_api_allocatable_lines"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-allocations/{allocation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Allocation */
+        get: operations["purchase_api_get_allocation"];
+        /** Update Allocation */
+        put: operations["purchase_api_update_allocation"];
+        post?: never;
+        /** Delete Allocation */
+        delete: operations["purchase_api_delete_allocation"];
         options?: never;
         head?: never;
         patch?: never;
@@ -4808,6 +4908,148 @@ export interface components {
              */
             state_code: string;
         };
+        /**
+         * AllocatableLineOut
+         * @description A Direct bill line with quantity still to allocate.
+         */
+        AllocatableLineOut: {
+            /** Allocated Quantity */
+            allocated_quantity: number | string;
+            /**
+             * Bill Date
+             * Format: date
+             */
+            bill_date: string;
+            /** Bill Id */
+            bill_id: number;
+            /** Bill Number */
+            bill_number: string;
+            /** Id */
+            id: number;
+            /** Item Code */
+            item_code: string;
+            /** Item Id */
+            item_id: number;
+            /** Item Name */
+            item_name: string;
+            /** Quantity */
+            quantity: number | string;
+            /** Rate */
+            rate: number | string;
+            supplier: components["schemas"]["PartyOut"];
+            /** Supplier Invoice Number */
+            supplier_invoice_number: string;
+            /** Unallocated Quantity */
+            unallocated_quantity: number | string;
+            /** Unit */
+            unit: string;
+        };
+        /** AllocatedMaterialOut */
+        AllocatedMaterialOut: {
+            /**
+             * Allocated On
+             * Format: date
+             */
+            allocated_on: string;
+            /** Bill Id */
+            bill_id: number;
+            /** Bill Number */
+            bill_number: string;
+            /** Id */
+            id: number;
+            /** Item Code */
+            item_code: string;
+            /** Item Name */
+            item_name: string;
+            /** Part Code */
+            part_code: string;
+            /** Part Name */
+            part_name: string;
+            /** Quantity */
+            quantity: number | string;
+            /** Sales Order Line Id */
+            sales_order_line_id: number;
+            /** Supplier */
+            supplier: string;
+            /** Unit */
+            unit: string;
+            /** Value */
+            value: number | string;
+        };
+        /** AllocationIn */
+        AllocationIn: {
+            /** Allocated On */
+            allocated_on?: string | null;
+            /** Bill Line Id */
+            bill_line_id: number;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /** Quantity */
+            quantity: number | string;
+            /** Sales Order Id */
+            sales_order_id: number;
+            /** Sales Order Line Id */
+            sales_order_line_id: number;
+        };
+        /** AllocationOut */
+        AllocationOut: {
+            /**
+             * Allocated On
+             * Format: date
+             */
+            allocated_on: string;
+            /**
+             * Bill Date
+             * Format: date
+             */
+            bill_date: string;
+            /** Bill Id */
+            bill_id: number;
+            /** Bill Line Id */
+            bill_line_id: number;
+            /** Bill Number */
+            bill_number: string;
+            /** Created By */
+            created_by: string;
+            /** Customer */
+            customer: string;
+            /** Customer Po Number */
+            customer_po_number: string;
+            /** Id */
+            id: number;
+            /** Item Code */
+            item_code: string;
+            /** Item Id */
+            item_id: number;
+            /** Item Name */
+            item_name: string;
+            /** Notes */
+            notes: string;
+            /** Part Code */
+            part_code: string;
+            /** Part Name */
+            part_name: string;
+            /** Quantity */
+            quantity: number | string;
+            /** Rate */
+            rate: number | string;
+            /** Sales Order Id */
+            sales_order_id: number;
+            /** Sales Order Line Id */
+            sales_order_line_id: number;
+            /** Sales Order Number */
+            sales_order_number: string;
+            supplier: components["schemas"]["PartyOut"];
+            /** Supplier Invoice Number */
+            supplier_invoice_number: string;
+            /** Unit */
+            unit: string;
+            /** Value */
+            value: number | string;
+        };
         /** AmendmentOut */
         AmendmentOut: {
             /** Changes */
@@ -5167,33 +5409,66 @@ export interface components {
              */
             notes: string;
             /** Order Id */
-            order_id: number;
+            order_id?: number | null;
+            /** Supplier Id */
+            supplier_id?: number | null;
             /** Supplier Invoice Number */
             supplier_invoice_number: string;
         };
         /** BillLineIn */
         BillLineIn: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
             /** Gst Rate */
             gst_rate?: number | string | null;
+            /** Item Id */
+            item_id?: number | null;
+            /**
+             * Line Type
+             * @default
+             */
+            line_type: string;
             /** Order Line Id */
-            order_line_id: number;
+            order_line_id?: number | null;
             /** Quantity */
             quantity: number | string;
             /** Rate */
             rate?: number | string | null;
+            /**
+             * Unit
+             * @default
+             */
+            unit: string;
         };
         /** BillLineOut */
         BillLineOut: {
+            /** Allocated Quantity */
+            allocated_quantity: number | string;
+            /** Description */
+            description: string;
             /** Gst Rate */
             gst_rate: number | string;
+            /** Id */
+            id: number;
             /** Item Code */
             item_code: string;
+            /** Item Id */
+            item_id: number | null;
             /** Item Name */
             item_name: string;
+            /** Line Type */
+            line_type: string;
+            /** Line Type Label */
+            line_type_label: string;
             /** Order Line Id */
-            order_line_id: number;
+            order_line_id: number | null;
             /** Order Rate */
-            order_rate: number | string;
+            order_rate: number | string | null;
+            /** Position */
+            position: number;
             /** Quantity */
             quantity: number | string;
             /** Rate */
@@ -5204,6 +5479,8 @@ export interface components {
             tax_amount: number | string;
             /** Taxable Value */
             taxable_value: number | string;
+            /** Unallocated Quantity */
+            unallocated_quantity: number | string;
             /** Unit */
             unit: string;
         };
@@ -5240,7 +5517,7 @@ export interface components {
             /** Number */
             number: string;
             /** Order Id */
-            order_id: number;
+            order_id: number | null;
             /** Order Number */
             order_number: string;
             /** Outstanding */
@@ -6711,6 +6988,8 @@ export interface components {
         InventoryOptionsOut: {
             /** Batches Available */
             batches_available: boolean;
+            /** Categories */
+            categories: string[];
             /** Gst Rates */
             gst_rates: string[];
             /** Kinds */
@@ -6921,6 +7200,8 @@ export interface components {
         };
         /** ItemIn */
         ItemIn: {
+            /** Category */
+            category?: string | null;
             /** Code */
             code: string;
             /**
@@ -6983,10 +7264,14 @@ export interface components {
         ItemOut: {
             /** Below Reorder */
             below_reorder: boolean;
+            /** Category */
+            category: string;
             /** Code */
             code: string;
             /** Description */
             description: string;
+            /** Drawing */
+            drawing: string;
             /** Gst Rate */
             gst_rate: number | string;
             /** Hsn Code */
@@ -8725,6 +9010,8 @@ export interface components {
             msme_due_date: string | null;
             /** Number */
             number: string;
+            /** Order Id */
+            order_id: number | null;
             /** Order Number */
             order_number: string;
             /** Our Number */
@@ -8859,7 +9146,7 @@ export interface components {
             /** Payment Terms Days */
             payment_terms_days?: number | null;
             /** Ship To Id */
-            ship_to_id: number;
+            ship_to_id?: number | null;
             /** Supplier Id */
             supplier_id: number;
             /**
@@ -8903,13 +9190,23 @@ export interface components {
             /** Gst Rate */
             gst_rate?: number | string | null;
             /** Item Id */
-            item_id: number;
+            item_id?: number | null;
             /** Job Line Id */
             job_line_id?: number | null;
             /** Quantity */
             quantity: number | string;
             /** Rate */
             rate?: number | string | null;
+            /**
+             * Remarks
+             * @default
+             */
+            remarks: string;
+            /**
+             * Unit
+             * @default
+             */
+            unit: string;
         };
         /** OrderLineOut */
         OrderLineOut: {
@@ -8926,7 +9223,7 @@ export interface components {
             /** Item Code */
             item_code: string;
             /** Item Id */
-            item_id: number;
+            item_id: number | null;
             /** Item Name */
             item_name: string;
             /**
@@ -8942,6 +9239,11 @@ export interface components {
             rate: number | string;
             /** Received Quantity */
             received_quantity: number | string;
+            /**
+             * Remarks
+             * @default
+             */
+            remarks: string;
             /** Tax Amount */
             tax_amount: number | string;
             /** Taxable Value */
@@ -9207,6 +9509,66 @@ export interface components {
              */
             packages: components["schemas"]["PackageIn"][];
         };
+        /** PartSpecIn */
+        PartSpecIn: {
+            /** Density G Cc */
+            density_g_cc?: number | string | null;
+            /** Diameter Mm */
+            diameter_mm?: number | string | null;
+            /** Drawing Number */
+            drawing_number?: string | null;
+            /** Finish Weight Kg */
+            finish_weight_kg?: number | string | null;
+            /** Length Mm */
+            length_mm?: number | string | null;
+            /** Raw Material */
+            raw_material?: string | null;
+            /** Raw Weight Kg */
+            raw_weight_kg?: number | string | null;
+            /** Revision */
+            revision?: string | null;
+            /** Shape */
+            shape?: string | null;
+            /** Thickness Mm */
+            thickness_mm?: number | string | null;
+            /** Width Mm */
+            width_mm?: number | string | null;
+        };
+        /** PartSpecOut */
+        PartSpecOut: {
+            /** Density G Cc */
+            density_g_cc: number | string | null;
+            /** Diameter Mm */
+            diameter_mm: number | string | null;
+            /** Drawing Name */
+            drawing_name: string;
+            /** Drawing Number */
+            drawing_number: string;
+            /** Drawing Url */
+            drawing_url: string;
+            /** Editable */
+            editable: boolean;
+            /** Estimated Raw Kg */
+            estimated_raw_kg: number | string | null;
+            /** Finish Weight Kg */
+            finish_weight_kg: number | string | null;
+            /** Item Id */
+            item_id: number;
+            /** Length Mm */
+            length_mm: number | string | null;
+            /** Raw Material */
+            raw_material: string;
+            /** Raw Weight Kg */
+            raw_weight_kg: number | string | null;
+            /** Revision */
+            revision: string;
+            /** Shape */
+            shape: string;
+            /** Thickness Mm */
+            thickness_mm: number | string | null;
+            /** Width Mm */
+            width_mm: number | string | null;
+        };
         /** PartnerCompanyOut */
         PartnerCompanyOut: {
             /** City */
@@ -9334,11 +9696,15 @@ export interface components {
             party_id: number;
             /** Payment Date */
             payment_date?: string | null;
+            /** Purchase Order Id */
+            purchase_order_id?: number | null;
             /**
              * Reference
              * @default
              */
             reference: string;
+            /** Sales Order Id */
+            sales_order_id?: number | null;
         };
         /** PartyPaymentOut */
         PartyPaymentOut: {
@@ -9375,10 +9741,18 @@ export interface components {
              * Format: date
              */
             payment_date: string;
+            /** Purchase Order Id */
+            purchase_order_id: number | null;
+            /** Purchase Order Number */
+            purchase_order_number: string;
             /** Reference */
             reference: string;
             /** Rejection Reason */
             rejection_reason: string;
+            /** Sales Order Id */
+            sales_order_id: number | null;
+            /** Sales Order Number */
+            sales_order_number: string;
             /** Status */
             status: string;
             /** Status Label */
@@ -9815,6 +10189,11 @@ export interface components {
             gst_rate?: number | string | null;
             /** Item Id */
             item_id: number;
+            /**
+             * Operations
+             * @default []
+             */
+            operations: components["schemas"]["QuoteOperationIn"][];
             /** Quantity */
             quantity: number | string;
             /** Rate */
@@ -9838,6 +10217,8 @@ export interface components {
             item_id: number;
             /** Item Name */
             item_name: string;
+            /** Operations */
+            operations: components["schemas"]["QuoteOperationOut"][];
             /** Quantity */
             quantity: number | string;
             /** Rate */
@@ -9848,6 +10229,8 @@ export interface components {
             taxable_value: number | string;
             /** Unit */
             unit: string;
+            /** Unit Cost */
+            unit_cost: number | string | null;
         };
         /** QuoteListOut */
         QuoteListOut: {
@@ -9878,6 +10261,47 @@ export interface components {
              * Format: date
              */
             valid_until: string;
+        };
+        /** QuoteOperationIn */
+        QuoteOperationIn: {
+            /** Cost Per Unit */
+            cost_per_unit?: number | string | null;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Hours Per Unit */
+            hours_per_unit?: number | string | null;
+            /** Process Id */
+            process_id?: number | null;
+            /** Rate Per Hour */
+            rate_per_hour?: number | string | null;
+            /** Vendor Id */
+            vendor_id?: number | null;
+        };
+        /** QuoteOperationOut */
+        QuoteOperationOut: {
+            /** Cost Per Unit */
+            cost_per_unit: number | string;
+            /** Description */
+            description: string;
+            /** Hours Per Unit */
+            hours_per_unit: number | string;
+            /** Process */
+            process: string;
+            /** Process Id */
+            process_id: number | null;
+            /** Rate Per Hour */
+            rate_per_hour: number | string;
+            /** Sequence */
+            sequence: number;
+            /** Unit Cost */
+            unit_cost: number | string;
+            /** Vendor */
+            vendor: string;
+            /** Vendor Id */
+            vendor_id: number | null;
         };
         /** QuotePoIn */
         QuotePoIn: {
@@ -10891,7 +11315,7 @@ export interface components {
             /** Delivery Date */
             delivery_date?: string | null;
             /** Dispatch From Id */
-            dispatch_from_id: number;
+            dispatch_from_id?: number | null;
             /** Exchange Rate */
             exchange_rate?: number | string | null;
             /**
@@ -10937,6 +11361,8 @@ export interface components {
         /** SalesOrderOut */
         SalesOrderOut: {
             actions: components["schemas"]["SalesActionsOut"];
+            /** Allocated Materials */
+            allocated_materials: components["schemas"]["AllocatedMaterialOut"][];
             /** Approved By */
             approved_by: string;
             /** Cancel Needs Reason */
@@ -10987,6 +11413,8 @@ export interface components {
             job: components["schemas"]["OrderJobOut"] | null;
             /** Lines */
             lines: components["schemas"]["SalesLineOut"][];
+            /** Material Cost */
+            material_cost: number | string;
             /** Notes */
             notes: string;
             /** Number */
@@ -11750,6 +12178,8 @@ export interface operations {
             query: {
                 direction: string;
                 party_id?: number | null;
+                order_id?: number | null;
+                no_order?: boolean;
             };
             header?: never;
             path?: never;
@@ -12665,6 +13095,7 @@ export interface operations {
                 q?: string;
                 kind?: string;
                 active?: boolean | null;
+                category?: string;
             };
             header?: never;
             path?: never;
@@ -12750,6 +13181,128 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    inventory_api_download_drawing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    inventory_api_attach_drawing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * File
+                     * Format: binary
+                     */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartSpecOut"];
+                };
+            };
+        };
+    };
+    inventory_api_remove_drawing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartSpecOut"];
+                };
+            };
+        };
+    };
+    inventory_api_get_part_details: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartSpecOut"];
+                };
+            };
+        };
+    };
+    inventory_api_save_part_details: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartSpecIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartSpecOut"];
+                };
             };
         };
     };
@@ -15092,6 +15645,8 @@ export interface operations {
             query?: {
                 direction?: string;
                 status?: string;
+                sales_order_id?: number | null;
+                purchase_order_id?: number | null;
             };
             header?: never;
             path?: never;
@@ -15597,10 +16152,155 @@ export interface operations {
             };
         };
     };
+    purchase_api_list_allocations: {
+        parameters: {
+            query?: {
+                supplier_id?: number | null;
+                bill_id?: number | null;
+                sales_order_id?: number | null;
+                sales_order_line_id?: number | null;
+                date_from?: string | null;
+                date_to?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllocationOut"][];
+                };
+            };
+        };
+    };
+    purchase_api_create_allocation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AllocationIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllocationOut"];
+                };
+            };
+        };
+    };
+    purchase_api_allocatable_lines: {
+        parameters: {
+            query?: {
+                include_line_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllocatableLineOut"][];
+                };
+            };
+        };
+    };
+    purchase_api_get_allocation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                allocation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllocationOut"];
+                };
+            };
+        };
+    };
+    purchase_api_update_allocation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                allocation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AllocationIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllocationOut"];
+                };
+            };
+        };
+    };
+    purchase_api_delete_allocation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                allocation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     purchase_api_list_bills: {
         parameters: {
             query?: {
                 status?: string;
+                order_id?: number | null;
+                no_order?: boolean;
+                supplier_id?: number | null;
+                q?: string;
             };
             header?: never;
             path?: never;

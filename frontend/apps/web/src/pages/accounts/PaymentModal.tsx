@@ -8,8 +8,12 @@ import { todayIso } from "../purchase/PurchaseLayout";
 import type { Direction } from "./AccountsLayout";
 
 /** Record money received from a customer or paid to a supplier, and set it
- * against their open invoices or bills (oldest first by default). */
-export function PaymentModal({ direction, partyId: initialParty, onClose }: { direction: Direction; partyId?: number; onClose: () => void }) {
+ * against their open invoices or bills (oldest first by default). Money
+ * received is for a sales order (required); money paid can name a purchase
+ * order (optional). Choosing one keeps only its invoices or bills. */
+export function PaymentModal({ direction, partyId: initialParty, orderId: initialOrder, onClose }: {
+  direction: Direction; partyId?: number; orderId?: number; onClose: () => void;
+}) {
   const queryClient = useQueryClient();
   const received = direction === "received";
   const options = useQuery({
@@ -22,7 +26,21 @@ export function PaymentModal({ direction, partyId: initialParty, onClose }: { di
     enabled: partyId !== null,
     queryFn: async () => unwrap(await api.GET("/api/v1/accounts/outstanding", { params: { query: { direction, party_id: partyId } } })),
   });
-  const docs = (open.data?.documents ?? []).filter((d) => Number(d.available) > 0);
+  const [orderId, setOrderId] = useState<number | null>(initialOrder ?? null);
+  // The party's orders: sales orders for money received, purchase orders for money paid.
+  const salesOrders = useQuery({
+    queryKey: ["sales-orders", "for-payment"], enabled: received,
+    queryFn: async () => unwrap(await api.GET("/api/v1/sales-orders")),
+  });
+  const purchaseOrders = useQuery({
+    queryKey: ["purchase-orders", "for-payment"], enabled: !received,
+    queryFn: async () => unwrap(await api.GET("/api/v1/purchase-orders")),
+  });
+  const orderChoices = (received
+    ? (salesOrders.data ?? []).filter((o) => o.customer.id === partyId).map((o) => ({ id: o.id, status: o.status, label: `${o.number}${o.customer_po_number ? ` · ${o.customer_po_number}` : ""}` }))
+    : (purchaseOrders.data ?? []).filter((o) => o.supplier.id === partyId).map((o) => ({ id: o.id, status: o.status, label: o.number })))
+    .filter((o) => !["draft", "pending_approval", "cancelled"].includes(o.status));
+  const docs = (open.data?.documents ?? []).filter((d) => Number(d.available) > 0 && (orderId === null || d.order_id === orderId));
   const [amount, setAmount] = useState("");
   const [shares, setShares] = useState<Record<number, string>>({});
   const [paidOn, setPaidOn] = useState(todayIso());
@@ -50,6 +68,7 @@ export function PaymentModal({ direction, partyId: initialParty, onClose }: { di
     mutationFn: async () => unwrap(await api.POST("/api/v1/payments", {
       body: {
         direction, party_id: partyId!, amount, payment_date: paidOn, mode, reference,
+        sales_order_id: received ? orderId : null, purchase_order_id: received ? null : orderId,
         bank_account_id: mode === "cash" ? null : bankId ?? defaultBank, notes,
         allocations: docs.filter((d) => Number(shares[d.id]) > 0).map((d) => ({ document_id: d.id, amount: shares[d.id] })),
       },
@@ -61,7 +80,7 @@ export function PaymentModal({ direction, partyId: initialParty, onClose }: { di
   });
 
   if (options.isLoading) return <Modal title="Record a payment" onClose={onClose}><Loading /></Modal>;
-  const ready = partyId !== null && Number(amount) > 0 && advance >= -0.005;
+  const ready = partyId !== null && Number(amount) > 0 && advance >= -0.005 && (!received || orderId !== null);
 
   return (
     <Modal wide title={received ? "Record money received" : "Record a payment to a supplier"} onClose={onClose} footer={
@@ -76,9 +95,18 @@ export function PaymentModal({ direction, partyId: initialParty, onClose }: { di
       <div className="grid gap-4 sm:grid-cols-3">
         <Field label={received ? "From customer" : "To supplier"}>
           {(id) => (
-            <select id={id} className="field-input" value={partyId ?? ""} onChange={(e) => { setPartyId(e.target.value ? Number(e.target.value) : null); setShares({}); }}>
+            <select id={id} className="field-input" value={partyId ?? ""} onChange={(e) => { setPartyId(e.target.value ? Number(e.target.value) : null); setShares({}); setOrderId(null); }}>
               <option value="">Choose</option>
               {(options.data?.parties ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+          )}
+        </Field>
+        <Field label={received ? "For sales order" : "Purchase order (optional)"}>
+          {(id) => (
+            <select id={id} className="field-input" value={orderId ?? ""} disabled={partyId === null}
+              onChange={(e) => { setOrderId(e.target.value ? Number(e.target.value) : null); setShares({}); setAmount(""); }}>
+              <option value="">{received ? "Choose the sales order" : "No purchase order"}</option>
+              {orderChoices.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
             </select>
           )}
         </Field>
@@ -112,7 +140,7 @@ export function PaymentModal({ direction, partyId: initialParty, onClose }: { di
 
       {partyId !== null ? (
         open.isLoading ? <Loading /> : docs.length === 0 ? (
-          <p className="text-sm text-gray-500">Nothing open for them right now; the whole amount will be held as an advance.</p>
+          <p className="text-sm text-gray-500">{orderId !== null ? "Nothing open on this order right now" : "Nothing open for them right now"}; the whole amount will be held as an advance.</p>
         ) : (
           <table className="w-full">
             <thead className="border-b border-gray-100">
@@ -126,7 +154,7 @@ export function PaymentModal({ direction, partyId: initialParty, onClose }: { di
             <tbody className="divide-y divide-gray-100">
               {docs.map((d) => (
                 <tr key={d.id}>
-                  <td className="table-cell text-sm">{d.number}<p className="text-xs text-gray-500">{day(d.date)} · {d.order_number}</p></td>
+                  <td className="table-cell text-sm">{d.number}<p className="text-xs text-gray-500">{day(d.date)} · {d.order_number || "No purchase order"}</p></td>
                   <td className="table-cell text-sm">{day(d.due_date)}{d.status === "overdue" ? <p className="text-xs text-red-600">{d.status_label}</p> : null}</td>
                   <td className="table-cell text-right text-sm">{rupees(d.available)}</td>
                   <td className="table-cell"><input className="field-input" inputMode="decimal" aria-label={`Settle now, ${d.number}`} value={shares[d.id] ?? ""} onChange={(e) => setShares({ ...shares, [d.id]: e.target.value })} /></td>

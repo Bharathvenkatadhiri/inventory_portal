@@ -5,8 +5,10 @@ import { Fragment, useState } from "react";
 
 import { CurrencyFields } from "../../components/CurrencyFields";
 import { CustomerPoFields, poDetailsBody, poDetailsFrom } from "../../components/CustomerPoFields";
+import { PartLookup } from "../../components/PartLookup";
 import { Card, Empty, ErrorText, Field, Loading, PageHeader } from "../../components/ui";
 import { money } from "../../lib/format";
+import { useHidden } from "../../lib/options";
 import { useItems, useWarehouses } from "../inventory/InventoryLayout";
 import { todayIso } from "../purchase/PurchaseLayout";
 import { salesOrderKey, useSalesOrder } from "./SalesLayout";
@@ -35,6 +37,8 @@ function SalesOrderForm({ order }: { order: Order | null }) {
   const customers = useQuery({ queryKey: ["sales-customers"], queryFn: async () => unwrap(await api.GET("/api/v1/sales/customers")) });
   const items = useItems();
   const warehouses = useWarehouses();
+  // With Inventory hidden the order dispatches from the main store, which the server picks.
+  const pickWarehouse = !useHidden().option("inventory");
   const activeItems = (items.data ?? []).filter((i) => i.is_active);
   const activeWarehouses = (warehouses.data?.warehouses ?? []).filter((w) => w.is_active);
 
@@ -76,7 +80,7 @@ function SalesOrderForm({ order }: { order: Order | null }) {
   const save = useMutation({
     mutationFn: async () => {
       const body = {
-        customer_id: customerId!, dispatch_from_id: warehouseId!, order_date: orderDate, delivery_date: delivery || null,
+        customer_id: customerId!, dispatch_from_id: pickWarehouse ? warehouseId : null, order_date: orderDate, delivery_date: delivery || null,
         customer_po_number: customerPo, ship_to: shipTo, payment_terms_days: terms.trim() === "" ? null : Number(terms), notes,
         currency, exchange_rate: currency === "INR" || exchangeRate === "" ? null : exchangeRate, ...poDetailsBody(po),
         lines: lines.filter((l) => l.item_id !== null).map((l) => ({
@@ -98,10 +102,12 @@ function SalesOrderForm({ order }: { order: Order | null }) {
   if ((customers.data ?? []).length === 0) {
     return <Empty title="No customers yet">Add a customer under Partners first. <Link to="/partners" className="btn-link">Go to Partners</Link></Empty>;
   }
-  if (activeWarehouses.length === 0 || activeItems.length === 0) {
-    return <Empty title="Set up inventory first">A sales order needs items and a warehouse to dispatch from. <Link to="/inventory/items" className="btn-link">Go to Inventory</Link></Empty>;
+  if (activeItems.length === 0 || (pickWarehouse && activeWarehouses.length === 0)) {
+    return pickWarehouse
+      ? <Empty title="Set up inventory first">A sales order needs items and a warehouse to dispatch from. <Link to="/inventory/items" className="btn-link">Go to Inventory</Link></Empty>
+      : <Empty title="Add your parts first">Sales order lines pick their parts from Part master. <Link to="/parts" className="btn-link">Go to Part master</Link></Empty>;
   }
-  const ready = customerId !== null && warehouseId !== null && lines.some((l) => l.item_id !== null && Number(l.quantity) > 0)
+  const ready = customerId !== null && (!pickWarehouse || warehouseId !== null) && lines.some((l) => l.item_id !== null && Number(l.quantity) > 0)
     && (currency === "INR" || Number(exchangeRate) > 0);
   const rateInr = currency === "INR" ? 1 : Number(exchangeRate) || 0;
 
@@ -130,13 +136,15 @@ function SalesOrderForm({ order }: { order: Order | null }) {
               </select>
             )}
           </Field>
-          <Field label="Dispatch from">
-            {(id) => (
-              <select id={id} className="field-input" value={warehouseId ?? ""} onChange={(e) => setFromId(Number(e.target.value))}>
-                {activeWarehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
-              </select>
-            )}
-          </Field>
+          {pickWarehouse ? (
+            <Field label="Dispatch from">
+              {(id) => (
+                <select id={id} className="field-input" value={warehouseId ?? ""} onChange={(e) => setFromId(Number(e.target.value))}>
+                  {activeWarehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+                </select>
+              )}
+            </Field>
+          ) : null}
           <Field label="Customer's PO number">{(id) => <input id={id} className="field-input" value={customerPo} onChange={(e) => setCustomerPo(e.target.value)} maxLength={40} />}</Field>
           <Field label="Order date">{(id) => <input id={id} type="date" className="field-input" value={orderDate} onChange={(e) => setOrderDate(e.target.value)} />}</Field>
           <Field label="Deliver by">{(id) => <input id={id} type="date" className="field-input" value={delivery} onChange={(e) => setDelivery(e.target.value)} />}</Field>
@@ -150,11 +158,11 @@ function SalesOrderForm({ order }: { order: Order | null }) {
         </div>
       </Card>
 
-      <Card title="Items" className="overflow-x-auto">
+      <Card title="Parts" description="Each line is a part from Part master: type its code or name to find it." className="overflow-visible">
         <table className="w-full min-w-[720px]">
           <thead className="border-b border-gray-100">
             <tr>
-              <th scope="col" className="table-head">Item</th>
+              <th scope="col" className="table-head">Part</th>
               <th scope="col" className="table-head w-32">Quantity</th>
               <th scope="col" className="table-head w-32">Rate ({currency === "INR" ? "₹" : currency})</th>
               <th scope="col" className="table-head w-28">GST %</th>
@@ -169,10 +177,8 @@ function SalesOrderForm({ order }: { order: Order | null }) {
                 <Fragment key={l.key}>
                 <tr>
                   <td className="table-cell">
-                    <select className="field-input" aria-label={`Item, line ${index + 1}`} value={l.item_id ?? ""} onChange={(e) => pickItem(l.key, e.target.value ? Number(e.target.value) : null)}>
-                      <option value="">Choose an item</option>
-                      {activeItems.map((i) => <option key={i.id} value={i.id}>{i.code} · {i.name}</option>)}
-                    </select>
+                    <PartLookup items={activeItems} value={l.item_id} label={`Part, line ${index + 1}`}
+                      onChange={(itemId) => pickItem(l.key, itemId)} />
                   </td>
                   <td className="table-cell">
                     <div className="flex items-center gap-1">

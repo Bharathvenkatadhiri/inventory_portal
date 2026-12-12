@@ -418,6 +418,403 @@
         "title": "AddressOut",
         "type": "object"
       },
+      "AllocatableLineOut": {
+        "description": "A Direct bill line with quantity still to allocate.",
+        "properties": {
+          "allocated_quantity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Allocated Quantity"
+          },
+          "bill_date": {
+            "format": "date",
+            "title": "Bill Date",
+            "type": "string"
+          },
+          "bill_id": {
+            "title": "Bill Id",
+            "type": "integer"
+          },
+          "bill_number": {
+            "title": "Bill Number",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "item_code": {
+            "title": "Item Code",
+            "type": "string"
+          },
+          "item_id": {
+            "title": "Item Id",
+            "type": "integer"
+          },
+          "item_name": {
+            "title": "Item Name",
+            "type": "string"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Rate"
+          },
+          "supplier": {
+            "$ref": "#/components/schemas/PartyOut"
+          },
+          "supplier_invoice_number": {
+            "title": "Supplier Invoice Number",
+            "type": "string"
+          },
+          "unallocated_quantity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Unallocated Quantity"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "bill_id",
+          "bill_number",
+          "supplier_invoice_number",
+          "bill_date",
+          "supplier",
+          "item_id",
+          "item_code",
+          "item_name",
+          "unit",
+          "rate",
+          "quantity",
+          "allocated_quantity",
+          "unallocated_quantity"
+        ],
+        "title": "AllocatableLineOut",
+        "type": "object"
+      },
+      "AllocatedMaterialOut": {
+        "properties": {
+          "allocated_on": {
+            "format": "date",
+            "title": "Allocated On",
+            "type": "string"
+          },
+          "bill_id": {
+            "title": "Bill Id",
+            "type": "integer"
+          },
+          "bill_number": {
+            "title": "Bill Number",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "item_code": {
+            "title": "Item Code",
+            "type": "string"
+          },
+          "item_name": {
+            "title": "Item Name",
+            "type": "string"
+          },
+          "part_code": {
+            "title": "Part Code",
+            "type": "string"
+          },
+          "part_name": {
+            "title": "Part Name",
+            "type": "string"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "sales_order_line_id": {
+            "title": "Sales Order Line Id",
+            "type": "integer"
+          },
+          "supplier": {
+            "title": "Supplier",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "id",
+          "sales_order_line_id",
+          "part_code",
+          "part_name",
+          "bill_id",
+          "bill_number",
+          "supplier",
+          "item_code",
+          "item_name",
+          "quantity",
+          "unit",
+          "value",
+          "allocated_on"
+        ],
+        "title": "AllocatedMaterialOut",
+        "type": "object"
+      },
+      "AllocationIn": {
+        "properties": {
+          "allocated_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allocated On"
+          },
+          "bill_line_id": {
+            "title": "Bill Line Id",
+            "type": "integer"
+          },
+          "notes": {
+            "default": "",
+            "title": "Notes",
+            "type": "string"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "sales_order_id": {
+            "title": "Sales Order Id",
+            "type": "integer"
+          },
+          "sales_order_line_id": {
+            "title": "Sales Order Line Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "bill_line_id",
+          "sales_order_id",
+          "sales_order_line_id",
+          "quantity"
+        ],
+        "title": "AllocationIn",
+        "type": "object"
+      },
+      "AllocationOut": {
+        "properties": {
+          "allocated_on": {
+            "format": "date",
+            "title": "Allocated On",
+            "type": "string"
+          },
+          "bill_date": {
+            "format": "date",
+            "title": "Bill Date",
+            "type": "string"
+          },
+          "bill_id": {
+            "title": "Bill Id",
+            "type": "integer"
+          },
+          "bill_line_id": {
+            "title": "Bill Line Id",
+            "type": "integer"
+          },
+          "bill_number": {
+            "title": "Bill Number",
+            "type": "string"
+          },
+          "created_by": {
+            "title": "Created By",
+            "type": "string"
+          },
+          "customer": {
+            "title": "Customer",
+            "type": "string"
+          },
+          "customer_po_number": {
+            "title": "Customer Po Number",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "item_code": {
+            "title": "Item Code",
+            "type": "string"
+          },
+          "item_id": {
+            "title": "Item Id",
+            "type": "integer"
+          },
+          "item_name": {
+            "title": "Item Name",
+            "type": "string"
+          },
+          "notes": {
+            "title": "Notes",
+            "type": "string"
+          },
+          "part_code": {
+            "title": "Part Code",
+            "type": "string"
+          },
+          "part_name": {
+            "title": "Part Name",
+            "type": "string"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Rate"
+          },
+          "sales_order_id": {
+            "title": "Sales Order Id",
+            "type": "integer"
+          },
+          "sales_order_line_id": {
+            "title": "Sales Order Line Id",
+            "type": "integer"
+          },
+          "sales_order_number": {
+            "title": "Sales Order Number",
+            "type": "string"
+          },
+          "supplier": {
+            "$ref": "#/components/schemas/PartyOut"
+          },
+          "supplier_invoice_number": {
+            "title": "Supplier Invoice Number",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "id",
+          "bill_id",
+          "bill_number",
+          "supplier_invoice_number",
+          "bill_date",
+          "supplier",
+          "bill_line_id",
+          "item_id",
+          "item_code",
+          "item_name",
+          "unit",
+          "rate",
+          "sales_order_id",
+          "sales_order_number",
+          "customer_po_number",
+          "customer",
+          "sales_order_line_id",
+          "part_code",
+          "part_name",
+          "quantity",
+          "value",
+          "allocated_on",
+          "notes",
+          "created_by"
+        ],
+        "title": "AllocationOut",
+        "type": "object"
+      },
       "AmendmentOut": {
         "properties": {
           "changes": {
@@ -1395,8 +1792,26 @@
             "type": "string"
           },
           "order_id": {
-            "title": "Order Id",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id"
+          },
+          "supplier_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Id"
           },
           "supplier_invoice_number": {
             "title": "Supplier Invoice Number",
@@ -1404,7 +1819,6 @@
           }
         },
         "required": [
-          "order_id",
           "supplier_invoice_number",
           "invoice_date",
           "lines"
@@ -1414,6 +1828,11 @@
       },
       "BillLineIn": {
         "properties": {
+          "description": {
+            "default": "",
+            "title": "Description",
+            "type": "string"
+          },
           "gst_rate": {
             "anyOf": [
               {
@@ -1428,9 +1847,32 @@
             ],
             "title": "Gst Rate"
           },
+          "item_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Id"
+          },
+          "line_type": {
+            "default": "",
+            "title": "Line Type",
+            "type": "string"
+          },
           "order_line_id": {
-            "title": "Order Line Id",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Line Id"
           },
           "quantity": {
             "anyOf": [
@@ -1456,10 +1898,14 @@
               }
             ],
             "title": "Rate"
+          },
+          "unit": {
+            "default": "",
+            "title": "Unit",
+            "type": "string"
           }
         },
         "required": [
-          "order_line_id",
           "quantity"
         ],
         "title": "BillLineIn",
@@ -1467,6 +1913,21 @@
       },
       "BillLineOut": {
         "properties": {
+          "allocated_quantity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Allocated Quantity"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
           "gst_rate": {
             "anyOf": [
               {
@@ -1478,17 +1939,47 @@
             ],
             "title": "Gst Rate"
           },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
           "item_code": {
             "title": "Item Code",
             "type": "string"
+          },
+          "item_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Id"
           },
           "item_name": {
             "title": "Item Name",
             "type": "string"
           },
+          "line_type": {
+            "title": "Line Type",
+            "type": "string"
+          },
+          "line_type_label": {
+            "title": "Line Type Label",
+            "type": "string"
+          },
           "order_line_id": {
-            "title": "Order Line Id",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Line Id"
           },
           "order_rate": {
             "anyOf": [
@@ -1497,9 +1988,16 @@
               },
               {
                 "type": "string"
+              },
+              {
+                "type": "null"
               }
             ],
             "title": "Order Rate"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
           },
           "quantity": {
             "anyOf": [
@@ -1549,20 +2047,39 @@
             ],
             "title": "Taxable Value"
           },
+          "unallocated_quantity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Unallocated Quantity"
+          },
           "unit": {
             "title": "Unit",
             "type": "string"
           }
         },
         "required": [
+          "id",
+          "position",
           "order_line_id",
+          "line_type",
+          "line_type_label",
+          "item_id",
           "item_code",
           "item_name",
+          "description",
           "quantity",
           "unit",
           "rate",
           "order_rate",
           "rate_differs",
+          "allocated_quantity",
+          "unallocated_quantity",
           "gst_rate",
           "taxable_value",
           "tax_amount"
@@ -1668,8 +2185,15 @@
             "type": "string"
           },
           "order_id": {
-            "title": "Order Id",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id"
           },
           "order_number": {
             "title": "Order Number",
@@ -6145,6 +6669,13 @@
             "title": "Batches Available",
             "type": "boolean"
           },
+          "categories": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
           "gst_rates": {
             "items": {
               "type": "string"
@@ -6179,7 +6710,8 @@
           "units",
           "gst_rates",
           "tracking",
-          "batches_available"
+          "batches_available",
+          "categories"
         ],
         "title": "InventoryOptionsOut",
         "type": "object"
@@ -6845,6 +7377,17 @@
       },
       "ItemIn": {
         "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
           "code": {
             "title": "Code",
             "type": "string"
@@ -6972,12 +7515,20 @@
             "title": "Below Reorder",
             "type": "boolean"
           },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
           "code": {
             "title": "Code",
             "type": "string"
           },
           "description": {
             "title": "Description",
+            "type": "string"
+          },
+          "drawing": {
+            "title": "Drawing",
             "type": "string"
           },
           "gst_rate": {
@@ -7110,6 +7661,8 @@
           "kind",
           "kind_label",
           "unit",
+          "category",
+          "drawing",
           "hsn_code",
           "gst_rate",
           "purchase_price",
@@ -12436,6 +12989,17 @@
             "title": "Number",
             "type": "string"
           },
+          "order_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id"
+          },
           "order_number": {
             "title": "Order Number",
             "type": "string"
@@ -12504,6 +13068,7 @@
           "id",
           "number",
           "our_number",
+          "order_id",
           "order_number",
           "party",
           "date",
@@ -12853,8 +13418,15 @@
             "title": "Payment Terms Days"
           },
           "ship_to_id": {
-            "title": "Ship To Id",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ship To Id"
           },
           "supplier_id": {
             "title": "Supplier Id",
@@ -12868,7 +13440,6 @@
         },
         "required": [
           "supplier_id",
-          "ship_to_id",
           "lines"
         ],
         "title": "OrderIn",
@@ -12986,8 +13557,15 @@
             "title": "Gst Rate"
           },
           "item_id": {
-            "title": "Item Id",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Id"
           },
           "job_line_id": {
             "anyOf": [
@@ -13024,10 +13602,19 @@
               }
             ],
             "title": "Rate"
+          },
+          "remarks": {
+            "default": "",
+            "title": "Remarks",
+            "type": "string"
+          },
+          "unit": {
+            "default": "",
+            "title": "Unit",
+            "type": "string"
           }
         },
         "required": [
-          "item_id",
           "quantity"
         ],
         "title": "OrderLineIn",
@@ -13081,8 +13668,15 @@
             "type": "string"
           },
           "item_id": {
-            "title": "Item Id",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Id"
           },
           "item_name": {
             "title": "Item Name",
@@ -13136,6 +13730,11 @@
               }
             ],
             "title": "Received Quantity"
+          },
+          "remarks": {
+            "default": "",
+            "title": "Remarks",
+            "type": "string"
           },
           "tax_amount": {
             "anyOf": [
@@ -14103,6 +14702,322 @@
         "title": "PackingIn",
         "type": "object"
       },
+      "PartSpecIn": {
+        "properties": {
+          "density_g_cc": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Density G Cc"
+          },
+          "diameter_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diameter Mm"
+          },
+          "drawing_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drawing Number"
+          },
+          "finish_weight_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finish Weight Kg"
+          },
+          "length_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Length Mm"
+          },
+          "raw_material": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Material"
+          },
+          "raw_weight_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Weight Kg"
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revision"
+          },
+          "shape": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shape"
+          },
+          "thickness_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thickness Mm"
+          },
+          "width_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width Mm"
+          }
+        },
+        "title": "PartSpecIn",
+        "type": "object"
+      },
+      "PartSpecOut": {
+        "properties": {
+          "density_g_cc": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Density G Cc"
+          },
+          "diameter_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diameter Mm"
+          },
+          "drawing_name": {
+            "title": "Drawing Name",
+            "type": "string"
+          },
+          "drawing_number": {
+            "title": "Drawing Number",
+            "type": "string"
+          },
+          "drawing_url": {
+            "title": "Drawing Url",
+            "type": "string"
+          },
+          "editable": {
+            "title": "Editable",
+            "type": "boolean"
+          },
+          "estimated_raw_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Raw Kg"
+          },
+          "finish_weight_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finish Weight Kg"
+          },
+          "item_id": {
+            "title": "Item Id",
+            "type": "integer"
+          },
+          "length_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Length Mm"
+          },
+          "raw_material": {
+            "title": "Raw Material",
+            "type": "string"
+          },
+          "raw_weight_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Weight Kg"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "string"
+          },
+          "shape": {
+            "title": "Shape",
+            "type": "string"
+          },
+          "thickness_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thickness Mm"
+          },
+          "width_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width Mm"
+          }
+        },
+        "required": [
+          "item_id",
+          "drawing_number",
+          "revision",
+          "raw_material",
+          "shape",
+          "diameter_mm",
+          "width_mm",
+          "thickness_mm",
+          "length_mm",
+          "density_g_cc",
+          "finish_weight_kg",
+          "raw_weight_kg",
+          "estimated_raw_kg",
+          "drawing_name",
+          "drawing_url",
+          "editable"
+        ],
+        "title": "PartSpecOut",
+        "type": "object"
+      },
       "PartnerCompanyOut": {
         "properties": {
           "city": {
@@ -14502,10 +15417,32 @@
             ],
             "title": "Payment Date"
           },
+          "purchase_order_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchase Order Id"
+          },
           "reference": {
             "default": "",
             "title": "Reference",
             "type": "string"
+          },
+          "sales_order_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sales Order Id"
           }
         },
         "required": [
@@ -14591,12 +15528,42 @@
             "title": "Payment Date",
             "type": "string"
           },
+          "purchase_order_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchase Order Id"
+          },
+          "purchase_order_number": {
+            "title": "Purchase Order Number",
+            "type": "string"
+          },
           "reference": {
             "title": "Reference",
             "type": "string"
           },
           "rejection_reason": {
             "title": "Rejection Reason",
+            "type": "string"
+          },
+          "sales_order_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sales Order Id"
+          },
+          "sales_order_number": {
+            "title": "Sales Order Number",
             "type": "string"
           },
           "status": {
@@ -14632,6 +15599,10 @@
           "direction",
           "direction_label",
           "party",
+          "sales_order_id",
+          "sales_order_number",
+          "purchase_order_id",
+          "purchase_order_number",
           "status",
           "status_label",
           "payment_date",
@@ -15964,6 +16935,14 @@
             "title": "Item Id",
             "type": "integer"
           },
+          "operations": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/QuoteOperationIn"
+            },
+            "title": "Operations",
+            "type": "array"
+          },
           "quantity": {
             "anyOf": [
               {
@@ -16048,6 +17027,13 @@
             "title": "Item Name",
             "type": "string"
           },
+          "operations": {
+            "items": {
+              "$ref": "#/components/schemas/QuoteOperationOut"
+            },
+            "title": "Operations",
+            "type": "array"
+          },
           "quantity": {
             "anyOf": [
               {
@@ -16095,6 +17081,20 @@
           "unit": {
             "title": "Unit",
             "type": "string"
+          },
+          "unit_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Cost"
           }
         },
         "required": [
@@ -16110,7 +17110,9 @@
           "foreign_rate",
           "gst_rate",
           "taxable_value",
-          "tax_amount"
+          "tax_amount",
+          "operations",
+          "unit_cost"
         ],
         "title": "QuoteLineOut",
         "type": "object"
@@ -16191,6 +17193,181 @@
           "sales_order_number"
         ],
         "title": "QuoteListOut",
+        "type": "object"
+      },
+      "QuoteOperationIn": {
+        "properties": {
+          "cost_per_unit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Per Unit"
+          },
+          "description": {
+            "default": "",
+            "title": "Description",
+            "type": "string"
+          },
+          "hours_per_unit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hours Per Unit"
+          },
+          "process_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Process Id"
+          },
+          "rate_per_hour": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Per Hour"
+          },
+          "vendor_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vendor Id"
+          }
+        },
+        "title": "QuoteOperationIn",
+        "type": "object"
+      },
+      "QuoteOperationOut": {
+        "properties": {
+          "cost_per_unit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Cost Per Unit"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "hours_per_unit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Hours Per Unit"
+          },
+          "process": {
+            "title": "Process",
+            "type": "string"
+          },
+          "process_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Process Id"
+          },
+          "rate_per_hour": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Rate Per Hour"
+          },
+          "sequence": {
+            "title": "Sequence",
+            "type": "integer"
+          },
+          "unit_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Unit Cost"
+          },
+          "vendor": {
+            "title": "Vendor",
+            "type": "string"
+          },
+          "vendor_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vendor Id"
+          }
+        },
+        "required": [
+          "sequence",
+          "process_id",
+          "process",
+          "description",
+          "hours_per_unit",
+          "rate_per_hour",
+          "cost_per_unit",
+          "vendor_id",
+          "vendor",
+          "unit_cost"
+        ],
+        "title": "QuoteOperationOut",
         "type": "object"
       },
       "QuotePoIn": {
@@ -19205,8 +20382,15 @@
             "title": "Delivery Date"
           },
           "dispatch_from_id": {
-            "title": "Dispatch From Id",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dispatch From Id"
           },
           "exchange_rate": {
             "anyOf": [
@@ -19318,7 +20502,6 @@
         },
         "required": [
           "customer_id",
-          "dispatch_from_id",
           "lines"
         ],
         "title": "SalesOrderIn",
@@ -19328,6 +20511,13 @@
         "properties": {
           "actions": {
             "$ref": "#/components/schemas/SalesActionsOut"
+          },
+          "allocated_materials": {
+            "items": {
+              "$ref": "#/components/schemas/AllocatedMaterialOut"
+            },
+            "title": "Allocated Materials",
+            "type": "array"
           },
           "approved_by": {
             "title": "Approved By",
@@ -19489,6 +20679,17 @@
             },
             "title": "Lines",
             "type": "array"
+          },
+          "material_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Material Cost"
           },
           "notes": {
             "title": "Notes",
@@ -19693,6 +20894,8 @@
           "custom_fields",
           "job",
           "open_activities",
+          "allocated_materials",
+          "material_cost",
           "edit_po_details"
         ],
         "title": "SalesOrderOut",
@@ -21998,7 +23201,7 @@
     },
     "/api/v1/accounts/outstanding": {
       "get": {
-        "description": "Receivables (direction=received: customers owe us) or payables\n(direction=made: we owe suppliers), with ageing by days overdue.",
+        "description": "Receivables (direction=received: customers owe us) or payables\n(direction=made: we owe suppliers), with ageing by days overdue.\norder_id: one sales order's invoices (received) or purchase order's bills\n(made); no_order: bills entered without a purchase order.",
         "operationId": "finance_api_outstanding",
         "parameters": [
           {
@@ -22024,6 +23227,32 @@
                 }
               ],
               "title": "Party Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "order_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Order Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "no_order",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "No Order",
+              "type": "boolean"
             }
           }
         ],
@@ -23724,6 +24953,16 @@
               ],
               "title": "Active"
             }
+          },
+          {
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Category",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -23858,6 +25097,210 @@
           }
         ],
         "summary": "Update Item",
+        "tags": [
+          "inventory"
+        ]
+      }
+    },
+    "/api/v1/items/{item_id}/drawing": {
+      "delete": {
+        "operationId": "inventory_api_remove_drawing",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "title": "Item Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartSpecOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Remove Drawing",
+        "tags": [
+          "inventory"
+        ]
+      },
+      "get": {
+        "operationId": "inventory_api_download_drawing",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "title": "Item Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Download Drawing",
+        "tags": [
+          "inventory"
+        ]
+      },
+      "post": {
+        "operationId": "inventory_api_attach_drawing",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "title": "Item Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "format": "binary",
+                    "title": "File",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "file"
+                ],
+                "title": "FileParams",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartSpecOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Attach Drawing",
+        "tags": [
+          "inventory"
+        ]
+      }
+    },
+    "/api/v1/items/{item_id}/part-details": {
+      "get": {
+        "operationId": "inventory_api_get_part_details",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "title": "Item Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartSpecOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Get Part Details",
+        "tags": [
+          "inventory"
+        ]
+      },
+      "put": {
+        "description": "Fields left out keep their values; send null (numbers) or '' (text) to clear one.",
+        "operationId": "inventory_api_save_part_details",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "title": "Item Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartSpecIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartSpecOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Save Part Details",
         "tags": [
           "inventory"
         ]
@@ -27985,6 +29428,38 @@
               "title": "Status",
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "sales_order_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sales Order Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "purchase_order_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Purchase Order Id"
+            }
           }
         ],
         "responses": {
@@ -28849,6 +30324,330 @@
         ]
       }
     },
+    "/api/v1/purchase-allocations": {
+      "get": {
+        "operationId": "purchase_api_list_allocations",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "supplier_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Supplier Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "bill_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Bill Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sales_order_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sales Order Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sales_order_line_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sales Order Line Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "date_from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "date_to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AllocationOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "List Allocations",
+        "tags": [
+          "purchase"
+        ]
+      },
+      "post": {
+        "operationId": "purchase_api_create_allocation",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AllocationIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AllocationOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Create Allocation",
+        "tags": [
+          "purchase"
+        ]
+      }
+    },
+    "/api/v1/purchase-allocations/lines": {
+      "get": {
+        "description": "Direct lines on posted bills with quantity left to allocate (and, when\nediting, the allocation's own line even if it's fully allocated).",
+        "operationId": "purchase_api_allocatable_lines",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "include_line_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Include Line Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AllocatableLineOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Allocatable Lines",
+        "tags": [
+          "purchase"
+        ]
+      }
+    },
+    "/api/v1/purchase-allocations/{allocation_id}": {
+      "delete": {
+        "operationId": "purchase_api_delete_allocation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "allocation_id",
+            "required": true,
+            "schema": {
+              "title": "Allocation Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Delete Allocation",
+        "tags": [
+          "purchase"
+        ]
+      },
+      "get": {
+        "operationId": "purchase_api_get_allocation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "allocation_id",
+            "required": true,
+            "schema": {
+              "title": "Allocation Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AllocationOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Get Allocation",
+        "tags": [
+          "purchase"
+        ]
+      },
+      "put": {
+        "operationId": "purchase_api_update_allocation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "allocation_id",
+            "required": true,
+            "schema": {
+              "title": "Allocation Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AllocationIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AllocationOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "TabSessionAuth": []
+          }
+        ],
+        "summary": "Update Allocation",
+        "tags": [
+          "purchase"
+        ]
+      }
+    },
     "/api/v1/purchase-bills": {
       "get": {
         "operationId": "purchase_api_list_bills",
@@ -28860,6 +30659,58 @@
             "schema": {
               "default": "",
               "title": "Status",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "order_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Order Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "no_order",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "No Order",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "supplier_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Supplier Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Q",
               "type": "string"
             }
           }

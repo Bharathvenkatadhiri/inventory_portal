@@ -7,6 +7,7 @@ import { SentViaFilter } from "../../components/SentVia";
 
 import { Card, Empty, ErrorText, Loading, PageHeader } from "../../components/ui";
 import { day, rupees } from "../../lib/format";
+import { useHidden } from "../../lib/options";
 import { useCan, useWritable } from "../../lib/session";
 import { StatusBadge } from "./PurchaseLayout";
 
@@ -19,12 +20,23 @@ const FILTERS = [
   { key: "closed", label: "Closed" },
   { key: "cancelled", label: "Cancelled" },
 ];
+// While goods receipts are hidden, bills move an order: issued -> partly billed -> billed.
+const BILLING_FILTERS = [
+  { key: "", label: "All" },
+  { key: "draft", label: "Drafts" },
+  { key: "pending_approval", label: "Waiting for approval" },
+  { key: "open", label: "Open (to bill)" },
+  { key: "billed", label: "Billed" },
+  { key: "closed", label: "Closed" },
+  { key: "cancelled", label: "Cancelled" },
+];
 
 export function OrdersPage() {
   const can = useCan();
   const writable = useWritable();
   const [status, setStatus] = useState("");
   const [q, setQ] = useState("");
+  const filters = useHidden().option("purchase.receipts") ? BILLING_FILTERS : FILTERS;
   const [sentVia, setSentVia] = useState("");
   const orders = useQuery({
     queryKey: ["purchase-orders", status, q, sentVia],
@@ -37,14 +49,14 @@ export function OrdersPage() {
     <div className="space-y-6">
       <PageHeader
         title="Purchase orders"
-        description="Orders to your suppliers. Once issued, the supplier sees the same order on MakeSetu; goods received and bills are recorded against it."
+        description="Orders to your suppliers. Optional: a bill can also be entered without one. Once issued, the supplier sees the same order on MakeSetu; bills are recorded against it."
         actions={can("po.create") && writable ? <Link to="/purchase/orders/new" className="btn-primary">New purchase order</Link> : null}
       />
       <div className="flex flex-wrap gap-3">
         <input type="search" className="field-input max-w-xs" placeholder="Search number or supplier" aria-label="Search orders"
           value={q} onChange={(e) => setQ(e.target.value)} />
         <select className="field-input max-w-[220px]" aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)}>
-          {FILTERS.map((f) => <option key={f.key} value={f.key}>{f.label}</option>)}
+          {filters.map((f) => <option key={f.key} value={f.key}>{f.label}</option>)}
         </select>
         <SentViaFilter value={sentVia} onChange={setSentVia} />
       </div>

@@ -106,7 +106,7 @@ def run(company, today=None, horizon_days=None):
         add(line.item_id, line.order.delivery_date, line.quantity - line.dispatched_quantity, 'demand', line.order.number)
 
     for line in (PurchaseOrderLine.objects.filter(order__company=company, order__status__in=[
-            PurchaseOrder.Status.ISSUED, PurchaseOrder.Status.PARTIALLY_RECEIVED], quantity__gt=F('received_quantity'))
+            PurchaseOrder.Status.ISSUED, PurchaseOrder.Status.PARTIALLY_RECEIVED], quantity__gt=F('received_quantity'), item__isnull=False)
             .exclude(order__supplier_response='declined').select_related('order')):
         add(line.item_id, line.order.expected_date, line.quantity - line.received_quantity, 'supply', line.order.number)
 

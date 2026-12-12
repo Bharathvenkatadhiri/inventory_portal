@@ -438,9 +438,14 @@ def purchase_order(order):
     head = [kit.P(h, kit.label if i < 2 else kit.label_right) for i, h in enumerate(['#', 'DESCRIPTION', 'QTY', 'RATE', 'GST %', 'AMOUNT'])]
     rows = [head]
     for i, l in enumerate(order.lines.select_related('item'), start=1):
-        desc = [kit.P(_esc(l.item.name)), kit.P(_esc(' · '.join(p for p in (l.item.code, f"HSN {l.item.hsn_code}" if l.item.hsn_code else '') if p)), kit.small)]
-        if l.description:
-            desc.append(kit.P(_esc(l.description), kit.small))
+        if l.item_id:
+            desc = [kit.P(_esc(l.item.name)), kit.P(_esc(' · '.join(p for p in (l.item.code, f"HSN {l.item.hsn_code}" if l.item.hsn_code else '') if p)), kit.small)]
+            if l.description:
+                desc.append(kit.P(_esc(l.description), kit.small))
+        else:  # a free-text line
+            desc = [kit.P(_esc(l.description))]
+        if l.remarks:
+            desc.append(kit.P(_esc(l.remarks), kit.small))
         rows.append([kit.P(str(i)), desc, kit.P(f"{_qty(l.quantity)} {l.unit}", kit.right), kit.P(indian_money(l.rate), kit.right),
                      kit.P(f"{l.gst_rate.normalize():f}%", kit.right), kit.P(indian_money(l.taxable_value), kit.right)])
     story += [kit.table(rows, [7 * mm, kit.width - 100 * mm, 25 * mm, 25 * mm, 15 * mm, 28 * mm],

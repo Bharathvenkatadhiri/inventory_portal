@@ -7,8 +7,13 @@ The flow:
   order: draft -> (submit) issued, or waiting for approval -> issued
          issued -> partly received -> received; partly received -> closed;
          issued (nothing received or billed) -> cancelled
+         While goods receipts are hidden (hidden option 'purchase.receipts'):
+         issued -> partly billed -> billed, moved by bills; partly billed -> closed
   receipt: posted at once; adds the goods to stock at the order's rate
-  bill: draft -> (submit) posted, or waiting for approval -> posted -> cancelled
+  bill: draft -> (submit) posted, or waiting for approval -> posted -> cancelled.
+        The purchase order is optional. Each line is Direct, Overhead or Asset;
+        Direct lines name a Part master item, and their quantity can be
+        allocated to sales order parts (PurchaseAllocation).
 
 Approval steps apply when the plan includes approvals (Growth and Pro) and
 the person submitting can't approve themselves.
@@ -22,18 +27,22 @@ from django.utils import timezone
 
 from accounts.models import Company
 from inventory import batches
-from inventory.models import GST_RATE_VALUES, Item, StockEntry, Warehouse
+from inventory.models import GST_RATE_VALUES, UNITS, Item, StockEntry, Warehouse
 from core.documents import financial_year
 from core.models import DocumentSequence
 from organizations import access
 from organizations.models import BusinessRelationship
 from plans import erp
 
-from .models import GoodsReceipt, GoodsReceiptLine, PurchaseBill, PurchaseBillLine, PurchaseOrder, PurchaseOrderLine
+from organizations.hidden_options import is_hidden
+
+from .models import (GoodsReceipt, GoodsReceiptLine, PurchaseAllocation, PurchaseBill, PurchaseBillLine, PurchaseOrder,
+                     PurchaseOrderLine)
 
 Order, Bill = PurchaseOrder, PurchaseBill
 CENT, RUPEE = Decimal('0.01'), Decimal('1')
 MAX_LINES = 200
+UNIT_CODES = {code for code, _ in UNITS}
 
 
 class PurchaseError(Exception):
@@ -115,6 +124,20 @@ def _not_future(day, what):
         raise PurchaseError(f"The {what} can't be in the future.")
 
 
+def receipts_on():
+    """Goods receipts are in use (not hidden): bills follow what's received."""
+    return not is_hidden('purchase.receipts')
+
+
+def default_store(company):
+    """Where goods go when an order doesn't say: the first active store, made the first time it's needed."""
+    warehouse = (Warehouse.objects.filter(company=company, is_active=True, kind=Warehouse.Kind.STORE)
+                 .select_related('address').order_by('id').first())
+    if warehouse is None:
+        warehouse = Warehouse.objects.create(company=company, kind=Warehouse.Kind.STORE, name="Main store", code='MAIN')
+    return warehouse
+
+
 # --- Purchase orders ---------------------------------------------------------------
 
 def suppliers(company):
@@ -123,22 +146,37 @@ def suppliers(company):
             .select_related('supplier').order_by('supplier__name'))
 
 
+def _unit(value, position):
+    unit = (value or '').strip().upper()[:3] or 'NOS'
+    if unit not in UNIT_CODES:
+        raise PurchaseError(f"Line {position}: choose a unit.")
+    return unit
+
+
 def _order_lines(company, rows):
+    """A line names one of the company's items, or is free text (a description and a unit)."""
     if not rows:
-        raise PurchaseError("Add at least one item.")
+        raise PurchaseError("Add at least one line.")
     if len(rows) > MAX_LINES:
         raise PurchaseError(f"An order can have up to {MAX_LINES} lines.")
-    items = {i.pk: i for i in Item.objects.filter(company=company, pk__in=[r.get('item_id') for r in rows])}
+    items = {i.pk: i for i in Item.objects.filter(company=company, pk__in=[r.get('item_id') for r in rows if r.get('item_id')])}
     lines = []
     for position, row in enumerate(rows, start=1):
-        item = items.get(row.get('item_id'))
-        if item is None:
-            raise PurchaseError(f"Line {position}: choose one of your items.")
-        if not item.is_active:
-            raise PurchaseError(f"Line {position}: {item.name} is inactive.")
+        item = None
+        description = (row.get('description') or '').strip()[:200]
+        if row.get('item_id'):
+            item = items.get(row.get('item_id'))
+            if item is None:
+                raise PurchaseError(f"Line {position}: choose one of your items.")
+            if not item.is_active:
+                raise PurchaseError(f"Line {position}: {item.name} is inactive.")
+        elif not description:
+            raise PurchaseError(f"Line {position}: describe what you're buying.")
         quantity = _decimal(row.get('quantity'), 'the quantity')
-        rate = _decimal(row.get('rate') if row.get('rate') not in (None, '') else (item.purchase_price or 0), 'the rate')
-        gst_rate = _decimal(row.get('gst_rate') if row.get('gst_rate') not in (None, '') else item.gst_rate, 'the GST rate')
+        default_rate = (item.purchase_price or 0) if item else None
+        rate = _decimal(row.get('rate') if row.get('rate') not in (None, '') else default_rate, 'the rate')
+        default_gst = item.gst_rate if item else None
+        gst_rate = _decimal(row.get('gst_rate') if row.get('gst_rate') not in (None, '') else default_gst, 'the GST rate')
         if quantity <= 0:
             raise PurchaseError(f"Line {position}: the quantity must be more than 0.")
         if rate < 0:
@@ -146,8 +184,8 @@ def _order_lines(company, rows):
         if gst_rate not in GST_RATE_VALUES:
             raise PurchaseError(f"Line {position}: that isn't a GST rate.")
         lines.append(PurchaseOrderLine(
-            position=position, item=item, description=(row.get('description') or '').strip()[:200],
-            quantity=quantity, unit=item.unit, rate=rate, gst_rate=gst_rate,
+            position=position, item=item, description=description, remarks=(row.get('remarks') or '').strip()[:300],
+            quantity=quantity, unit=item.unit if item else _unit(row.get('unit'), position), rate=rate, gst_rate=gst_rate,
         ))
         lines[-1].wanted_job_line = row.get('job_line_id')
     return lines
@@ -181,10 +219,13 @@ def save_order(membership, order, data):
     if not decision:
         raise PurchaseError(decision.reason)
     relationship = BusinessRelationship.objects.get(buyer=company, supplier=supplier)
-    warehouse = Warehouse.objects.filter(company=company, pk=data.get('ship_to_id'), is_active=True,
-                                         kind=Warehouse.Kind.STORE).select_related('address').first()
-    if warehouse is None:
-        raise PurchaseError("Choose the warehouse the goods should go to.")
+    if data.get('ship_to_id'):
+        warehouse = Warehouse.objects.filter(company=company, pk=data.get('ship_to_id'), is_active=True,
+                                             kind=Warehouse.Kind.STORE).select_related('address').first()
+        if warehouse is None:
+            raise PurchaseError("Choose the warehouse the goods should go to.")
+    else:  # Inventory is optional: the goods go to the main store
+        warehouse = default_store(company)
     order_date = data.get('order_date') or timezone.localdate()
     expected = data.get('expected_date')
     if expected and expected < order_date:
@@ -314,8 +355,8 @@ def cancel_order(membership, order):
 
 @transaction.atomic
 def close_order(membership, order):
-    """Stops a partly received order: the rest won't come."""
-    order = _locked_order(order, Order.Status.PARTIALLY_RECEIVED)
+    """Stops a partly received (or partly billed) order: the rest won't come."""
+    order = _locked_order(order, Order.Status.PARTIALLY_RECEIVED, Order.Status.PARTIALLY_BILLED)
     order.status = Order.Status.CLOSED
     order.closed_at = timezone.now()
     order.save()
@@ -347,12 +388,15 @@ def post_receipt(membership, order, data):
     if received_date < order.order_date:
         raise PurchaseError("Goods can't be received before the order date.")
 
-    order_lines = {line.pk: line for line in order.lines.select_for_update().select_related('item')}
+    order_lines = {line.pk: line for line in order.lines.select_for_update(of=('self',)).select_related('item')}
     wanted = []
     for row in data.get('lines') or []:
         line = order_lines.get(row.get('order_line_id'))
         if line is None:
             raise PurchaseError("A line isn't on this order.")
+        if line.item_id is None:
+            raise PurchaseError(f"{line.description or 'A free-text line'} isn't a Part master item, so it can't be "
+                                "received into stock.")
         quantity = _decimal(row.get('quantity'), 'the quantity received')
         if quantity == 0:
             continue
@@ -404,73 +448,145 @@ def post_receipt(membership, order, data):
 
 def billed_quantities(order, exclude_bill=None):
     """{order line id: quantity on bills that aren't cancelled}."""
-    lines = PurchaseBillLine.objects.filter(bill__order=order).exclude(bill__status=Bill.Status.CANCELLED)
+    lines = (PurchaseBillLine.objects.filter(order_line__order=order).exclude(bill__status=Bill.Status.CANCELLED))
     if exclude_bill is not None and exclude_bill.pk:
         lines = lines.exclude(bill=exclude_bill)
     return {r['order_line_id']: r['quantity'] for r in lines.values('order_line_id').annotate(quantity=Sum('quantity'))}
 
 
 def billable(order, exclude_bill=None):
-    """{order line id: received but not yet billed}."""
+    """{order line id: what can still be billed}: received and not billed while
+    goods receipts are in use; ordered and not billed while they're hidden."""
     billed = billed_quantities(order, exclude_bill)
-    return {line.pk: line.received_quantity - billed.get(line.pk, Decimal('0')) for line in order.lines.all()}
+    basis = (lambda line: line.received_quantity) if receipts_on() else (lambda line: line.quantity)
+    return {line.pk: basis(line) - billed.get(line.pk, Decimal('0')) for line in order.lines.all()}
+
+
+def update_billing_status(order):
+    """While goods receipts are hidden, bills move the order: partly billed, then billed."""
+    if receipts_on() or order is None:
+        return
+    order = Order.objects.select_for_update().get(pk=order.pk)
+    if order.status not in (Order.Status.ISSUED, Order.Status.PARTIALLY_BILLED, Order.Status.BILLED):
+        return
+    billed = billed_quantities(order)
+    lines = list(order.lines.all())
+    any_billed = any(billed.get(l.pk, 0) > 0 for l in lines)
+    all_billed = bool(lines) and all(billed.get(l.pk, 0) >= l.quantity for l in lines)
+    status = Order.Status.BILLED if all_billed else Order.Status.PARTIALLY_BILLED if any_billed else Order.Status.ISSUED
+    if status != order.status:
+        order.status = status
+        order.save()
+
+
+def _bill_supplier(membership, data, order):
+    """The supplier: the order's, or one the company buys from."""
+    company = membership.company
+    if order is not None:
+        return order.supplier
+    supplier = Company.objects.filter(pk=data.get('supplier_id')).first()
+    if supplier is None or supplier.pk == company.pk:
+        raise PurchaseError("Choose the supplier.")
+    if not BusinessRelationship.objects.filter(buyer=company, supplier=supplier,
+                                               status=BusinessRelationship.Status.ACTIVE).exists():
+        raise PurchaseError(f"{supplier.name or supplier.legal_name} isn't one of your suppliers. Add them under Partners first.")
+    return supplier
 
 
 @transaction.atomic
 def save_bill(membership, bill, order, data):
-    """Creates a draft bill against `order`, or updates a draft. Quantities
-    can't exceed what was received and not yet billed."""
+    """Creates a draft bill, or updates a draft. `order` is optional: a bill
+    with one can only bill what's still billable on it; one without names
+    its supplier. Every line has a type; Direct lines need a Part master item."""
     company = membership.company
     if bill.pk:
         bill = Bill.objects.select_for_update().get(pk=bill.pk)
         if bill.status != Bill.Status.DRAFT:
             raise PurchaseError("Only a draft bill can be changed.")
-        order = bill.order
-    order = Order.objects.select_for_update().get(pk=order.pk)
-    if order.status in (Order.Status.DRAFT, Order.Status.PENDING_APPROVAL, Order.Status.CANCELLED):
-        raise PurchaseError("Bills can only be entered against an issued order.")
+        if bill.allocations_exist():
+            raise PurchaseError("Material from this bill is allocated to sales orders. Remove those allocations first.")
+    if order is not None:
+        order = Order.objects.select_for_update().get(pk=order.pk)
+        if order.status in (Order.Status.DRAFT, Order.Status.PENDING_APPROVAL, Order.Status.CANCELLED):
+            raise PurchaseError("Bills can only be entered against an issued order.")
+    supplier = _bill_supplier(membership, data, order)
     invoice_number = (data.get('supplier_invoice_number') or '').strip().upper()
     if not invoice_number:
-        raise PurchaseError("Enter the supplier's invoice number.")
-    taken = Bill.objects.filter(company=company, supplier=order.supplier, supplier_invoice_number__iexact=invoice_number) \
+        raise PurchaseError("Enter the bill number (the supplier's invoice number).")
+    taken = Bill.objects.filter(company=company, supplier=supplier, supplier_invoice_number__iexact=invoice_number) \
         .exclude(status=Bill.Status.CANCELLED).exclude(pk=bill.pk).first()
     if taken:
         raise PurchaseError(f"Invoice {invoice_number} from this supplier is already entered ({taken.number}).")
     invoice_date = data.get('invoice_date')
     if not invoice_date:
-        raise PurchaseError("Enter the invoice date.")
-    _not_future(invoice_date, 'invoice date')
+        raise PurchaseError("Enter the bill date.")
+    _not_future(invoice_date, 'bill date')
 
-    open_quantities = billable(order, exclude_bill=bill)
-    order_lines = {line.pk: line for line in order.lines.select_related('item')}
+    rows = data.get('lines') or []
+    if len(rows) > MAX_LINES:
+        raise PurchaseError(f"A bill can have up to {MAX_LINES} lines.")
+    open_quantities = billable(order, exclude_bill=bill) if order is not None else {}
+    order_lines = {line.pk: line for line in order.lines.select_related('item')} if order is not None else {}
+    items = {i.pk: i for i in Item.objects.filter(company=company, pk__in=[r.get('item_id') for r in rows if r.get('item_id')])}
+    types = {choice.value for choice in PurchaseBillLine.LineType}
     lines = []
-    for row in data.get('lines') or []:
-        line = order_lines.get(row.get('order_line_id'))
-        if line is None:
-            raise PurchaseError("A line isn't on this order.")
+    for position, row in enumerate(rows, start=1):
+        order_line = None
+        if row.get('order_line_id'):
+            order_line = order_lines.get(row.get('order_line_id'))
+            if order_line is None:
+                raise PurchaseError(f"Line {position} isn't on this order.")
         quantity = _decimal(row.get('quantity'), 'the quantity')
-        if quantity == 0:
-            continue
-        if quantity < 0:
-            raise PurchaseError(f"{line.item.name}: the quantity can't be negative.")
-        if quantity > open_quantities[line.pk]:
-            raise PurchaseError(f"{line.item.name}: only {open_quantities[line.pk].normalize():f} {line.unit} has been "
-                                "received and not billed yet.")
-        rate = _decimal(row.get('rate') if row.get('rate') not in (None, '') else line.rate, 'the rate')
-        gst_rate = _decimal(row.get('gst_rate') if row.get('gst_rate') not in (None, '') else line.gst_rate, 'the GST rate')
+        if quantity == 0 and order_line is not None:
+            continue  # a pre-filled order line not billed this time
+        if quantity <= 0:
+            raise PurchaseError(f"Line {position}: the quantity must be more than 0.")
+        # A line billed from the purchase order is Direct unless it says otherwise.
+        line_type = row.get('line_type') or (PurchaseBillLine.LineType.DIRECT if order_line is not None else '')
+        if line_type not in types:
+            raise PurchaseError(f"Line {position}: choose the line type (Direct, Overhead or Asset).")
+        item = None
+        if row.get('item_id'):
+            item = items.get(row.get('item_id'))
+            if item is None:
+                raise PurchaseError(f"Line {position}: choose one of your Part master items.")
+        elif order_line is not None and order_line.item_id:
+            item = order_line.item
+        if line_type == PurchaseBillLine.LineType.DIRECT and item is None:
+            raise PurchaseError(f"Line {position}: a Direct line needs a Part master item.")
+        name = item.name if item else (row.get('description') or (order_line.description if order_line else '') or f"Line {position}")
+        if order_line is not None and quantity > open_quantities[order_line.pk]:
+            what = "received and not billed" if receipts_on() else "ordered and not billed"
+            raise PurchaseError(f"{name}: only {open_quantities[order_line.pk].normalize():f} {order_line.unit} has been "
+                                f"{what} yet.")
+        default_rate = order_line.rate if order_line else None
+        default_gst = order_line.gst_rate if order_line else (item.gst_rate if item else None)
+        rate = _decimal(row.get('rate') if row.get('rate') not in (None, '') else default_rate, 'the rate')
+        gst_rate = _decimal(row.get('gst_rate') if row.get('gst_rate') not in (None, '') else default_gst, 'the GST rate')
         if rate < 0:
-            raise PurchaseError(f"{line.item.name}: the rate can't be negative.")
+            raise PurchaseError(f"{name}: the rate can't be negative.")
         if gst_rate not in GST_RATE_VALUES:
-            raise PurchaseError(f"{line.item.name}: that isn't a GST rate.")
-        lines.append(PurchaseBillLine(order_line=line, item=line.item, quantity=quantity, rate=rate, gst_rate=gst_rate))
+            raise PurchaseError(f"{name}: that isn't a GST rate.")
+        description = (row.get('description') or (order_line.description if order_line else '') or '').strip()[:200]
+        if item is None and not description:
+            raise PurchaseError(f"Line {position}: describe what was bought, or choose a Part master item.")
+        unit = item.unit if item else (order_line.unit if order_line else _unit(row.get('unit'), position))
+        lines.append(PurchaseBillLine(position=position, order_line=order_line, line_type=line_type, item=item,
+                                      description=description, unit=unit, quantity=quantity, rate=rate, gst_rate=gst_rate))
     if not lines:
-        raise PurchaseError("Enter the quantity billed for at least one line.")
+        raise PurchaseError("Add at least one line with a quantity.")
 
-    bill.company, bill.supplier, bill.order = company, order.supplier, order
+    bill.company, bill.supplier, bill.order = company, supplier, order
     bill.supplier_invoice_number, bill.invoice_date = invoice_number, invoice_date
-    bill.due_date = invoice_date + timedelta(days=order.payment_terms_days) if order.payment_terms_days is not None else None
+    terms = order.payment_terms_days if order is not None else (
+        BusinessRelationship.objects.filter(buyer=company, supplier=supplier).values_list('payment_terms_days', flat=True).first())
+    bill.due_date = invoice_date + timedelta(days=terms) if terms is not None else None
     bill.notes = (data.get('notes') or '').strip()
-    bill.place_of_supply, bill.is_interstate = order.place_of_supply, order.is_interstate
+    if order is not None:
+        bill.place_of_supply, bill.is_interstate = order.place_of_supply, order.is_interstate
+    else:
+        bill.place_of_supply = place_of_supply(company, default_store(company))
+        bill.is_interstate = is_interstate(supplier, bill.place_of_supply)
     if bill.pk is None:
         bill.number = next_number(company, 'erp_pb', 'PB', timezone.localdate())
         bill.created_by = membership.user
@@ -516,6 +632,8 @@ def submit_bill(membership, bill):
     else:
         _post(bill, membership.user)
     bill.save()
+    if bill.status == Bill.Status.POSTED:
+        update_billing_status(bill.order)
     return bill
 
 
@@ -530,6 +648,7 @@ def approve_bill(membership, bill):
         raise PurchaseError(str(exc))
     _post(bill, membership.user)
     bill.save()
+    update_billing_status(bill.order)
     return bill
 
 
@@ -561,11 +680,14 @@ def cancel_bill(membership, bill):
     from adjustments.services import has_live_notes
     if has_live_notes(bill):
         raise PurchaseError("The supplier's credit or debit notes are recorded against this bill. Cancel them first.")
+    if bill.allocations_exist():
+        raise PurchaseError("Material from this bill is allocated to sales orders. Remove those allocations first.")
     bill.status = Bill.Status.CANCELLED
     bill.cancelled_at = timezone.now()
     bill.save()
     from approvals import flow
     flow.withdraw(bill.company, 'bill', bill)
+    update_billing_status(bill.order)
     return bill
 
 
@@ -582,3 +704,79 @@ def orders_received(company):
     return (Order.objects.filter(supplier=company)
             .exclude(status__in=[Order.Status.DRAFT, Order.Status.PENDING_APPROVAL])
             .select_related('company'))
+
+
+# --- Purchase allocation ---------------------------------------------------------------
+# Direct material on a supplier's bill, traced to the sales order parts it was bought for.
+
+def allocated_quantities(bill_lines, exclude=None):
+    """{bill line id: quantity allocated}."""
+    rows = PurchaseAllocation.objects.filter(bill_line__in=bill_lines)
+    if exclude is not None and exclude.pk:
+        rows = rows.exclude(pk=exclude.pk)
+    return {r['bill_line_id']: r['quantity'] for r in rows.values('bill_line_id').annotate(quantity=Sum('quantity'))}
+
+
+def allocatable_lines(company):
+    """Direct lines on posted bills with quantity still to allocate, oldest bill first."""
+    lines = list(PurchaseBillLine.objects.filter(bill__company=company, bill__status=Bill.Status.POSTED,
+                                                 line_type=PurchaseBillLine.LineType.DIRECT)
+                 .select_related('bill__supplier', 'item').order_by('bill__invoice_date', 'bill_id', 'position', 'id'))
+    allocated = allocated_quantities(lines)
+    for line in lines:
+        line.allocated = allocated.get(line.pk, Decimal('0'))
+        line.unallocated = line.quantity - line.allocated
+    return [line for line in lines if line.unallocated > 0]
+
+
+@transaction.atomic
+def save_allocation(membership, allocation, data):
+    """Creates or changes an allocation. The quantity must be more than 0, and
+    the bill line's allocations can't add up to more than its quantity."""
+    from sales.models import SalesOrder, SalesOrderLine
+
+    company = membership.company
+    if allocation.pk:
+        allocation = PurchaseAllocation.objects.select_for_update().get(pk=allocation.pk, company=company)
+    # Lock the bill line so two people can't allocate its last kilo at once.
+    bill_line = (PurchaseBillLine.objects.select_for_update(of=('self',)).filter(pk=data.get('bill_line_id'), bill__company=company)
+                 .select_related('bill__supplier', 'item').first())
+    if bill_line is None:
+        raise PurchaseError("Choose a bill line.")
+    if bill_line.bill.status != Bill.Status.POSTED:
+        raise PurchaseError(f"{bill_line.bill.number} isn't posted yet. Post the bill before allocating it.")
+    if bill_line.line_type != PurchaseBillLine.LineType.DIRECT or bill_line.item_id is None:
+        raise PurchaseError("Only Direct lines with a Part master item can be allocated.")
+    order = SalesOrder.objects.filter(company=company, pk=data.get('sales_order_id')).first()
+    if order is None:
+        raise PurchaseError("Choose the sales order.")
+    if order.status in ('draft', 'cancelled'):
+        raise PurchaseError(f"{order.number} is {order.get_status_display().lower()}; choose a confirmed sales order.")
+    order_line = SalesOrderLine.objects.filter(order=order, pk=data.get('sales_order_line_id')).select_related('item').first()
+    if order_line is None:
+        raise PurchaseError(f"Choose a part on {order.number}.")
+    quantity = _decimal(data.get('quantity'), 'the quantity')
+    if quantity <= 0:
+        raise PurchaseError("The quantity must be more than 0.")
+    already = allocated_quantities([bill_line], exclude=allocation).get(bill_line.pk, Decimal('0'))
+    remaining = bill_line.quantity - already
+    if quantity > remaining:
+        raise PurchaseError(f"Only {remaining.normalize():f} {bill_line.unit} of {bill_line.item.name} on "
+                            f"{bill_line.bill.number} is left to allocate.")
+    allocated_on = data.get('allocated_on') or timezone.localdate()
+    _not_future(allocated_on, 'allocation date')
+    allocation.company, allocation.bill_line = company, bill_line
+    allocation.sales_order, allocation.sales_order_line = order, order_line
+    allocation.quantity, allocation.value = quantity, _money(quantity * bill_line.rate)
+    allocation.allocated_on = allocated_on
+    allocation.notes = (data.get('notes') or '').strip()[:300]
+    if allocation.pk is None:
+        allocation.created_by = membership.user
+    allocation.save()
+    return allocation
+
+
+@transaction.atomic
+def delete_allocation(membership, allocation):
+    PurchaseBillLine.objects.select_for_update().filter(pk=allocation.bill_line_id).first()
+    allocation.delete()

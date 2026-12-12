@@ -27,7 +27,7 @@ def _messages(exc):
 
 # --- Items ------------------------------------------------------------------------
 
-ITEM_FIELDS = ('code', 'name', 'kind', 'unit', 'hsn_code', 'gst_rate', 'purchase_price', 'sale_price',
+ITEM_FIELDS = ('code', 'name', 'kind', 'unit', 'category', 'hsn_code', 'gst_rate', 'purchase_price', 'sale_price',
                'reorder_level', 'description', 'is_active', 'inspection_required', 'tracking', 'shelf_life_days',
                'lead_time_days')
 
@@ -40,10 +40,13 @@ def save_item(company, user, item, data):
     for field in ITEM_FIELDS:
         if field in data:
             value = data[field]
+            if value is None and field == 'category':  # left out by older clients: keep it
+                continue
             if isinstance(value, str):
                 value = value.strip()
             setattr(item, field, value)
     item.code = (item.code or '').upper()
+    item.category = ' '.join((item.category or '').split())[:80]
     item.hsn_code = (item.hsn_code or '').replace(' ', '')
     if not item.code or not item.name:
         raise InventoryError("Enter the item's code and name.")
@@ -91,6 +94,77 @@ def delete_item(item):
     except ProtectedError:
         raise InventoryError("This item is on orders, bills, BOMs or other documents, so it can't be deleted. "
                              "Mark it inactive instead.")
+
+
+# --- Part details -------------------------------------------------------------------
+
+PART_TEXT = {'drawing_number': 60, 'revision': 20, 'raw_material': 80, 'shape': 40}
+PART_NUMBERS = {'diameter_mm': 'the diameter', 'width_mm': 'the width', 'thickness_mm': 'the thickness',
+                'length_mm': 'the length', 'density_g_cc': 'the density', 'finish_weight_kg': 'the finish weight',
+                'raw_weight_kg': 'the raw weight'}
+
+
+def _part_number(value, what):
+    if value in (None, ''):
+        return None
+    try:
+        number = Decimal(str(value))
+    except Exception:
+        raise InventoryError(f"Enter {what} as a number.")
+    if not number.is_finite() or number < 0:
+        raise InventoryError(f"{what[0].upper()}{what[1:]} can't be negative.")
+    if number >= Decimal('1e7'):
+        raise InventoryError(f"{what[0].upper()}{what[1:]} is too large.")
+    return number
+
+
+def part_spec(item):
+    """The item's part details, or None."""
+    from .models import PartSpec
+    return PartSpec.objects.filter(item=item).first()
+
+
+def save_part_spec(item, data):
+    """Sets the part details of a made part; keys left out keep their values."""
+    from .models import PartSpec
+    if item.kind in (Item.Kind.SERVICE, Item.Kind.ASSET):
+        raise InventoryError("Part details are for parts and materials, not services or assets.")
+    spec = part_spec(item) or PartSpec(item=item)
+    for field, size in PART_TEXT.items():
+        if field in data and data[field] is not None:
+            setattr(spec, field, ' '.join(str(data[field]).split())[:size])
+    for field, what in PART_NUMBERS.items():
+        if field in data:
+            setattr(spec, field, _part_number(data[field], what))
+    if spec.density_g_cc is not None and spec.density_g_cc > 25:
+        raise InventoryError("Enter the density in g/cc, e.g. 7.85 for steel.")
+    spec.save()
+    return spec
+
+
+def attach_drawing(item, upload):
+    from django.core.exceptions import ValidationError as UploadError
+    from core.validators import validate_upload
+    from .models import PartSpec
+    try:
+        validate_upload(upload)
+    except UploadError as exc:
+        raise InventoryError(' '.join(exc.messages))
+    spec = part_spec(item) or PartSpec(item=item)
+    if spec.drawing:
+        spec.drawing.delete(save=False)
+    spec.drawing, spec.drawing_name = upload, (upload.name or 'Drawing')[:255]
+    spec.save()
+    return spec
+
+
+def remove_drawing(item):
+    spec = part_spec(item)
+    if spec and spec.drawing:
+        spec.drawing.delete(save=False)
+        spec.drawing, spec.drawing_name = '', ''
+        spec.save(update_fields=['drawing', 'drawing_name', 'updated_at'])
+    return spec
 
 
 # --- Warehouses -------------------------------------------------------------------

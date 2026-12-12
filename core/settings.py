@@ -60,6 +60,8 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     # Answers /healthz and /readyz before host checks and the HTTPS redirect (probes come by IP over HTTP).
     "core.health.HealthCheckMiddleware",
+    # Answers 404 on the API of options hidden for everyone (organizations.hidden_options).
+    "organizations.hidden_options.HiddenApiMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",

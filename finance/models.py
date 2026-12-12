@@ -33,6 +33,11 @@ class Payment(models.Model):
     reference = models.CharField(max_length=60, blank=True)  # UTR, UPI reference or cheque number
     bank_account = models.ForeignKey('organizations.BankAccount', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     notes = models.CharField(max_length=300, blank=True)
+    # Money received is linked to the sales order it is for; money paid, optionally, to a purchase order.
+    sales_order = models.ForeignKey('sales.SalesOrder', on_delete=models.PROTECT, null=True, blank=True,
+                                    related_name='payments')
+    purchase_order = models.ForeignKey('purchase.PurchaseOrder', on_delete=models.PROTECT, null=True, blank=True,
+                                       related_name='payments')
 
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name='+')
     approved_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')

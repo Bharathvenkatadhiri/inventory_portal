@@ -8,8 +8,10 @@ app); on Starter they're counted but not imported.
 
 - Part master -> Item: code = part number (else the part master name),
   name = part name, a finished good counted in numbers; the raw material,
-  shape, dimensions, density and weight go in the description. An item
-  whose code already exists is left alone.
+  shape, dimensions, density and weight go in its part details
+  (inventory.PartSpec) and, as a sentence, in the description. An item
+  whose code already exists is left alone, except that part details are
+  added to it when it has none.
 - Purchase order -> Job (number JOB-..., the mfportal name as the
   customer's PO number, its details as the title, due date, status from
   the project status, comments as notes). mfportal doesn't record the
@@ -96,6 +98,29 @@ def describe_part(row):
     return ' · '.join(p for p in parts if p) + (f" (mfportal part master {name})" if name else ' (from mfportal)')
 
 
+def part_details(row):
+    """PartSpec fields from a part master row."""
+    grams = _num(row.get('weight_of_the_part_grams'))
+    weight = _num(row.get('weight_of_the_part_kg'))
+    if weight is None and grams is not None:
+        weight = grams / 1000
+    return {'raw_material': _text(row.get('raw_material')), 'shape': _text(row.get('shape')),
+            'diameter_mm': _num(row.get('Diameter_mm')), 'width_mm': _num(row.get('width_mm')),
+            'thickness_mm': _num(row.get('thickness_mm')), 'length_mm': _num(row.get('Length_mm')),
+            'density_g_cc': _num(row.get('Density_g_cc')), 'finish_weight_kg': weight}
+
+
+def _add_part_details(item, row):
+    from . import services
+    details = part_details(row)
+    if not any(v not in (None, '') for v in details.values()) or services.part_spec(item):
+        return
+    try:
+        services.save_part_spec(item, details)
+    except services.InventoryError:
+        pass  # a value out of range (e.g. density in kg/m³): the description still has it
+
+
 def import_masters(company, user, data):
     """Writes items and supplier partners. Returns the report dict."""
     from organizations import partners
@@ -107,12 +132,15 @@ def import_masters(company, user, data):
     for row in data.get('partmaster') or []:
         code = _code(row)
         name = (_text(row.get('part_name')) or _text(row.get('part_master_name')) or code)[:200]
-        if Item.objects.filter(company=company, code__iexact=code).exists():
+        existing = Item.objects.filter(company=company, code__iexact=code).first()
+        if existing:
             report['items_skipped'].append(f"{code}: an item with this code already exists")
+            _add_part_details(existing, row)
             continue
         try:
-            services.save_item(company, user, Item(), {'code': code, 'name': name, 'kind': 'finished_good', 'unit': 'NOS',
-                                                       'gst_rate': Decimal('18'), 'description': describe_part(row)})
+            item = services.save_item(company, user, Item(), {'code': code, 'name': name, 'kind': 'finished_good', 'unit': 'NOS',
+                                                              'gst_rate': Decimal('18'), 'description': describe_part(row)})
+            _add_part_details(item, row)
             report['items_created'].append(code)
         except services.InventoryError as exc:
             report['items_skipped'].append(f"{code}: {exc}")

@@ -69,10 +69,12 @@ export function SalesOrderDetailPage() {
   if (order.error || !order.data) return <ErrorText error={order.error} />;
   const o = order.data;
   const job = fullJob.data;
+  // Dispatches can be hidden (sales.dispatches): invoices are then raised for what's ordered.
+  const dispatchesOn = !hidden.option("sales.dispatches");
   const manageJob = !!o.job?.can_open && writable && o.job.status !== "cancelled";
-  const jump: [string, string][] = [["po", "Customer PO"], ...(o.job ? [["job", "Job and expenses"] as [string, string]] : []), ["items", "Items"],
+  const jump: [string, string][] = [["po", "Customer PO"], ...(o.job ? [["job", "Job and expenses"] as [string, string]] : []), ["items", "Items"], ["materials", "Material allocated"],
     ...(job ? [["vendor-invoices", "Vendor invoices"], ["assets", "Asset utilization"], ["challans", "Delivery challans"]] as [string, string][] : []),
-    ["documents", "Dispatches and invoices"], ["activities", "Activities"]];
+    ["documents", dispatchesOn ? "Dispatches and invoices" : "Invoices"], ["activities", "Activities"]];
   const a = o.actions;
 
   return (
@@ -129,7 +131,7 @@ export function SalesOrderDetailPage() {
             <tr>
               <th scope="col" className="table-head">Item</th>
               <th scope="col" className="table-head text-right">Ordered</th>
-              <th scope="col" className="table-head text-right">Dispatched</th>
+              {dispatchesOn ? <th scope="col" className="table-head text-right">Dispatched</th> : null}
               <th scope="col" className="table-head text-right">Invoiced</th>
               <th scope="col" className="table-head text-right">Rate · GST</th>
               <th scope="col" className="table-head text-right">Amount{o.currency !== "INR" ? " (₹)" : ""}</th>
@@ -142,12 +144,12 @@ export function SalesOrderDetailPage() {
                   <p className="font-semibold text-navy-900">{l.item_name}</p>
                   <p className="text-xs text-gray-500">{l.item_code} · HSN {l.hsn_code || "—"}{l.customer_item ? ` · their item ${l.customer_item}` : ""}</p>
                   {l.comments ? <p className="mt-0.5 whitespace-pre-line text-xs text-gray-700">{l.comments}</p> : null}
-                  {l.on_hand != null && Number(l.on_hand) < Number(l.quantity) - Number(l.dispatched_quantity) ? (
+                  {dispatchesOn && l.on_hand != null && Number(l.on_hand) < Number(l.quantity) - Number(l.dispatched_quantity) ? (
                     <p className="text-xs text-amber-700">{quantity(l.on_hand, l.unit)} in {o.dispatch_from}</p>
                   ) : null}
                 </td>
                 <td className="table-cell text-right text-sm">{quantity(l.quantity, l.unit)}</td>
-                <td className="table-cell text-right text-sm">{quantity(l.dispatched_quantity)}</td>
+                {dispatchesOn ? <td className="table-cell text-right text-sm">{quantity(l.dispatched_quantity)}</td> : null}
                 <td className="table-cell text-right text-sm">{quantity(l.invoiced_quantity)}</td>
                 <td className="table-cell text-right text-sm">
                   {o.currency !== "INR" && l.foreign_rate != null
@@ -163,6 +165,8 @@ export function SalesOrderDetailPage() {
         <CurrencySummary doc={o} />
       </Card>
 
+      <div id="materials" className="scroll-mt-4"><MaterialsCard order={o} /></div>
+
       {job ? (
         <>
           <div id="vendor-invoices" className="scroll-mt-4"><VendorInvoicesCard job={job} manage={manageJob} onChanged={() => refresh()} /></div>
@@ -174,7 +178,7 @@ export function SalesOrderDetailPage() {
       ) : null}
 
       <div id="documents" className="grid scroll-mt-4 gap-6 md:grid-cols-2">
-        <Card title="Dispatches">
+        {dispatchesOn ? <Card title="Dispatches">
           {o.dispatches.length === 0 ? <p className="text-sm text-gray-500">Nothing sent yet.</p> : (
             <ul className="divide-y divide-gray-100">
               {o.dispatches.map((d) => (
@@ -190,7 +194,7 @@ export function SalesOrderDetailPage() {
               ))}
             </ul>
           )}
-        </Card>
+        </Card> : null}
         <Card title="Invoices">
           {o.invoices.length === 0 ? <p className="text-sm text-gray-500">No invoices yet.</p> : (
             <ul className="divide-y divide-gray-100">
@@ -363,5 +367,53 @@ function InvoiceModal({ order, onClose, onDone }: { order: Order; onClose: () =>
       </p>
       <ErrorText error={save.error} />
     </Modal>
+  );
+}
+
+/** Material from suppliers' bills allocated to this order's parts (Purchase allocation), and its cost. */
+export function MaterialsCard({ order: o }: { order: Order }) {
+  const byPart = o.lines.map((l) => ({ line: l, rows: o.allocated_materials.filter((m) => m.sales_order_line_id === l.id) }));
+  return (
+    <Card title="Material allocated" className="overflow-x-auto"
+      description="Direct material on suppliers' bills allocated to this order's parts."
+      actions={<Link to="/purchase-allocation" search={{ sales_order: o.id }} className="btn-link">Open in Purchase allocation</Link>}>
+      {o.allocated_materials.length === 0 ? <p className="text-sm text-gray-500">No material allocated yet.</p> : (
+        <table className="w-full min-w-[720px]">
+          <thead className="border-b border-gray-100">
+            <tr>
+              <th scope="col" className="table-head">Part</th>
+              <th scope="col" className="table-head">Bill · supplier</th>
+              <th scope="col" className="table-head">Item</th>
+              <th scope="col" className="table-head text-right">Quantity</th>
+              <th scope="col" className="table-head text-right">Value</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-gray-100">
+            {byPart.filter((p) => p.rows.length).map(({ line, rows }) => rows.map((m, index) => (
+              <tr key={m.id}>
+                {index === 0 ? (
+                  <th scope="row" rowSpan={rows.length} className="table-cell text-left align-top text-sm">
+                    {line.item_name}<p className="text-xs font-normal text-gray-500">{line.item_code}</p>
+                  </th>
+                ) : null}
+                <td className="table-cell text-sm">
+                  <Link to="/purchase/bills" search={{ bill: m.bill_id }} className="font-semibold text-navy-900 hover:underline">{m.bill_number}</Link>
+                  <p className="text-xs text-gray-500">{m.supplier}</p>
+                </td>
+                <td className="table-cell text-sm">{m.item_name}<p className="text-xs text-gray-500">{m.item_code}</p></td>
+                <td className="table-cell text-right text-sm">{quantity(m.quantity, m.unit)}</td>
+                <td className="table-cell text-right text-sm">{rupees(m.value)}</td>
+              </tr>
+            )))}
+          </tbody>
+          <tfoot className="border-t border-gray-200">
+            <tr>
+              <th scope="row" colSpan={4} className="table-cell text-left text-sm">Material cost</th>
+              <td className="table-cell text-right text-sm font-semibold">{rupees(o.material_cost)}</td>
+            </tr>
+          </tfoot>
+        </table>
+      )}
+    </Card>
   );
 }
